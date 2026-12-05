@@ -163,7 +163,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const deckEl = document.getElementById('bsSpanishDeck');
   if (!deckEl) return;
 
-  const targetSelect = document.getElementById('bsTargetSelect');
+  const targetInput = document.getElementById('bsTargetInput');
+  const applyTargetBtn = document.getElementById('bsApplyTargetBtn');
   const langSelect = document.getElementById('bsLangSelect');
   const speedSelect = document.getElementById('bsSpeedSelect');
   const resetBtn = document.getElementById('bsDbgResetBtn');
@@ -182,14 +183,27 @@ document.addEventListener('DOMContentLoaded', () => {
   let stepIdx = 0;
   let timer = null;
 
-  function populateTargetOptions() {
-    const current = Number(targetSelect.value);
-    const defaultVal = hand[Math.floor(hand.length * 0.65)].num;
-    targetSelect.innerHTML = BS_NUMBERS.map(n => {
-      const inHand = hand.some(c => c.num === n);
-      return `<option value="${n}">${n}${inHand ? '' : ' (no está)'}</option>`;
+  function renderDeckShell() {
+    deckEl.innerHTML = hand.map((card, idx) => {
+      const numPadded = String(card.num).padStart(2, '0');
+      const imgSrc = `../assets/img/baraja/${numPadded}-${card.suit.key}.png`;
+      return `
+        <div class="bs-card-slot" data-slot-idx="${idx}">
+          <div class="bs-pointer-row"></div>
+          <div class="spanish-card" data-card-num="${card.num}" style="cursor: pointer;" title="Clic para buscar el ${card.num}">
+            <img class="spanish-card-img" src="${imgSrc}" alt="${card.num} de ${card.suit.name}" loading="eager" />
+          </div>
+          <span class="bs-card-index">[${idx}]</span>
+        </div>
+      `;
     }).join('');
-    targetSelect.value = BS_NUMBERS.includes(current) ? String(current) : String(defaultVal);
+
+    deckEl.querySelectorAll('.spanish-card[data-card-num]').forEach(el => {
+      el.addEventListener('click', () => {
+        targetInput.value = el.dataset.cardNum;
+        rebuildTrace();
+      });
+    });
   }
 
   function stopAutoPlay() {
@@ -202,7 +216,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function rebuildTrace() {
     stopAutoPlay();
-    steps = buildBinarySearchSteps(hand, Number(targetSelect.value));
+    const targetVal = parseInt(targetInput.value, 10);
+    const safeTarget = isNaN(targetVal) ? hand[0].num : targetVal;
+    targetInput.value = String(safeTarget);
+    steps = buildBinarySearchSteps(hand, safeTarget);
     stepIdx = 0;
     renderFrame();
   }
@@ -213,48 +230,64 @@ document.addEventListener('DOMContentLoaded', () => {
     const codeLines = BS_CODE_TEMPLATES[lang];
     const activeLine = step.lineMap ? step.lineMap[lang] : -1;
 
-    deckEl.innerHTML = hand.map((card, idx) => {
+    // FIRST: guardar posiciones actuales de los punteros IZQ, MEDIO, DER
+    const prevPtrRects = {};
+    deckEl.querySelectorAll('.bs-ptr[data-ptr-key]').forEach(el => {
+      prevPtrRects[el.dataset.ptrKey] = el.getBoundingClientRect();
+    });
+
+    // Actualizar cada carta y sus punteros sin destruir el <img>
+    hand.forEach((card, idx) => {
+      const slotEl = deckEl.querySelector(`.bs-card-slot[data-slot-idx="${idx}"]`);
+      if (!slotEl) return;
+      const cardEl = slotEl.querySelector('.spanish-card');
+      const ptrRow = slotEl.querySelector('.bs-pointer-row');
+
       const inRange = idx >= step.izq && idx <= step.der;
       const isIzq = idx === step.izq && step.izq <= step.der;
       const isDer = idx === step.der && step.izq <= step.der;
       const isMid = idx === step.medio;
       const isFound = idx === step.found;
 
-      let cardCls = '';
-      if (isFound) cardCls = 'bs-found';
-      else if (isMid) cardCls = 'bs-mid';
-      else if (!inRange) cardCls = 'bs-discarded';
-      else if (isIzq) cardCls = 'bs-izq';
-      else if (isDer) cardCls = 'bs-der';
+      cardEl.className = 'spanish-card';
+      if (isFound) cardEl.classList.add('bs-found');
+      else if (isMid) cardEl.classList.add('bs-mid');
+      else if (!inRange) cardEl.classList.add('bs-discarded');
+      else if (isIzq) cardEl.classList.add('bs-izq');
+      else if (isDer) cardEl.classList.add('bs-der');
 
       const ptrs = [];
       if (isFound) {
-        ptrs.push(`<span class="bs-ptr bs-ptr-found">✓ ENCONTRADO</span>`);
+        ptrs.push(`<span class="bs-ptr bs-ptr-found" data-ptr-key="found">✓ ENCONTRADO</span>`);
       } else {
-        if (isIzq) ptrs.push(`<span class="bs-ptr bs-ptr-izq">IZQ</span>`);
-        if (isMid) ptrs.push(`<span class="bs-ptr bs-ptr-mid">MEDIO</span>`);
-        if (isDer) ptrs.push(`<span class="bs-ptr bs-ptr-der">DER</span>`);
+        if (isIzq) ptrs.push(`<span class="bs-ptr bs-ptr-izq" data-ptr-key="izq">IZQ</span>`);
+        if (isMid) ptrs.push(`<span class="bs-ptr bs-ptr-mid" data-ptr-key="mid">MEDIO</span>`);
+        if (isDer) ptrs.push(`<span class="bs-ptr bs-ptr-der" data-ptr-key="der">DER</span>`);
       }
+      ptrRow.innerHTML = ptrs.join('');
+    });
 
-      const numPadded = String(card.num).padStart(2, '0');
-      const imgSrc = `../assets/img/baraja/${numPadded}-${card.suit.key}.png`;
+    // LAST + INVERT + PLAY: animar movimiento horizontal de los punteros IZQ, MEDIO, DER
+    const newPtrs = deckEl.querySelectorAll('.bs-ptr[data-ptr-key]');
+    newPtrs.forEach(el => {
+      const prev = prevPtrRects[el.dataset.ptrKey];
+      if (!prev) return;
+      const next = el.getBoundingClientRect();
+      const dx = prev.left - next.left;
+      const dy = prev.top - next.top;
+      if (dx !== 0 || dy !== 0) {
+        el.style.transition = 'none';
+        el.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+    });
 
-      return `
-        <div class="bs-card-slot">
-          <div class="bs-pointer-row">${ptrs.join('')}</div>
-          <div class="spanish-card ${cardCls}" data-card-num="${card.num}" style="cursor: pointer;" title="Clic para buscar el ${card.num}">
-            <img class="spanish-card-img" src="${imgSrc}" alt="${card.num} de ${card.suit.name}" loading="eager" />
-          </div>
-          <span class="bs-card-index">[${idx}]</span>
-        </div>
-      `;
-    }).join('');
+    void deckEl.offsetWidth;
 
-    deckEl.querySelectorAll('.spanish-card[data-card-num]').forEach(el => {
-      el.addEventListener('click', () => {
-        targetSelect.value = el.dataset.cardNum;
-        rebuildTrace();
-      });
+    newPtrs.forEach(el => {
+      if (el.style.transform) {
+        el.style.transition = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = '';
+      }
     });
 
     codePanelEl.innerHTML = codeLines.map((lineText, idx) => `
@@ -301,7 +334,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   shuffleBtn.addEventListener('click', () => {
     hand = createSortedHand(9);
-    populateTargetOptions();
+    targetInput.value = String(hand[Math.floor(hand.length * 0.65)].num);
+    renderDeckShell();
     rebuildTrace();
   });
 
@@ -323,9 +357,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }, ms);
   });
 
-  targetSelect.addEventListener('change', rebuildTrace);
+  applyTargetBtn.addEventListener('click', rebuildTrace);
+  targetInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      rebuildTrace();
+    }
+  });
   langSelect.addEventListener('change', renderFrame);
 
-  populateTargetOptions();
+  targetInput.value = String(hand[Math.floor(hand.length * 0.65)].num);
+  renderDeckShell();
   rebuildTrace();
 });

@@ -64,8 +64,9 @@
       <div class="studio-control-deck">
         <div class="deck-row-config">
           <div class="deck-pill-select tone-blue">
-            <span>🎯 Buscar carta:</span>
-            <select id="bsTargetSelect" aria-label="Carta a buscar"></select>
+            <span>🎯 Buscar número:</span>
+            <input type="number" id="bsTargetInput" value="7" min="-999" max="999" style="width: 64px; border: none; background: rgba(255,255,255,0.75); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: #1E40AF; outline: none;" />
+            <button type="button" id="bsApplyTargetBtn" style="border: none; background: #1D4ED8; color: #FFF; border-radius: 999px; padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">Ir</button>
           </div>
 
           <div class="deck-pill-select tone-teal">
@@ -101,7 +102,7 @@
       <div class="algo-stage">
         <div class="card" style="padding: 20px;">
           <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
-            <strong style="font-size: 0.96rem;">Mazo Ordenado (clic en cualquier carta para buscarla)</strong>
+            <strong style="font-size: 0.96rem;">Mazo Ordenado (escribe un número o haz clic en una carta)</strong>
             <span class="mono" id="bsStepCounter" style="font-size: 0.82rem; color: var(--text-muted);">Paso 1</span>
           </div>
 
@@ -113,7 +114,7 @@
             <span class="bs-ptr bs-ptr-found">✓ ENCONTRADO</span>
           </div>
 
-          <div class="spanish-deck" id="bsSpanishDeck"></div>
+          <div class="spanish-deck horizontal-strip" id="bsSpanishDeck"></div>
 
           <div class="step-log-line" id="bsStepMsg" style="margin-top: 10px; font-family: var(--font-mono); font-size: 0.85rem;">
             Presiona "Siguiente ▶" para ver cómo se mueve IZQ, MEDIO y DER.

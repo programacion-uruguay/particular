@@ -2191,11 +2191,27 @@ h1, h2, h3, h4 {
 .card-role-badge.swapping { background: var(--accent-primary); }
 
 /* Búsqueda Binaria con Cartas Españolas */
+.spanish-deck.horizontal-strip {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  justify-content: safe center;
+  gap: 10px;
+  padding: 32px 10px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.spanish-deck.horizontal-strip .spanish-card {
+  width: 82px;
+  height: 126px;
+  flex-shrink: 0;
+}
+
 .bs-card-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .bs-card-index {
