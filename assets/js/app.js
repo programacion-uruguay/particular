@@ -3,6 +3,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  renderDynamicMenus();
   initMobileMenu();
 
   if (document.getElementById('weeklyCalendarGrid')) {
@@ -13,6 +14,51 @@ document.addEventListener('DOMContentLoaded', () => {
     initCampusPage();
   }
 });
+
+function renderDynamicMenus() {
+  if (typeof MENU_CONFIG === 'undefined') return;
+  const isSubpage = window.location.pathname.includes('/pages/');
+  const prefix = isSubpage ? '../' : '';
+  const currentFile = window.location.pathname.split('/').pop() || 'index.html';
+
+  const mainNav = document.getElementById('mainNav');
+  if (mainNav) {
+    mainNav.innerHTML = MENU_CONFIG.publicNav.map((item, idx) => {
+      const isActive = (!isSubpage && idx === 0) || (isSubpage && item.page === currentFile);
+      const href = isSubpage ? `${prefix}${item.href}` : item.href.replace('index.html', '');
+      return `<a href="${href}" class="nav-link ${isActive ? 'active' : ''}">${item.label}</a>`;
+    }).join('');
+  }
+
+  const sidebarNav = document.getElementById('sidebarNav');
+  if (sidebarNav) {
+    sidebarNav.innerHTML = MENU_CONFIG.sidebarNav.map(item => {
+      if (item.wsView && !isSubpage) {
+        return `
+          <button type="button" class="sidebar-item ${item.wsView === 'overview' ? 'active' : ''}" data-ws-view="${item.wsView}">
+            <span class="sidebar-icon">${item.icon}</span>
+            <span>${item.label}</span>
+          </button>
+        `;
+      }
+      if (item.action === 'edit-profile') {
+        return `
+          <button type="button" class="sidebar-item" id="editAcademicProfileBtn">
+            <span class="sidebar-icon">${item.icon}</span>
+            <span>${item.label}</span>
+          </button>
+        `;
+      }
+      const isActive = isSubpage && item.page === currentFile;
+      return `
+        <a href="${prefix}${item.href}" class="sidebar-item ${isActive ? 'active' : ''}">
+          <span class="sidebar-icon">${item.icon}</span>
+          <span>${item.label}</span>
+        </a>
+      `;
+    }).join('');
+  }
+}
 
 function initMobileMenu() {
   const btn = document.getElementById('mobileMenuBtn');

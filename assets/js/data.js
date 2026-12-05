@@ -411,3 +411,23 @@ function getWeekMonday(weekOffset = 0) {
   return monday;
 }
 
+/* ==========================================================================
+   Configuración centralizada de Menús Dinámicos (para todas las páginas)
+   ========================================================================== */
+
+const MENU_CONFIG = {
+  publicNav: [
+    { id: 'inicio', label: 'Inicio', href: 'index.html#inicio', page: 'index.html' },
+    { id: 'trabajo', label: 'Datos de Trabajo', href: 'index.html#trabajo', page: 'index.html' },
+    { id: 'horarios', label: 'Horarios y Zoom', href: 'index.html#horarios', page: 'index.html' }
+  ],
+  sidebarNav: [
+    { id: 'overview', label: 'Mi Resumen', icon: '🏠', wsView: 'overview', href: 'index.html' },
+    { id: 'calendar', label: 'Horarios y Zoom', icon: '📅', wsView: 'calendar', href: 'index.html#horarios' },
+    { id: 'campus', label: 'Aula Virtual (Moodle)', icon: '📚', href: 'pages/campus.html', page: 'campus.html' },
+    { id: 'algoritmos', label: 'Algoritmos', icon: '🌳', href: 'pages/algoritmos.html', page: 'algoritmos.html' },
+    { id: 'profile', label: 'Mi Perfil Académico', icon: '🎓', action: 'edit-profile', href: 'index.html' }
+  ]
+};
+
+
