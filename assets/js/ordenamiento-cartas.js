@@ -147,18 +147,44 @@ const CODE_TEMPLATES = {
   }
 };
 
-function createRandomHand(count = 7) {
+function createRandomHand(count = 7, allowDuplicates = false) {
+  const shuffle = (arr) => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  if (!allowDuplicates) {
+    // Sin números repetidos: elegimos 7 números distintos y un palo aleatorio para cada uno
+    const nums = shuffle([...SPANISH_NUMBERS]).slice(0, count);
+    return nums.map((num, idx) => ({
+      id: `card-inst-${idx}-${Date.now()}`,
+      num,
+      suit: SUITS[Math.floor(Math.random() * SUITS.length)]
+    }));
+  }
+
+  // Con cartas repetidas: garantizamos al menos un par de números repetidos
   const pool = [];
   for (const s of SUITS) {
     for (const num of SPANISH_NUMBERS) {
-      pool.push({ id: `${num}-${s.key}`, num, suit: s });
+      pool.push({ num, suit: s });
     }
   }
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  return pool.slice(0, count);
+  shuffle(pool);
+  const hand = pool.slice(0, count - 2);
+  const dupNum1 = hand[0].num;
+  const dupNum2 = hand[1].num;
+  hand.push({ num: dupNum1, suit: SUITS[(SUITS.indexOf(hand[0].suit) + 1) % SUITS.length] });
+  hand.push({ num: dupNum2, suit: SUITS[(SUITS.indexOf(hand[1].suit) + 2) % SUITS.length] });
+  shuffle(hand);
+
+  return hand.map((c, idx) => ({
+    ...c,
+    id: `card-inst-${idx}-${Date.now()}`
+  }));
 }
 
 function buildSteps(algo, initialHand) {
@@ -352,13 +378,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const playBtn = document.getElementById('dbgPlayBtn');
   const resetBtn = document.getElementById('dbgResetBtn');
   const shuffleBtn = document.getElementById('dbgShuffleBtn');
+  const allowDupCheckbox = document.getElementById('sortAllowDuplicates');
 
   const stepMsgEl = document.getElementById('dbgStepMsg');
   const stepCounterEl = document.getElementById('dbgStepCounter');
   const codePanelEl = document.getElementById('dbgCodePanel');
   const varWatchEl = document.getElementById('dbgVarWatch');
 
-  let hand = createRandomHand(7);
+  let hand = createRandomHand(7, allowDupCheckbox ? allowDupCheckbox.checked : false);
   let steps = [];
   let stepIdx = 0;
   let timer = null;
@@ -492,9 +519,16 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   shuffleBtn.addEventListener('click', () => {
-    hand = createRandomHand(7);
+    hand = createRandomHand(7, allowDupCheckbox ? allowDupCheckbox.checked : false);
     rebuildTrace();
   });
+
+  if (allowDupCheckbox) {
+    allowDupCheckbox.addEventListener('change', () => {
+      hand = createRandomHand(7, allowDupCheckbox.checked);
+      rebuildTrace();
+    });
+  }
 
   playBtn.addEventListener('click', () => {
     if (timer) {
