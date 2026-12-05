@@ -60,39 +60,50 @@
         <a href="campus.html" class="btn btn-secondary btn-sm">← Volver al Aula Virtual</a>
       </div>
 
-      <!-- Barra de Controles del Tutorial y Debugger -->
-      <div class="algo-controls">
-        <select id="sortAlgoSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
-          <option value="bubble">Burbuja (Bubble Sort)</option>
-          <option value="selection">Selección (Selection Sort)</option>
-          <option value="insertion">Inserción (Insertion Sort)</option>
-        </select>
+      <!-- Barra de Controles Colorida y Táctil (Studio Control Deck) -->
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>⚙️</span>
+            <select id="sortAlgoSelect" aria-label="Algoritmo">
+              <option value="bubble">Burbuja (Bubble Sort)</option>
+              <option value="selection">Selección (Selection Sort)</option>
+              <option value="insertion">Inserción (Insertion Sort)</option>
+            </select>
+          </div>
 
-        <select id="sortLangSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
-          <option value="cpp">Lenguaje: C++</option>
-          <option value="java">Lenguaje: Java</option>
-          <option value="python">Lenguaje: Python</option>
-          <option value="pseint">Lenguaje: PSeInt</option>
-        </select>
+          <div class="deck-pill-select tone-teal">
+            <span>💻</span>
+            <select id="sortLangSelect" aria-label="Lenguaje">
+              <option value="cpp">Lenguaje: C++</option>
+              <option value="java">Lenguaje: Java</option>
+              <option value="python">Lenguaje: Python</option>
+              <option value="pseint">Lenguaje: PSeInt</option>
+            </select>
+          </div>
 
-        <select id="sortSpeedSelect" class="form-control" style="width: auto; padding: 7px 10px; font-size: 0.85rem;">
-          <option value="1100">Velocidad: Lenta</option>
-          <option value="650" selected>Velocidad: Normal</option>
-          <option value="280">Velocidad: Rápida</option>
-        </select>
+          <div class="deck-pill-select tone-amber">
+            <span>⚡</span>
+            <select id="sortSpeedSelect" aria-label="Velocidad">
+              <option value="1100">Velocidad: Lenta</option>
+              <option value="650" selected>Velocidad: Normal</option>
+              <option value="280">Velocidad: Rápida</option>
+            </select>
+          </div>
 
-        <label class="chip-option" title="Incluir números de carta repetidos en la mano">
-          <input type="checkbox" id="sortAllowDuplicates" />
-          <span>Cartas repetidas</span>
-        </label>
+          <label class="deck-switch-pill" title="Incluir números de carta repetidos en la mano">
+            <input type="checkbox" id="sortAllowDuplicates" />
+            <span>🃏 Cartas repetidas</span>
+          </label>
+        </div>
 
-        <span style="width: 1px; height: 24px; background: var(--border-light); margin: 0 2px;"></span>
-
-        <button type="button" class="btn btn-secondary btn-sm" id="dbgResetBtn" title="Reiniciar">⏮</button>
-        <button type="button" class="btn btn-secondary btn-sm" id="dbgPrevBtn">◀ Anterior</button>
-        <button type="button" class="btn btn-primary btn-sm" id="dbgNextBtn">Siguiente ▶</button>
-        <button type="button" class="btn btn-teal btn-sm" id="dbgPlayBtn">▶ Reproducir</button>
-        <button type="button" class="btn btn-ghost btn-sm" id="dbgShuffleBtn">🔀 Mezclar cartas</button>
+        <div class="deck-transport-bar">
+          <button type="button" class="btn-3d btn-3d-slate" id="dbgResetBtn" title="Reiniciar">⏮ Reiniciar</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="dbgPrevBtn">◀ Anterior</button>
+          <button type="button" class="btn-3d btn-3d-blue" id="dbgNextBtn">Siguiente ▶</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="dbgPlayBtn">▶ Reproducir</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="dbgShuffleBtn">🔀 Mezclar cartas</button>
+        </div>
       </div>
 
       <!-- Escenario: Cartas Españolas + Debugger -->

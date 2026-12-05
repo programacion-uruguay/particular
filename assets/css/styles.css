@@ -1861,6 +1861,160 @@ h1, h2, h3, h4 {
    Tutorial: Ordenamiento con Cartas Españolas & Debugger en Vivo
    ========================================================================== */
 
+.studio-control-deck {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.deck-row-config {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.deck-pill-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-light);
+  background: var(--bg-page);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.deck-pill-select.tone-blue { border-color: rgba(37, 99, 235, 0.3); background: #EFF6FF; color: #1E40AF; }
+.deck-pill-select.tone-teal { border-color: rgba(15, 118, 110, 0.3); background: #F0FDFA; color: #0F766E; }
+.deck-pill-select.tone-amber { border-color: rgba(217, 119, 6, 0.3); background: #FFFBEB; color: #B45309; }
+
+.deck-pill-select select {
+  border: none;
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.deck-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(244, 63, 94, 0.28);
+  background: #FFF1F2;
+  color: #BE123C;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: all var(--transition);
+}
+
+.deck-switch-pill input {
+  accent-color: #E11D48;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.deck-switch-pill:has(input:checked) {
+  background: #E11D48;
+  color: #FFFFFF;
+  border-color: #BE123C;
+}
+
+.deck-transport-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-light);
+}
+
+.btn-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: none;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+.btn-3d:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none !important;
+}
+
+.btn-3d:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-3d-slate {
+  background: linear-gradient(135deg, #475569, #334155);
+  box-shadow: 0 3px 0 #1E293B;
+}
+
+.btn-3d-amber {
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  box-shadow: 0 3px 0 #B45309;
+}
+
+.btn-3d-blue {
+  background: linear-gradient(135deg, #3B82F6, #1D4ED8);
+  box-shadow: 0 3px 0 #1E3A8A;
+}
+
+.btn-3d-emerald {
+  background: linear-gradient(135deg, #10B981, #059669);
+  box-shadow: 0 3px 0 #047857;
+}
+
+.btn-3d-rose {
+  background: linear-gradient(135deg, #F43F5E, #E11D48);
+  box-shadow: 0 3px 0 #9F1239;
+  margin-left: auto;
+}
+
+@media (max-width: 720px) {
+  .deck-pill-select,
+  .deck-switch-pill,
+  .btn-3d {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .btn-3d-rose {
+    margin-left: 0;
+  }
+}
+
 .spanish-deck {
   display: flex;
   flex-wrap: wrap;
