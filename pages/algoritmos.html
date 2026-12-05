@@ -71,44 +71,58 @@
          TAB 1: ÁRBOL BINARIO DE BÚSQUEDA (ABB)
          ================================================================ -->
     <section id="algo-bst" class="algo-panel">
-      <div class="algo-controls">
-        <input type="number" id="bstValueInput" class="algo-input" placeholder="Ej. 45" min="-999" max="999" />
-        <button class="btn btn-primary btn-sm" id="bstInsertBtn">Insertar</button>
-        <button class="btn btn-secondary btn-sm" id="bstSearchBtn">Buscar</button>
-        <button class="btn btn-secondary btn-sm" id="bstDeleteBtn">Eliminar</button>
-        <span style="width: 1px; height: 24px; background: var(--border-light); margin: 0 4px;"></span>
-        <button class="btn btn-ghost btn-sm" id="bstInOrderBtn">InOrden</button>
-        <button class="btn btn-ghost btn-sm" id="bstPreOrderBtn">PreOrden</button>
-        <button class="btn btn-ghost btn-sm" id="bstPostOrderBtn">PostOrden</button>
-        <span style="width: 1px; height: 24px; background: var(--border-light); margin: 0 4px;"></span>
-        <button class="btn btn-secondary btn-sm" id="bstExampleBtn">Cargar ejemplo</button>
-        <button class="btn btn-ghost btn-sm" id="bstClearBtn" style="color: var(--danger);">Vaciar</button>
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>🔢 Valor:</span>
+            <input type="number" id="bstValueInput" placeholder="45" min="-999" max="999" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: #1E40AF; outline: none;" />
+          </div>
+
+          <button type="button" class="btn-3d btn-3d-blue" id="bstInsertBtn">+ Insertar</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="bstSearchBtn">🔍 Pertenece</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="bstDeleteBtn" style="margin-left: 0;">✕ Eliminar</button>
+          <button type="button" class="btn-3d btn-3d-slate" id="bstMinBtn">⬇ Mínimo</button>
+          <button type="button" class="btn-3d btn-3d-slate" id="bstMaxBtn">⬆ Máximo</button>
+        </div>
+
+        <div class="deck-transport-bar">
+          <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">Recorridos:</span>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bstPreOrderBtn">PreOrden (R·I·D)</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bstInOrderBtn">InOrden (I·R·D)</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bstPostOrderBtn">PostOrden (I·D·R)</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="bstExampleBtn" style="margin-left: auto;">Cargar ejemplo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="bstClearBtn" style="color: var(--danger);">Vaciar</button>
+        </div>
       </div>
 
       <div class="algo-stage">
         <div class="svg-canvas-wrap">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <strong style="font-size: 0.95rem;">Representación gráfica del ABB</strong>
-            <span class="mono" id="bstTraversalOutput" style="font-size: 0.82rem; color: var(--accent-teal);"></span>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <strong style="font-size: 0.95rem;">Nodos del Árbol Binario de Búsqueda (TAD ABB)</strong>
+            <div id="bstTadMetrics" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
           </div>
+
+          <div class="merge-groups-bar" id="bstTraversalOutput" style="display: none; margin-bottom: 10px;"></div>
+
           <svg id="bstSvg" class="bst-svg" viewBox="0 0 720 360" preserveAspectRatio="xMidYMin meet"></svg>
         </div>
 
         <div class="card" style="padding: 18px;">
-          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso</h3>
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso (TAD)</h3>
           <div class="step-log" id="bstLog">
-            <div class="step-log-line">Ingresa un número y presiona <strong>Insertar</strong> para ver las comparaciones desde la raíz.</div>
+            <div class="step-log-line">Usa cualquier operación del TAD ABB (<strong>Insertar</strong>, <strong>Pertenece</strong>, <strong>Eliminar</strong>, <strong>Mínimo</strong>, <strong>Máximo</strong> o <strong>Recorridos</strong>).</div>
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px;">
-            <h3 style="font-size: 1.05rem;">Código de Inserción</h3>
+            <h3 id="bstCodeTitle" style="font-size: 1.02rem;">Código: Insertar</h3>
             <select id="bstLangSelect" class="form-control" style="width: auto; padding: 4px 10px; font-size: 0.82rem;">
               <option value="cpp">C++</option>
               <option value="java">Java</option>
               <option value="python">Python</option>
+              <option value="pseint">PSeInt</option>
             </select>
           </div>
-          <pre id="bstCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.5; overflow-x: auto;"></pre>
+          <pre id="bstCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
         </div>
       </div>
     </section>
