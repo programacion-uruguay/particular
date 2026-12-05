@@ -19,15 +19,21 @@ function initAlgoTabs() {
   const tabs = document.querySelectorAll('[data-algo-tab]');
   const panels = document.querySelectorAll('.algo-panel');
 
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset.algoTab;
-      tabs.forEach(t => t.classList.toggle('active', t.dataset.algoTab === target));
-      panels.forEach(p => {
-        p.style.display = p.id === `algo-${target}` ? 'block' : 'none';
-      });
+  function activateTab(target) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.algoTab === target));
+    panels.forEach(p => {
+      p.style.display = p.id === `algo-${target}` ? 'block' : 'none';
     });
+  }
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => activateTab(tab.dataset.algoTab));
   });
+
+  const initialTab = new URLSearchParams(window.location.search).get('tab');
+  if (initialTab && document.getElementById(`algo-${initialTab}`)) {
+    activateTab(initialTab);
+  }
 }
 
 /* ==========================================================================

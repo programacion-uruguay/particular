@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAD Lista Ordenada — Profe.dev</title>
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body>
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand"><span class="brand-mark">&lt;/&gt;</span><span>Profe.dev</span></a>
+      <nav class="nav-links" id="mainNav"></nav>
+      <div class="header-actions"><a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a><button class="mobile-menu-btn" id="mobileMenuBtn">☰</button></div>
+    </div>
+  </header>
+
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand"><div class="sidebar-brand-left"><span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span><span>Profe.dev</span></div></div>
+        <div class="sidebar-user-box"><div class="sidebar-user-name" id="sidebarUserName">Estudiante</div><div class="sidebar-user-meta" id="sidebarUserMeta">TAD Lista Ordenada</div></div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+      </div>
+      <div class="sidebar-footer"><button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;"><span class="sidebar-icon">🚪</span><span>Cerrar sesión</span></button></div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Visualizador TAD · Orden Creciente</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">Lista Ordenada</h1>
+          </div>
+        </div>
+        <a href="tabla-tad.html" class="btn btn-secondary btn-sm">← Volver a Tabla TADs</a>
+      </div>
+
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>🔢 dato:</span>
+            <input type="number" id="loValueInput" placeholder="20" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: #1E40AF; outline: none;" />
+          </div>
+          <button type="button" class="btn-3d btn-3d-blue" id="loInsertBtn">+ Insertar Ordenado</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="loSearchBtn">🔍 Pertenece</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="loDeleteBtn" style="margin-left: 0;">✕ Eliminar</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="loClearBtn" style="color: var(--danger); margin-left: auto;">Vaciar</button>
+        </div>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong style="font-size: 0.95rem;">Nodos (siempre ordenados)</strong>
+            <span class="tag" id="loLengthTag">Largo: 0</span>
+          </div>
+          <div class="ll-canvas" id="loCanvas"></div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso</h3>
+          <div class="step-log" id="loLog"><div class="step-log-line">Inserta un valor para ver cómo busca su lugar ordenado.</div></div>
+          <h3 style="font-size: 1.02rem; margin: 16px 0 8px;">Procedimiento TAD (C/C++)</h3>
+          <pre id="loCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/tad-visualizadores.js"></script>
+</body>
+</html>

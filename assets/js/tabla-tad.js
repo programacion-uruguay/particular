@@ -137,6 +137,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const simRemoveBtn = document.getElementById('simRemoveBtn');
   const simLog = document.getElementById('simLog');
 
+  const TAD_APP_URLS = {
+    lista: 'algoritmos.html?tab=list',
+    lista_ord: 'tad-lista-ordenada.html',
+    abb: 'algoritmos.html?tab=bst',
+    hashtable: 'tad-hashtable.html',
+    cola: 'tad-cola.html',
+    pila: 'tad-pila.html'
+  };
+
   function renderTable() {
     tbody.innerHTML = TAD_SPECS.map(t => `
       <tr class="${t.id === activeTadId ? 'selected-tad' : ''}" data-tad-id="${t.id}">
@@ -147,6 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
         <td class="tad-divider-left"><span class="complexity-pill ${t.worst.insert.cls}">${t.worst.insert.text}</span></td>
         <td><span class="complexity-pill ${t.worst.search.cls}">${t.worst.search.text}</span></td>
         <td><span class="complexity-pill ${t.worst.remove.cls}">${t.worst.remove.text}</span></td>
+        <td class="tad-divider-left">
+          <a href="${TAD_APP_URLS[t.id]}" class="btn btn-primary btn-sm" onclick="event.stopPropagation();">Visualizar →</a>
+        </td>
       </tr>
     `).join('');
 
