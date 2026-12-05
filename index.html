@@ -9,6 +9,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+  <div id="publicLanding">
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
@@ -180,42 +181,46 @@
           </p>
         </div>
 
-        <div class="cal-shell">
-          <div class="cal-topbar">
-            <div class="cal-nav-group">
-              <button class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
-              <button class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
-              <button class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
-              <span class="cal-week-label" id="calWeekLabel">Semana actual</span>
+        <div id="publicCalendarMount">
+          <div id="calendarModule">
+            <div class="cal-shell">
+              <div class="cal-topbar">
+                <div class="cal-nav-group">
+                  <button class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
+                  <button class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
+                  <button class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
+                  <span class="cal-week-label" id="calWeekLabel">Semana actual</span>
+                </div>
+
+                <div class="cal-legend">
+                  <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
+                  <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
+                  <span class="tz-badge">GMT-3 · UY</span>
+                </div>
+              </div>
+
+              <div class="cal-scroll">
+                <div class="cal-grid" id="weeklyCalendarGrid">
+                  <!-- Renderizado dinámicamente desde app.js -->
+                </div>
+              </div>
             </div>
 
-            <div class="cal-legend">
-              <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
-              <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
-              <span class="tz-badge">GMT-3 · UY</span>
+            <!-- Panel de Reservas Confirmadas -->
+            <div class="bookings-panel" id="bookingsPanel">
+              <div class="bookings-panel-header">
+                <div>
+                  <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
+                  <p id="bookingsAuthHint" style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                    Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.
+                  </p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
+              </div>
+              <div id="bookingsList">
+                <!-- Renderizado dinámicamente -->
+              </div>
             </div>
-          </div>
-
-          <div class="cal-scroll">
-            <div class="cal-grid" id="weeklyCalendarGrid">
-              <!-- Renderizado dinámicamente desde app.js -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel de Reservas Confirmadas -->
-        <div class="bookings-panel" id="bookingsPanel">
-          <div class="bookings-panel-header">
-            <div>
-              <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
-              <p id="bookingsAuthHint" style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
-                Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.
-              </p>
-            </div>
-            <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
-          </div>
-          <div id="bookingsList">
-            <!-- Renderizado dinámicamente -->
           </div>
         </div>
       </div>
@@ -236,6 +241,144 @@
       </div>
     </div>
   </footer>
+  </div><!-- /#publicLanding -->
+
+  <!-- ====================================================================
+       WORKSPACE LOGUEADO CON BARRA LATERAL RESPONSIVA
+       ==================================================================== -->
+  <div id="studentWorkspace" class="app-shell" style="display: none;">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">Completa tu perfil académico</div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="sidebar-item active" data-ws-view="overview">
+            <span class="sidebar-icon">🏠</span>
+            <span>Mi Resumen</span>
+          </button>
+          <button type="button" class="sidebar-item" data-ws-view="calendar">
+            <span class="sidebar-icon">📅</span>
+            <span>Horarios y Zoom</span>
+          </button>
+          <a href="pages/campus.html" class="sidebar-item">
+            <span class="sidebar-icon">📚</span>
+            <span>Aula Virtual (Moodle)</span>
+          </a>
+          <a href="pages/algoritmos.html" class="sidebar-item">
+            <span class="sidebar-icon">🌳</span>
+            <span>Algoritmos</span>
+          </a>
+          <button type="button" class="sidebar-item" id="editAcademicProfileBtn">
+            <span class="sidebar-icon">🎓</span>
+            <span>Mi Perfil Académico</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <h1 id="wsPageTitle" style="font-size: 1.45rem; font-weight: 800;">Mi Resumen</h1>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="wsQuickBookBtn">+ Reservar Zoom</button>
+      </div>
+
+      <!-- Vista 1: Resumen del Estudiante -->
+      <section id="ws-overview" class="ws-panel">
+        <div class="card" style="margin-bottom: 22px;">
+          <span class="section-kicker" id="wsWelcomeKicker">Panel del Estudiante</span>
+          <h2 id="wsWelcomeHeading" style="font-size: 1.4rem; margin-bottom: 8px;">¡Bienvenido!</h2>
+          <p id="wsAcademicSummary" style="margin: 0; color: var(--text-secondary);"></p>
+          <div class="tag-list" id="wsSubjectsTags"></div>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-icon">📅</div>
+            <h3>Reservar por Zoom</h3>
+            <p>Elige cualquier espacio libre en el calendario semanal y genera tu sala Zoom al instante.</p>
+            <button type="button" class="btn btn-secondary btn-sm" id="wsGoCalendarBtn" style="margin-top: 14px;">Ir al calendario</button>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">📚</div>
+            <h3>Aula Virtual (Moodle)</h3>
+            <p>Accede a guías en PDF, prácticos, consola JS y autoevaluaciones de tus materias.</p>
+            <a href="pages/campus.html" class="btn btn-secondary btn-sm" style="margin-top: 14px;">Abrir Campus</a>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">🌳</div>
+            <h3>Visualizador de Algoritmos</h3>
+            <p>Practica inserción en Árbol Binario de Búsqueda (ABB), ordenamiento y búsqueda binaria.</p>
+            <a href="pages/algoritmos.html" class="btn btn-secondary btn-sm" style="margin-top: 14px;">Abrir Algoritmos</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Vista 2: Horarios y Zoom dentro del Workspace -->
+      <section id="ws-calendar" class="ws-panel" style="display: none;">
+        <div id="wsCalendarMount"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Onboarding (Primera vez: Instituto, Carrera y Materias) -->
+  <div class="modal-backdrop" id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="modal-dialog auth-modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker" style="margin-bottom: 4px;">Configuración Inicial</span>
+          <h3 id="onboardingTitle">Cuéntanos qué estás estudiando</h3>
+          <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);">
+            Personaliza tu panel con tu instituto, carrera y materias.
+          </p>
+        </div>
+        <button class="modal-close" id="closeOnboardingModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="onboardingForm">
+        <div class="auth-grid-2" style="margin-bottom: 14px;">
+          <div class="form-group">
+            <label for="onbInstitute">Instituto / Facultad</label>
+            <select id="onbInstitute" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="onbCareer">Carrera</label>
+            <select id="onbCareer" class="form-control" required></select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 18px;">
+          <label>Materias que estás cursando</label>
+          <div class="chip-group" id="onboardingSubjectsGroup"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Guardar y entrar a mi panel</button>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal de Reserva Automática por Zoom -->
   <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">

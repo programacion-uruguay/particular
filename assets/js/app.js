@@ -70,6 +70,29 @@ function initSchedulePage() {
   const registerForm = document.getElementById('registerForm');
   const loginForm = document.getElementById('loginForm');
 
+  // Workspace & Onboarding
+  const publicLanding = document.getElementById('publicLanding');
+  const studentWorkspace = document.getElementById('studentWorkspace');
+  const publicCalendarMount = document.getElementById('publicCalendarMount');
+  const wsCalendarMount = document.getElementById('wsCalendarMount');
+  const calendarModule = document.getElementById('calendarModule');
+  const appSidebar = document.getElementById('appSidebar');
+  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const sidebarMobileBtn = document.getElementById('sidebarMobileBtn');
+  const sidebarUserName = document.getElementById('sidebarUserName');
+  const sidebarUserMeta = document.getElementById('sidebarUserMeta');
+  const wsPageTitle = document.getElementById('wsPageTitle');
+  const wsWelcomeHeading = document.getElementById('wsWelcomeHeading');
+  const wsAcademicSummary = document.getElementById('wsAcademicSummary');
+  const wsSubjectsTags = document.getElementById('wsSubjectsTags');
+
+  const onboardingModal = document.getElementById('onboardingModal');
+  const closeOnboardingModal = document.getElementById('closeOnboardingModal');
+  const onboardingForm = document.getElementById('onboardingForm');
+  const onbInstitute = document.getElementById('onbInstitute');
+  const onbCareer = document.getElementById('onbCareer');
+  const onboardingSubjectsGroup = document.getElementById('onboardingSubjectsGroup');
+
   const START_HOUR = 8;
   const END_HOUR = 21;
   const HOUR_HEIGHT = 54;
@@ -79,6 +102,81 @@ function initSchedulePage() {
   function timeToMinutes(t) {
     const [h, m] = t.split(':').map(Number);
     return h * 60 + m;
+  }
+
+  function switchWorkspaceView(viewName) {
+    document.querySelectorAll('[data-ws-view]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.wsView === viewName);
+    });
+    document.querySelectorAll('.ws-panel').forEach(panel => {
+      panel.style.display = panel.id === `ws-${viewName}` ? 'block' : 'none';
+    });
+    if (wsPageTitle) {
+      wsPageTitle.textContent = viewName === 'calendar' ? 'Horarios y Zoom' : 'Mi Resumen';
+    }
+    if (appSidebar) appSidebar.classList.remove('open');
+    if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
+  }
+
+  function syncLoggedInView() {
+    const user = getCurrentUser();
+    if (!publicLanding || !studentWorkspace) return;
+
+    if (user) {
+      publicLanding.style.display = 'none';
+      studentWorkspace.style.display = 'flex';
+      if (wsCalendarMount && calendarModule && calendarModule.parentElement !== wsCalendarMount) {
+        wsCalendarMount.appendChild(calendarModule);
+      }
+
+      sidebarUserName.textContent = user.name;
+      if (user.institute && user.career) {
+        sidebarUserMeta.textContent = `${user.institute} · ${user.career}`;
+        wsAcademicSummary.textContent = `Estudiando ${user.career} en ${user.institute}.`;
+      } else {
+        sidebarUserMeta.textContent = 'Completa tu perfil académico';
+        wsAcademicSummary.textContent = 'Configura tu instituto, carrera y materias para personalizar tu panel.';
+      }
+      wsWelcomeHeading.textContent = `¡Hola, ${user.name.split(' ')[0]}!`;
+
+      const subs = Array.isArray(user.subjects) ? user.subjects : [];
+      wsSubjectsTags.innerHTML = subs.length
+        ? subs.map(s => `<span class="tag">${s}</span>`).join('')
+        : `<span class="tag">Sin materias seleccionadas</span>`;
+
+      if (!user.onboardingDone) {
+        openOnboardingModal(user);
+      }
+    } else {
+      publicLanding.style.display = 'block';
+      studentWorkspace.style.display = 'none';
+      if (publicCalendarMount && calendarModule && calendarModule.parentElement !== publicCalendarMount) {
+        publicCalendarMount.appendChild(calendarModule);
+      }
+    }
+  }
+
+  function populateCareersForInstitute(inst, selectedCareer = '') {
+    const careers = INSTITUTES_DATA[inst] || ['General'];
+    onbCareer.innerHTML = careers.map(c => `<option value="${c}" ${c === selectedCareer ? 'selected' : ''}>${c}</option>`).join('');
+  }
+
+  function openOnboardingModal(user) {
+    if (!onboardingModal) return;
+    const institutes = Object.keys(INSTITUTES_DATA);
+    const currentInst = user?.institute && INSTITUTES_DATA[user.institute] ? user.institute : institutes[0];
+    onbInstitute.innerHTML = institutes.map(inst => `<option value="${inst}" ${inst === currentInst ? 'selected' : ''}>${inst}</option>`).join('');
+    populateCareersForInstitute(currentInst, user?.career || '');
+
+    const selectedSubs = new Set(user?.subjects || []);
+    onboardingSubjectsGroup.innerHTML = SUBJECTS_LIST.map(sub => `
+      <label class="chip-option">
+        <input type="checkbox" value="${sub}" ${selectedSubs.has(sub) ? 'checked' : ''} />
+        <span>${sub}</span>
+      </label>
+    `).join('');
+
+    onboardingModal.classList.add('open');
   }
 
   function renderAuthHeader() {
@@ -95,6 +193,7 @@ function initSchedulePage() {
       document.getElementById('logoutBtn').addEventListener('click', () => {
         logoutUser();
         renderAuthHeader();
+        syncLoggedInView();
         renderCalendar();
         renderBookings();
       });
@@ -301,11 +400,13 @@ function initSchedulePage() {
   function handleAuthSuccess(user) {
     closeAuth();
     renderAuthHeader();
+    syncLoggedInView();
     renderCalendar();
     renderBookings();
     if (pendingSlotAfterAuth) {
       const slot = pendingSlotAfterAuth;
       pendingSlotAfterAuth = null;
+      switchWorkspaceView('calendar');
       openZoomModal(slot, user);
     }
   }
@@ -528,7 +629,72 @@ function initSchedulePage() {
     renderBookings();
   });
 
+  // Sidebar & Workspace events
+  document.querySelectorAll('[data-ws-view]').forEach(btn => {
+    btn.addEventListener('click', () => switchWorkspaceView(btn.dataset.wsView));
+  });
+
+  if (sidebarMobileBtn && appSidebar && sidebarBackdrop) {
+    sidebarMobileBtn.addEventListener('click', () => {
+      appSidebar.classList.add('open');
+      sidebarBackdrop.classList.add('open');
+    });
+    sidebarBackdrop.addEventListener('click', () => {
+      appSidebar.classList.remove('open');
+      sidebarBackdrop.classList.remove('open');
+    });
+  }
+
+  const wsQuickBookBtn = document.getElementById('wsQuickBookBtn');
+  if (wsQuickBookBtn) wsQuickBookBtn.addEventListener('click', () => switchWorkspaceView('calendar'));
+
+  const wsGoCalendarBtn = document.getElementById('wsGoCalendarBtn');
+  if (wsGoCalendarBtn) wsGoCalendarBtn.addEventListener('click', () => switchWorkspaceView('calendar'));
+
+  const editAcademicProfileBtn = document.getElementById('editAcademicProfileBtn');
+  if (editAcademicProfileBtn) {
+    editAcademicProfileBtn.addEventListener('click', () => {
+      const user = getCurrentUser();
+      if (user) openOnboardingModal(user);
+    });
+  }
+
+  const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
+  if (sidebarLogoutBtn) {
+    sidebarLogoutBtn.addEventListener('click', () => {
+      logoutUser();
+      renderAuthHeader();
+      syncLoggedInView();
+      renderCalendar();
+      renderBookings();
+    });
+  }
+
+  // Onboarding modal events
+  if (onbInstitute) {
+    onbInstitute.addEventListener('change', () => populateCareersForInstitute(onbInstitute.value));
+  }
+  if (closeOnboardingModal) {
+    closeOnboardingModal.addEventListener('click', () => onboardingModal.classList.remove('open'));
+  }
+  if (onboardingForm) {
+    onboardingForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const subjects = Array.from(onboardingSubjectsGroup.querySelectorAll('input:checked')).map(i => i.value);
+      updateUserAcademicProfile(user.email, {
+        institute: onbInstitute.value,
+        career: onbCareer.value,
+        subjects
+      });
+      onboardingModal.classList.remove('open');
+      syncLoggedInView();
+    });
+  }
+
   renderAuthHeader();
+  syncLoggedInView();
   renderCalendar();
   renderBookings();
 }

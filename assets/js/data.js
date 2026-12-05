@@ -289,7 +289,16 @@ function loginUser({ email, password }) {
   if (!found) {
     return { ok: false, error: 'Correo o contraseña incorrectos.' };
   }
-  const sessionUser = { id: found.id, name: found.name, email: found.email, level: found.level };
+  const sessionUser = {
+    id: found.id,
+    name: found.name,
+    email: found.email,
+    level: found.level,
+    institute: found.institute || '',
+    career: found.career || '',
+    subjects: found.subjects || [],
+    onboardingDone: !!found.onboardingDone
+  };
   saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
   return { ok: true, user: sessionUser };
 }
@@ -329,7 +338,11 @@ function loginWithGoogleProfile({ name, email, picture }) {
       password: '',
       level: 'Google',
       provider: 'google',
-      picture: picture || ''
+      picture: picture || '',
+      institute: '',
+      career: '',
+      subjects: [],
+      onboardingDone: false
     };
     users.push(user);
     saveState(STORAGE_KEYS.USERS, users);
@@ -340,10 +353,52 @@ function loginWithGoogleProfile({ name, email, picture }) {
     email: user.email,
     level: user.level,
     provider: 'google',
-    picture: picture || user.picture || ''
+    picture: picture || user.picture || '',
+    institute: user.institute || '',
+    career: user.career || '',
+    subjects: user.subjects || [],
+    onboardingDone: !!user.onboardingDone
   };
   saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
   return { ok: true, user: sessionUser };
+}
+
+const INSTITUTES_DATA = {
+  'UTU': ['Programación (Bachillerato / EMT)', 'Tecnólogo en Informática'],
+  'FING (UdelaR)': ['Ingeniería en Computación', 'Tecnólogo en Informática', 'Licenciatura en Computación'],
+  'ORT': ['Ingeniería en Sistemas', 'Licenciatura en Sistemas', 'Analista en Tecnologías de la Información'],
+  'UCU': ['Ingeniería en Informática', 'Licenciatura en Informática', 'Analista en Informática'],
+  'UM': ['Ingeniería en Informática', 'Licenciatura en Informática'],
+  'BIOS': ['Analista Programador', 'Técnico en Desarrollo Web / Software']
+};
+
+const SUBJECTS_LIST = [
+  'Programación 1',
+  'Estructuras de Datos y Algoritmos',
+  'Desarrollo Web (HTML/CSS/JS)',
+  'Bases de Datos (SQL)',
+  'Matemática / Discreta',
+  'Arquitectura de Computadoras'
+];
+
+function updateUserAcademicProfile(email, { institute, career, subjects }) {
+  const cleanEmail = email.trim().toLowerCase();
+  const users = loadState(STORAGE_KEYS.USERS, []);
+  const updatedUsers = users.map(u => {
+    if (u.email === cleanEmail) {
+      return { ...u, institute, career, subjects, onboardingDone: true };
+    }
+    return u;
+  });
+  saveState(STORAGE_KEYS.USERS, updatedUsers);
+
+  const curr = getCurrentUser();
+  if (curr && curr.email === cleanEmail) {
+    const nextCurr = { ...curr, institute, career, subjects, onboardingDone: true };
+    saveState(STORAGE_KEYS.CURRENT_USER, nextCurr);
+    return nextCurr;
+  }
+  return curr;
 }
 
 function getWeekMonday(weekOffset = 0) {
