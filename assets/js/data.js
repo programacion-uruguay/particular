@@ -426,6 +426,7 @@ const MENU_CONFIG = {
     { id: 'calendar', label: 'Horarios y Zoom', icon: '📅', wsView: 'calendar', href: 'index.html#horarios' },
     { id: 'campus', label: 'Aula Virtual (Moodle)', icon: '📚', href: 'pages/campus.html', page: 'campus.html' },
     { id: 'algoritmos', label: 'Algoritmos', icon: '🌳', href: 'pages/algoritmos.html', page: 'algoritmos.html' },
+    { id: 'tabla_tad', label: 'Tabla TADs', icon: '📊', href: 'pages/tabla-tad.html', page: 'tabla-tad.html' },
     { id: 'pseint', label: 'PSeInt Online', icon: '🧩', href: 'pages/pseint.html', page: 'pseint.html' },
     { id: 'profile', label: 'Mi Perfil Académico', icon: '🎓', action: 'edit-profile', href: 'index.html' }
   ]

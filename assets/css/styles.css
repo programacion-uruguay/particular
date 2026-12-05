@@ -2535,6 +2535,105 @@ h1, h2, h3, h4 {
   color: var(--text-primary);
 }
 
+/* ==========================================================================
+   Tabla Comparativa TADs & Simulador (tabla-tad.html)
+   ========================================================================== */
+
+.tad-table-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  box-shadow: var(--shadow-xs);
+  margin-bottom: 22px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tad-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.tad-table th {
+  background: var(--bg-page);
+  padding: 13px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.tad-table td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+
+.tad-table tbody tr {
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.tad-table tbody tr:hover {
+  background: var(--bg-page);
+}
+
+.tad-table tbody tr.selected-tad {
+  background: var(--accent-primary-soft);
+}
+
+.complexity-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.c-fast   { background: #ECFDF5; color: #059669; }
+.c-log    { background: #EFF6FF; color: #1D4ED8; }
+.c-linear { background: #FFFBEB; color: #B45309; }
+
+.hash-buckets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.hash-bucket-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+}
+
+.hash-idx {
+  width: 38px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  padding: 6px;
+  border-radius: 8px;
+  background: #111827;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.hash-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border-light);

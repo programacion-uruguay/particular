@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabla Comparativa de TADs — Profe.dev</title>
+  <meta name="description" content="Tabla comparativa interactiva y simulador de TADs: Lista, Lista Ordenada, ABB, HashTable, Cola (FIFO) y Pila (LIFO)." />
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body>
+  <!-- Header Público (visible solo si no hay sesión iniciada) -->
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+      <nav class="nav-links" id="mainNav"></nav>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">Tabla de TADs</div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+      </div>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Estructuras de Datos · Guía Interactiva</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">Tabla Comparativa y Simulador de TADs</h1>
+          </div>
+        </div>
+        <a href="campus.html" class="btn btn-secondary btn-sm">← Volver al Aula Virtual</a>
+      </div>
+
+      <!-- Tabla Comparativa -->
+      <div class="tad-table-wrap">
+        <table class="tad-table">
+          <thead>
+            <tr>
+              <th>TAD / Estructura</th>
+              <th>Insertar</th>
+              <th>Buscar</th>
+              <th>Eliminar</th>
+              <th>Orden / Comportamiento</th>
+            </tr>
+          </thead>
+          <tbody id="tadTableBody">
+            <!-- Renderizado dinámicamente desde tabla-tad.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Simulador + Código del TAD Seleccionado -->
+      <div class="algo-stage">
+        <div class="card" style="padding: 20px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <h2 id="simTadTitle" style="font-size: 1.15rem; font-weight: 800;">Lista Enlazada</h2>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <input type="number" id="simValueInput" class="algo-input" placeholder="Valor" style="width: 82px; padding: 6px 10px;" />
+              <button type="button" class="btn-3d btn-3d-blue" id="simInsertBtn" style="padding: 7px 14px; font-size: 0.82rem;">+ Insertar</button>
+              <button type="button" class="btn-3d btn-3d-rose" id="simRemoveBtn" style="padding: 7px 14px; font-size: 0.82rem; margin-left: 0;">✕ Eliminar</button>
+            </div>
+          </div>
+
+          <p id="simWhenToUse" style="margin: 0 0 12px; font-size: 0.9rem; color: var(--text-secondary);"></p>
+
+          <div id="simCanvas" style="background: var(--bg-page); border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 10px; min-height: 130px;"></div>
+
+          <div class="step-log-line" id="simLog" style="margin-top: 12px; font-family: var(--font-mono); font-size: 0.84rem;">
+            Haz clic en cualquier fila de la tabla para ver su código y probarlo en vivo.
+          </div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <strong style="font-size: 0.95rem; display: block; margin-bottom: 10px;">Estructura y Procedimiento TAD (C/C++)</strong>
+          <pre id="simCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.5; overflow-x: auto;"></pre>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/tabla-tad.js"></script>
+</body>
+</html>
