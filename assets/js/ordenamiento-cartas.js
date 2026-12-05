@@ -384,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const codeLines = CODE_TEMPLATES[algoSelect.value][lang];
     const activeLine = step.lineMap ? step.lineMap[lang] : -1;
 
-    // 1. Cartas Españolas
+    // 1. Cartas Españolas (imágenes originales de la baraja)
     deckEl.innerHTML = step.cards.map((card, idx) => {
       let cls = '';
       let badge = '';
@@ -402,17 +402,13 @@ document.addEventListener('DOMContentLoaded', () => {
         badge = `<span class="card-role-badge sorted">✓</span>`;
       }
 
+      const numPadded = String(card.num).padStart(2, '0');
+      const imgSrc = `../assets/img/baraja/${numPadded}-${card.suit.key}.png`;
+
       return `
-        <div class="spanish-card suit-${card.suit.key} ${cls}">
+        <div class="spanish-card ${cls}" title="${card.num} de ${card.suit.name}">
           ${badge}
-          <div class="spanish-card-inner">
-            <div class="spanish-card-corner">${card.num} ${card.suit.symbol}</div>
-            <div>
-              <div class="spanish-card-center">${card.suit.symbol}</div>
-              <div class="spanish-card-suit-name">${card.suit.name}</div>
-            </div>
-            <div class="spanish-card-corner bottom">${card.num} ${card.suit.symbol}</div>
-          </div>
+          <img class="spanish-card-img" src="${imgSrc}" alt="${card.num} de ${card.suit.name}" loading="eager" />
         </div>
       `;
     }).join('');
