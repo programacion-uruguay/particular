@@ -4,8 +4,8 @@
  */
 
 const STORAGE_KEYS = {
-  SLOTS: 'profe_particular_slots_v1',
-  BOOKINGS: 'profe_particular_bookings_v1',
+  SLOTS: 'profe_particular_slots_v2',
+  BOOKINGS: 'profe_particular_bookings_v2',
   COMPLETED: 'profe_particular_completed_v1',
   COURSES: 'profe_particular_courses_v1',
   USERS: 'profe_particular_users_v1',
@@ -13,24 +13,11 @@ const STORAGE_KEYS = {
 };
 
 const DEFAULT_SLOTS = [
-  { id: 'lun-0900', day: 'Lunes', dateOffset: 1, start: '09:00', end: '10:00', modality: 'Zoom 1 a 1', focus: 'Programación 1 / Python', status: 'available' },
-  { id: 'lun-1800', day: 'Lunes', dateOffset: 1, start: '18:00', end: '19:00', modality: 'Zoom 1 a 1', focus: 'Estructuras de Datos (Java/C++)', status: 'available' },
-  { id: 'lun-1930', day: 'Lunes', dateOffset: 1, start: '19:30', end: '20:30', modality: 'Zoom 1 a 1', focus: 'Consulta general / Obligatorios', status: 'booked' },
-
-  { id: 'mar-1030', day: 'Martes', dateOffset: 2, start: '10:30', end: '11:30', modality: 'Zoom 1 a 1', focus: 'Desarrollo Web (HTML/CSS/JS)', status: 'available' },
-  { id: 'mar-1700', day: 'Martes', dateOffset: 2, start: '17:00', end: '18:00', modality: 'Zoom 1 a 1', focus: 'Bases de Datos (SQL)', status: 'available' },
-  { id: 'mar-2000', day: 'Martes', dateOffset: 2, start: '20:00', end: '21:00', modality: 'Zoom Grupal', focus: 'Taller de Parciales FING/ORT', status: 'available' },
-
-  { id: 'mie-0930', day: 'Miércoles', dateOffset: 3, start: '09:30', end: '10:30', modality: 'Zoom 1 a 1', focus: 'Python / Lógica inicial', status: 'available' },
-  { id: 'mie-1830', day: 'Miércoles', dateOffset: 3, start: '18:30', end: '19:30', modality: 'Zoom 1 a 1', focus: 'C / Punteros y Memoria', status: 'available' },
-
-  { id: 'jue-1100', day: 'Jueves', dateOffset: 4, start: '11:00', end: '12:00', modality: 'Zoom 1 a 1', focus: 'JavaScript / React / Node', status: 'available' },
-  { id: 'jue-1900', day: 'Jueves', dateOffset: 4, start: '19:00', end: '20:00', modality: 'Zoom 1 a 1', focus: 'Algoritmos y Complejidad', status: 'available' },
-
-  { id: 'vie-1600', day: 'Viernes', dateOffset: 5, start: '16:00', end: '17:00', modality: 'Zoom 1 a 1', focus: 'Revisión de Obligatorios / TP', status: 'available' },
-  { id: 'vie-1800', day: 'Viernes', dateOffset: 5, start: '18:00', end: '19:00', modality: 'Zoom 1 a 1', focus: 'Secundaria / UTU Bachillerato', status: 'available' },
-
-  { id: 'sab-1000', day: 'Sábado', dateOffset: 6, start: '10:00', end: '11:30', modality: 'Zoom Grupal', focus: 'Clínica de ejercicios y dudas', status: 'available' }
+  { id: 'lun-1900', day: 'Lunes', dateOffset: 1, start: '19:00', end: '20:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
+  { id: 'mar-1000', day: 'Martes', dateOffset: 2, start: '10:00', end: '11:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
+  { id: 'mie-1800', day: 'Miércoles', dateOffset: 3, start: '18:00', end: '19:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
+  { id: 'jue-0900', day: 'Jueves', dateOffset: 4, start: '09:00', end: '10:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
+  { id: 'vie-1600', day: 'Viernes', dateOffset: 5, start: '16:00', end: '17:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' }
 ];
 
 const DEFAULT_COURSES = [

@@ -134,12 +134,16 @@ function initSchedulePage() {
     }
     html += `</div>`;
 
+    const DAY_NAMES_FULL = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
     // Columnas de días (1=Lunes .. 6=Sábado)
     for (let d = 1; d <= 6; d++) {
-      const daySlots = slots.filter(s => s.dateOffset === d);
+      const daySlots = slots.filter(s => s.dateOffset === d && s.status === 'booked');
       html += `<div class="cal-day-col">`;
       for (let h = START_HOUR; h <= END_HOUR; h++) {
-        html += `<div class="cal-hour-cell"></div>`;
+        const startStr = `${String(h).padStart(2, '0')}:00`;
+        const isOccupiedHour = daySlots.some(s => timeToMinutes(startStr) >= timeToMinutes(s.start) && timeToMinutes(startStr) < timeToMinutes(s.end));
+        html += `<div class="cal-hour-cell ${isOccupiedHour ? '' : 'free-cell'}" data-day-offset="${d}" data-hour="${h}" title="${isOccupiedHour ? 'Horario ocupado' : `Reservar ${DAY_NAMES_FULL[d]} ${startStr}`}"></div>`;
       }
 
       daySlots.forEach(slot => {
@@ -149,23 +153,15 @@ function initSchedulePage() {
         const heightPx = Math.max(((endMin - startMin) / 60) * HOUR_HEIGHT - 4, 34);
 
         const myBooking = currentUser && bookings.find(b => b.slotId === slot.id && b.userEmail === currentUser.email);
-        let statusClass = 'booked';
-        let titleText = 'Ocupado';
-
-        if (slot.status === 'available') {
-          statusClass = 'available';
-          titleText = 'Disponible';
-        } else if (myBooking) {
-          statusClass = 'mine';
-          titleText = `Tu clase · ${myBooking.subject.split(' ')[0]}`;
-        }
+        const statusClass = myBooking ? 'mine' : 'booked';
+        const titleText = myBooking ? `Tu clase · ${myBooking.subject.split(' ')[0]}` : 'Ocupado';
 
         html += `
           <div
             class="cal-event ${statusClass}"
             style="top: ${topPx}px; height: ${heightPx}px;"
             data-slot-id="${slot.id}"
-            title="${slot.day} ${slot.start}–${slot.end} · ${slot.focus}"
+            title="${slot.day} ${slot.start}–${slot.end} · ${titleText}"
           >
             <span class="cal-event-title">${titleText}</span>
             <span class="cal-event-time">${slot.start}–${slot.end}</span>
@@ -178,17 +174,23 @@ function initSchedulePage() {
 
     calGrid.innerHTML = html;
 
-    calGrid.querySelectorAll('.cal-event').forEach(el => {
-      el.addEventListener('click', () => {
-        const slot = slots.find(s => s.id === el.dataset.slotId);
-        if (!slot) return;
-
-        if (el.classList.contains('mine')) {
-          document.getElementById('bookingsPanel').scrollIntoView({ behavior: 'smooth' });
-          return;
-        }
-
-        if (slot.status !== 'available') return;
+    // Clic en espacio libre -> reservar esa hora (pide login si no está logueado)
+    calGrid.querySelectorAll('.cal-hour-cell.free-cell').forEach(cell => {
+      cell.addEventListener('click', () => {
+        const d = Number(cell.dataset.dayOffset);
+        const h = Number(cell.dataset.hour);
+        const startStr = `${String(h).padStart(2, '0')}:00`;
+        const endStr = `${String(h + 1).padStart(2, '0')}:00`;
+        const slot = {
+          id: `slot-${d}-${startStr.replace(':', '')}-${Date.now()}`,
+          day: DAY_NAMES_FULL[d],
+          dateOffset: d,
+          start: startStr,
+          end: endStr,
+          modality: 'Zoom 1 a 1',
+          focus: 'Clase Particular',
+          status: 'available'
+        };
 
         const user = getCurrentUser();
         if (!user) {
@@ -196,6 +198,13 @@ function initSchedulePage() {
           return;
         }
         openZoomModal(slot, user);
+      });
+    });
+
+    // Clic en bloque propio -> ir a Mis reservas
+    calGrid.querySelectorAll('.cal-event.mine').forEach(el => {
+      el.addEventListener('click', () => {
+        document.getElementById('bookingsPanel').scrollIntoView({ behavior: 'smooth' });
       });
     });
   }
@@ -250,7 +259,7 @@ function initSchedulePage() {
         const id = btn.dataset.cancelId;
         const b = bookings.find(item => item.id === id);
         if (b) {
-          slots = slots.map(s => s.id === b.slotId ? { ...s, status: 'available' } : s);
+          slots = slots.filter(s => s.id !== b.slotId);
           bookings = bookings.filter(item => item.id !== id);
           saveState(STORAGE_KEYS.SLOTS, slots);
           saveState(STORAGE_KEYS.BOOKINGS, bookings);
@@ -409,7 +418,12 @@ function initSchedulePage() {
       zoom: zoomData
     };
 
-    slots = slots.map(s => s.id === activeSlot.id ? { ...s, status: 'booked' } : s);
+    const exists = slots.some(s => s.id === activeSlot.id);
+    if (exists) {
+      slots = slots.map(s => s.id === activeSlot.id ? { ...s, status: 'booked' } : s);
+    } else {
+      slots.push({ ...activeSlot, status: 'booked' });
+    }
     bookings.unshift(newBooking);
     saveState(STORAGE_KEYS.SLOTS, slots);
     saveState(STORAGE_KEYS.BOOKINGS, bookings);

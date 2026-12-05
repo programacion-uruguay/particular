@@ -254,6 +254,7 @@ h1, h2, h3, h4 {
   font-size: 0.93rem;
   font-weight: 500;
   color: var(--text-secondary);
+  white-space: nowrap;
   transition: background-color var(--transition), color var(--transition);
 }
 
@@ -684,6 +685,28 @@ h1, h2, h3, h4 {
 .cal-hour-cell {
   height: 54px;
   border-bottom: 1px solid var(--border-light);
+  position: relative;
+}
+
+.cal-hour-cell.free-cell {
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.cal-hour-cell.free-cell:hover {
+  background-color: var(--bg-subtle);
+}
+
+.cal-hour-cell.free-cell:hover::after {
+  content: "+";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .cal-event {
