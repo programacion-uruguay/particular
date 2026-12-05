@@ -2190,6 +2190,74 @@ h1, h2, h3, h4 {
 .card-role-badge.comparing { background: var(--accent-amber); }
 .card-role-badge.swapping { background: var(--accent-primary); }
 
+/* Búsqueda Binaria con Cartas Españolas */
+.bs-card-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.bs-card-index {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.spanish-card.bs-discarded {
+  opacity: 0.26;
+  filter: grayscale(75%);
+  transform: scale(0.93);
+}
+
+.spanish-card.bs-izq {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.spanish-card.bs-der {
+  border-color: #7C3AED;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+
+.spanish-card.bs-mid {
+  transform: translateY(-14px) scale(1.04);
+  border-color: #D97706;
+  background: #FFFBEB;
+  box-shadow: 0 14px 26px rgba(217, 119, 6, 0.24);
+}
+
+.spanish-card.bs-found {
+  transform: translateY(-16px) scale(1.06);
+  border-color: #059669;
+  background: #ECFDF5;
+  box-shadow: 0 14px 28px rgba(5, 150, 105, 0.28);
+}
+
+.bs-pointer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  min-height: 22px;
+}
+
+.bs-ptr {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  letter-spacing: 0.03em;
+}
+
+.bs-ptr-izq { background: #2563EB; }
+.bs-ptr-mid { background: #D97706; }
+.bs-ptr-der { background: #7C3AED; }
+.bs-ptr-found { background: #059669; }
+
 /* Debugger Panel */
 .debugger-code {
   background: #18181B;

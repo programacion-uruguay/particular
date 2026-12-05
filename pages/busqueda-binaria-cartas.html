@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Búsqueda Binaria con Cartas Españolas — Profe.dev</title>
+  <meta name="description" content="Aprende Búsqueda Binaria visualmente con cartas españolas: punteros IZQ, MEDIO y DER bien marcados y debugger paso a paso en C++, Java, Python y PSeInt." />
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body>
+  <!-- Header Público (visible solo si no hay sesión iniciada) -->
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+      <nav class="nav-links" id="mainNav"></nav>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">Tutorial Búsqueda Binaria</div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+      </div>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Tutorial Interactivo · O(log n)</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">Búsqueda Binaria con Cartas Españolas</h1>
+          </div>
+        </div>
+        <a href="campus.html" class="btn btn-secondary btn-sm">← Volver al Aula Virtual</a>
+      </div>
+
+      <!-- Barra de Controles Colorida y Táctil -->
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>🎯 Buscar carta:</span>
+            <select id="bsTargetSelect" aria-label="Carta a buscar"></select>
+          </div>
+
+          <div class="deck-pill-select tone-teal">
+            <span>💻</span>
+            <select id="bsLangSelect" aria-label="Lenguaje">
+              <option value="cpp">Lenguaje: C++</option>
+              <option value="java">Lenguaje: Java</option>
+              <option value="python">Lenguaje: Python</option>
+              <option value="pseint">Lenguaje: PSeInt</option>
+            </select>
+          </div>
+
+          <div class="deck-pill-select tone-amber">
+            <span>⚡</span>
+            <select id="bsSpeedSelect" aria-label="Velocidad">
+              <option value="1200">Velocidad: Lenta</option>
+              <option value="750" selected>Velocidad: Normal</option>
+              <option value="350">Velocidad: Rápida</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="deck-transport-bar">
+          <button type="button" class="btn-3d btn-3d-slate" id="bsDbgResetBtn">⏮ Reiniciar</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="bsDbgPrevBtn">◀ Anterior</button>
+          <button type="button" class="btn-3d btn-3d-blue" id="bsDbgNextBtn">Siguiente ▶</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bsDbgPlayBtn">▶ Reproducir</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="bsNewHandBtn">🔀 Nueva mano</button>
+        </div>
+      </div>
+
+      <!-- Escenario Visual + Debugger -->
+      <div class="algo-stage">
+        <div class="card" style="padding: 20px;">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <strong style="font-size: 0.96rem;">Mazo Ordenado (clic en cualquier carta para buscarla)</strong>
+            <span class="mono" id="bsStepCounter" style="font-size: 0.82rem; color: var(--text-muted);">Paso 1</span>
+          </div>
+
+          <!-- Leyenda clara de punteros -->
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px;">
+            <span class="bs-ptr bs-ptr-izq">IZQ (Límite izquierdo)</span>
+            <span class="bs-ptr bs-ptr-mid">MEDIO (Carta evaluada)</span>
+            <span class="bs-ptr bs-ptr-der">DER (Límite derecho)</span>
+            <span class="bs-ptr bs-ptr-found">✓ ENCONTRADO</span>
+          </div>
+
+          <div class="spanish-deck" id="bsSpanishDeck"></div>
+
+          <div class="step-log-line" id="bsStepMsg" style="margin-top: 10px; font-family: var(--font-mono); font-size: 0.85rem;">
+            Presiona "Siguiente ▶" para ver cómo se mueve IZQ, MEDIO y DER.
+          </div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong style="font-size: 0.96rem;">Debugger en Vivo</strong>
+            <span class="tag">O(log n)</span>
+          </div>
+
+          <div class="debugger-code" id="bsCodePanel"></div>
+
+          <div style="margin-top: 14px;">
+            <span class="sidebar-label" style="margin: 0 0 6px;">Variables en Memoria</span>
+            <div class="var-watch-grid" id="bsVarWatch"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/busqueda-binaria-cartas.js"></script>
+</body>
+</html>
