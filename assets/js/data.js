@@ -298,6 +298,55 @@ function logoutUser() {
   localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
 }
 
+// Pega aquí tu Client ID de Google Cloud Console (OAuth 2.0 Web) para activar el login real con Google en GitHub Pages:
+// Ej: '1234567890-abcdefg.apps.googleusercontent.com'
+const GOOGLE_CLIENT_ID = '';
+
+function decodeJwtPayload(token) {
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+}
+
+function loginWithGoogleProfile({ name, email, picture }) {
+  const users = loadState(STORAGE_KEYS.USERS, []);
+  const cleanEmail = email.trim().toLowerCase();
+  let user = users.find(u => u.email === cleanEmail);
+  if (!user) {
+    user = {
+      id: `usr-g-${Date.now()}`,
+      name: name.trim(),
+      email: cleanEmail,
+      password: '',
+      level: 'Google',
+      provider: 'google',
+      picture: picture || ''
+    };
+    users.push(user);
+    saveState(STORAGE_KEYS.USERS, users);
+  }
+  const sessionUser = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    level: user.level,
+    provider: 'google',
+    picture: picture || user.picture || ''
+  };
+  saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
+  return { ok: true, user: sessionUser };
+}
+
 function getWeekMonday(weekOffset = 0) {
   const now = new Date();
   const day = now.getDay(); // 0=Dom, 1=Lun...

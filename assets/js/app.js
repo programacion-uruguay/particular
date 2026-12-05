@@ -340,6 +340,57 @@ function initSchedulePage() {
     handleAuthSuccess(res.user);
   });
 
+  // Google Sign-In (real si GOOGLE_CLIENT_ID está configurado; modo demo si está vacío)
+  const googleLoginBtn = document.getElementById('googleLoginBtn');
+  const gSiContainer = document.getElementById('gSiButtonContainer');
+
+  function initGoogleAuth() {
+    if (typeof GOOGLE_CLIENT_ID === 'string' && GOOGLE_CLIENT_ID.trim() !== '' && window.google?.accounts?.id) {
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID.trim(),
+        callback: (response) => {
+          const payload = decodeJwtPayload(response.credential);
+          if (payload && payload.email) {
+            const res = loginWithGoogleProfile({
+              name: payload.name || payload.email.split('@')[0],
+              email: payload.email,
+              picture: payload.picture
+            });
+            if (res.ok) handleAuthSuccess(res.user);
+          }
+        }
+      });
+      if (gSiContainer && googleLoginBtn) {
+        googleLoginBtn.style.display = 'none';
+        window.google.accounts.id.renderButton(gSiContainer, {
+          theme: 'outline',
+          size: 'large',
+          width: 480,
+          text: 'continue_with',
+          locale: 'es'
+        });
+      }
+    }
+  }
+
+  if (googleLoginBtn) {
+    googleLoginBtn.addEventListener('click', () => {
+      if (typeof GOOGLE_CLIENT_ID === 'string' && GOOGLE_CLIENT_ID.trim() !== '' && window.google?.accounts?.id) {
+        window.google.accounts.id.prompt();
+        return;
+      }
+      // Modo demostración cuando aún no se configuró GOOGLE_CLIENT_ID en data.js
+      const demoEmail = window.prompt('Modo demo Google: ingresa tu correo de Gmail para continuar', 'estudiante@gmail.com');
+      if (!demoEmail || !demoEmail.includes('@')) return;
+      const demoName = demoEmail.split('@')[0].replace(/[._-]/g, ' ');
+      const capitalized = demoName.replace(/\b\w/g, c => c.toUpperCase());
+      const res = loginWithGoogleProfile({ name: capitalized, email: demoEmail });
+      if (res.ok) handleAuthSuccess(res.user);
+    });
+  }
+
+  window.addEventListener('load', initGoogleAuth);
+
   /* --- Zoom Booking Modal --- */
   function openZoomModal(slot, user) {
     activeSlot = slot;

@@ -1184,20 +1184,52 @@ h1, h2, h3, h4 {
   max-width: 560px;
   overflow-y: visible;
   max-height: none;
-  padding: 24px 26px;
+  padding: 22px 26px;
 }
 
 .auth-form-panel {
-  height: 222px;
+  height: 196px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
 
+.btn-google {
+  width: 100%;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+  font-weight: 600;
+  padding: 10px 16px;
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-google:hover {
+  background: var(--bg-page);
+  border-color: var(--text-muted);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-light);
+}
+
 .auth-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px 14px;
+  gap: 10px 14px;
 }
 
 .auth-grid-2 .form-group {
