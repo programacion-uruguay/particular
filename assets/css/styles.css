@@ -1856,6 +1856,186 @@ h1, h2, h3, h4 {
   }
 }
 
+/* ==========================================================================
+   Tutorial: Ordenamiento con Cartas Españolas & Debugger en Vivo
+   ========================================================================== */
+
+.spanish-deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  padding: 26px 12px 18px;
+  min-height: 210px;
+  align-items: center;
+}
+
+.spanish-card {
+  width: 92px;
+  height: 138px;
+  background: #FFFDF8;
+  border: 2px solid #D6D3CD;
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+  user-select: none;
+}
+
+.spanish-card-inner {
+  flex: 1;
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  border-radius: 7px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.spanish-card-corner {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.92rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.spanish-card-corner.bottom {
+  align-self: flex-end;
+  transform: rotate(180deg);
+}
+
+.spanish-card-center {
+  text-align: center;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.spanish-card-suit-name {
+  text-align: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.78;
+}
+
+.spanish-card.suit-oros { color: #B45309; }
+.spanish-card.suit-copas { color: #B91C1C; }
+.spanish-card.suit-espadas { color: #1D4ED8; }
+.spanish-card.suit-bastos { color: #15803D; }
+
+.spanish-card.comparing {
+  transform: translateY(-12px);
+  border-color: var(--accent-amber);
+  background: #FFFBEB;
+  box-shadow: 0 12px 22px rgba(180, 83, 9, 0.18);
+}
+
+.spanish-card.swapping {
+  transform: translateY(-16px) scale(1.04);
+  border-color: var(--accent-primary);
+  background: #EFF6FF;
+  box-shadow: 0 14px 26px rgba(29, 78, 216, 0.22);
+}
+
+.spanish-card.special {
+  border-color: #7C3AED;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+}
+
+.spanish-card.sorted {
+  border-color: var(--accent-teal);
+  background: #F0FDFA;
+}
+
+.card-role-badge {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  color: #FFFFFF;
+  white-space: nowrap;
+}
+
+.card-role-badge.sorted { background: var(--accent-teal); }
+.card-role-badge.special { background: #6D28D9; }
+.card-role-badge.comparing { background: var(--accent-amber); }
+.card-role-badge.swapping { background: var(--accent-primary); }
+
+/* Debugger Panel */
+.debugger-code {
+  background: #18181B;
+  color: #E4E4E7;
+  border-radius: var(--radius-md);
+  padding: 10px 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.code-line {
+  display: flex;
+  align-items: center;
+  padding: 1px 14px;
+  white-space: pre;
+  border-left: 3px solid transparent;
+  transition: background-color 140ms ease;
+}
+
+.code-line-num {
+  width: 28px;
+  color: #71717A;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.code-line.active-line {
+  background: rgba(250, 204, 21, 0.18);
+  border-left-color: #FACC15;
+  color: #FEF08A;
+  font-weight: 600;
+}
+
+.var-watch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.var-watch-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+}
+
+.var-watch-box span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.var-watch-box strong {
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border-light);

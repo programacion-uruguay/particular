@@ -864,6 +864,17 @@ function initCampusPage() {
     courseDescription.textContent = course.description;
     updateProgress(course);
 
+    // Filtrar aplicaciones según la materia activa
+    let visibleApps = 0;
+    document.querySelectorAll('.app-tile[data-courses]').forEach(tile => {
+      const list = tile.dataset.courses.split(',');
+      const match = list.includes(course.id);
+      tile.style.display = match ? 'block' : 'none';
+      if (match) visibleApps++;
+    });
+    const appsBadge = document.querySelector('.segmented-btn[data-tab="apps"] .badge-pill');
+    if (appsBadge) appsBadge.textContent = String(visibleApps);
+
     const q = searchQuery.trim().toLowerCase();
 
     // Módulos (filtrados por búsqueda si aplica)

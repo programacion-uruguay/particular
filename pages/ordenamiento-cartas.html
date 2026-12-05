@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ordenamiento con Cartas Españolas — Profe.dev</title>
+  <meta name="description" content="Tutorial visual de algoritmos de ordenamiento (Burbuja, Selección, Inserción) con cartas españolas y debugger paso a paso en C++, Java, Python y PSeInt." />
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body>
+  <!-- Header Público (visible solo si no hay sesión iniciada) -->
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+      <nav class="nav-links" id="mainNav"></nav>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">Tutorial de Ordenamiento</div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+      </div>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Tutorial Interactivo · Debugger Visual</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">Ordenamiento con Cartas Españolas</h1>
+          </div>
+        </div>
+        <a href="campus.html" class="btn btn-secondary btn-sm">← Volver al Aula Virtual</a>
+      </div>
+
+      <!-- Barra de Controles del Tutorial y Debugger -->
+      <div class="algo-controls">
+        <select id="sortAlgoSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
+          <option value="bubble">Burbuja (Bubble Sort)</option>
+          <option value="selection">Selección (Selection Sort)</option>
+          <option value="insertion">Inserción (Insertion Sort)</option>
+        </select>
+
+        <select id="sortLangSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
+          <option value="cpp">Lenguaje: C++</option>
+          <option value="java">Lenguaje: Java</option>
+          <option value="python">Lenguaje: Python</option>
+          <option value="pseint">Lenguaje: PSeInt</option>
+        </select>
+
+        <select id="sortSpeedSelect" class="form-control" style="width: auto; padding: 7px 10px; font-size: 0.85rem;">
+          <option value="1100">Velocidad: Lenta</option>
+          <option value="650" selected>Velocidad: Normal</option>
+          <option value="280">Velocidad: Rápida</option>
+        </select>
+
+        <span style="width: 1px; height: 24px; background: var(--border-light); margin: 0 2px;"></span>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="dbgResetBtn" title="Reiniciar">⏮</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="dbgPrevBtn">◀ Anterior</button>
+        <button type="button" class="btn btn-primary btn-sm" id="dbgNextBtn">Siguiente ▶</button>
+        <button type="button" class="btn btn-teal btn-sm" id="dbgPlayBtn">▶ Reproducir</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="dbgShuffleBtn">🔀 Mezclar cartas</button>
+      </div>
+
+      <!-- Escenario: Cartas Españolas + Debugger -->
+      <div class="algo-stage">
+        <div class="card" style="padding: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px;">
+            <strong style="font-size: 0.96rem;">Mano de Baraja Española (7 cartas)</strong>
+            <span class="mono" id="dbgStepCounter" style="font-size: 0.82rem; color: var(--text-muted);">Paso 1</span>
+          </div>
+
+          <div class="spanish-deck" id="spanishDeck"></div>
+
+          <div class="step-log-line" id="dbgStepMsg" style="margin-top: 10px; font-family: var(--font-mono); font-size: 0.85rem;">
+            Presiona "Siguiente ▶" o "▶ Reproducir" para depurar paso a paso.
+          </div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong style="font-size: 0.96rem;">Debugger en Vivo</strong>
+            <span class="tag">Breakpoint activo</span>
+          </div>
+
+          <div class="debugger-code" id="dbgCodePanel"></div>
+
+          <div style="margin-top: 14px;">
+            <span class="sidebar-label" style="margin: 0 0 6px;">Variables en Memoria</span>
+            <div class="var-watch-grid" id="dbgVarWatch"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/ordenamiento-cartas.js"></script>
+</body>
+</html>

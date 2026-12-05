@@ -118,10 +118,28 @@
         </div>
       </div>
 
-      <!-- Tab 2: Aplicaciones Interactivas (App Launcher + Estudio en vivo) -->
+      <!-- Tab 2: Aplicaciones Interactivas (filtradas según la materia seleccionada) -->
       <div id="tab-apps" class="tab-panel" style="display: none;">
         <div class="app-launcher-grid">
-          <button type="button" class="app-tile active" data-app-launch="sandbox">
+          <a href="ordenamiento-cartas.html" class="app-tile" data-courses="prog1,eda" style="display: block;">
+            <div class="app-tile-head">
+              <div class="app-tile-icon">🃏</div>
+              <span class="tag">Tutorial + Debugger</span>
+            </div>
+            <h4>Ordenamiento con Cartas Españolas</h4>
+            <p>Burbuja, Selección e Inserción paso a paso con debugger en C++, Java, Python y PSeInt.</p>
+          </a>
+
+          <a href="pseint.html" class="app-tile" data-courses="prog1" style="display: block;">
+            <div class="app-tile-head">
+              <div class="app-tile-icon">🧩</div>
+              <span class="tag">IDE Español</span>
+            </div>
+            <h4>PSeInt Online</h4>
+            <p>Escribe y ejecuta pseudocódigo (Algoritmo, Leer, Escribir, Si, Para).</p>
+          </a>
+
+          <button type="button" class="app-tile active" data-app-launch="sandbox" data-courses="prog1,eda,web">
             <div class="app-tile-head">
               <div class="app-tile-icon">💻</div>
               <span class="tag">En vivo</span>
@@ -130,7 +148,7 @@
             <p>Escribe y ejecuta código JavaScript con consola integrada.</p>
           </button>
 
-          <button type="button" class="app-tile" data-app-launch="converter">
+          <button type="button" class="app-tile" data-app-launch="converter" data-courses="prog1,eda">
             <div class="app-tile-head">
               <div class="app-tile-icon">🔢</div>
               <span class="tag">Base 2/10/16</span>
@@ -139,7 +157,7 @@
             <p>Convierte entre Decimal, Binario y Hexadecimal al instante.</p>
           </button>
 
-          <button type="button" class="app-tile" data-app-launch="quiz">
+          <button type="button" class="app-tile" data-app-launch="quiz" data-courses="prog1,eda,web,sql">
             <div class="app-tile-head">
               <div class="app-tile-icon">✅</div>
               <span class="tag">Práctica</span>
@@ -147,15 +165,6 @@
             <h4>Autoevaluación Rápida</h4>
             <p>Preguntas tipo parcial del curso seleccionado con corrección.</p>
           </button>
-
-          <a href="pseint.html" class="app-tile" style="display: block;">
-            <div class="app-tile-head">
-              <div class="app-tile-icon">🧩</div>
-              <span class="tag">IDE Español</span>
-            </div>
-            <h4>PSeInt Online</h4>
-            <p>Escribe y ejecuta pseudocódigo (Algoritmo, Leer, Escribir, Si, Para).</p>
-          </a>
         </div>
 
         <!-- App 1: Consola JS / Sandbox -->
