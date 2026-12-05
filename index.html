@@ -25,7 +25,8 @@
       </nav>
 
       <div class="header-actions">
-        <a href="pages/campus.html" class="btn btn-secondary btn-sm">Entrar al Campus</a>
+        <div id="authHeaderArea"></div>
+        <a href="pages/campus.html" class="btn btn-secondary btn-sm">Campus</a>
         <a href="#horarios" class="btn btn-primary btn-sm">Reservar Zoom</a>
         <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
       </div>
@@ -182,21 +183,28 @@
           </p>
         </div>
 
-        <div class="schedule-toolbar">
-          <div class="filter-pills" id="dayFilters">
-            <button class="filter-pill active" data-day="Todos">Todos</button>
-            <button class="filter-pill" data-day="Lunes">Lunes</button>
-            <button class="filter-pill" data-day="Martes">Martes</button>
-            <button class="filter-pill" data-day="Miércoles">Miércoles</button>
-            <button class="filter-pill" data-day="Jueves">Jueves</button>
-            <button class="filter-pill" data-day="Viernes">Viernes</button>
-            <button class="filter-pill" data-day="Sábado">Sábado</button>
-          </div>
-          <span class="tz-badge">Zona horaria: America/Montevideo (GMT-3)</span>
-        </div>
+        <div class="cal-shell">
+          <div class="cal-topbar">
+            <div class="cal-nav-group">
+              <button class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
+              <button class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
+              <button class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
+              <span class="cal-week-label" id="calWeekLabel">Semana actual</span>
+            </div>
 
-        <div class="schedule-grid" id="scheduleGrid">
-          <!-- Renderizado dinámicamente desde app.js -->
+            <div class="cal-legend">
+              <span><span class="legend-dot" style="background: var(--accent-teal);"></span>Disponible</span>
+              <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
+              <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
+              <span class="tz-badge">GMT-3 · UY</span>
+            </div>
+          </div>
+
+          <div class="cal-scroll">
+            <div class="cal-grid" id="weeklyCalendarGrid">
+              <!-- Renderizado dinámicamente desde app.js -->
+            </div>
+          </div>
         </div>
 
         <!-- Panel de Reservas Confirmadas -->
@@ -204,8 +212,8 @@
           <div class="bookings-panel-header">
             <div>
               <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
-              <p style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
-                Tus enlaces de Zoom quedan guardados aquí para acceder rápidamente.
+              <p id="bookingsAuthHint" style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.
               </p>
             </div>
             <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
@@ -293,6 +301,67 @@
           <button type="button" class="btn btn-secondary" id="copyZoomBtn">Copiar enlace</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal de Autenticación (Iniciar Sesión / Crear Usuario) -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker" style="margin-bottom: 4px;">Acceso de Estudiantes</span>
+          <h3 id="authModalTitle">Inicia sesión para reservar</h3>
+          <p id="authContextNote" style="margin: 4px 0 0; font-size: 0.86rem; color: var(--text-secondary);">
+            Genera tu usuario o ingresa con tu cuenta para confirmar horarios por Zoom.
+          </p>
+        </div>
+        <button class="modal-close" id="closeAuthModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="campus-tabs" style="margin-bottom: 16px;">
+        <button type="button" class="campus-tab active" data-auth-tab="register">Crear nuevo usuario</button>
+        <button type="button" class="campus-tab" data-auth-tab="login">Iniciar sesión</button>
+      </div>
+
+      <div id="authErrorMsg" style="display: none; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger); font-size: 0.86rem; margin-bottom: 14px;"></div>
+
+      <!-- Formulario Registro -->
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="regName">Nombre completo</label>
+          <input type="text" id="regName" class="form-control" placeholder="Ej. Camila Rodríguez" required />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Correo electrónico</label>
+          <input type="email" id="regEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Contraseña</label>
+          <input type="password" id="regPassword" class="form-control" placeholder="Mínimo 4 caracteres" minlength="4" required />
+        </div>
+        <div class="form-group">
+          <label for="regLevel">Nivel / Institución</label>
+          <select id="regLevel" class="form-control">
+            <option value="Secundaria / UTU">Secundaria / UTU</option>
+            <option value="Facultad (FING / ORT / UCU / UTEC)">Facultad (FING / ORT / UCU / UTEC)</option>
+            <option value="Autodidacta / Otro">Autodidacta / Otro</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Crear usuario y continuar</button>
+      </form>
+
+      <!-- Formulario Login -->
+      <form id="loginForm" style="display: none;">
+        <div class="form-group">
+          <label for="loginEmail">Correo electrónico</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Contraseña</label>
+          <input type="password" id="loginPassword" class="form-control" placeholder="Tu contraseña" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Iniciar sesión</button>
+      </form>
     </div>
   </div>
 

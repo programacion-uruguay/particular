@@ -555,6 +555,204 @@ h1, h2, h3, h4 {
   border-radius: var(--radius-sm);
 }
 
+/* Weekly Time-Grid Calendar (like image_2) */
+.cal-shell {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.cal-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--bg-surface);
+}
+
+.cal-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cal-week-label {
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-left: 6px;
+}
+
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+}
+
+.cal-scroll {
+  overflow-x: auto;
+}
+
+.cal-grid {
+  min-width: 780px;
+  display: grid;
+  grid-template-columns: 72px repeat(6, 1fr);
+}
+
+.cal-head-corner {
+  border-bottom: 1px solid var(--border-light);
+  border-right: 1px solid var(--border-light);
+  background: var(--bg-page);
+}
+
+.cal-day-head {
+  padding: 10px 8px;
+  text-align: center;
+  border-bottom: 1px solid var(--border-light);
+  border-right: 1px solid var(--border-light);
+  background: var(--bg-page);
+}
+
+.cal-day-head:last-child {
+  border-right: none;
+}
+
+.cal-day-head .dow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.cal-day-head .dom {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-top: 2px;
+}
+
+.cal-day-head.today .dom {
+  background: var(--accent-primary);
+  color: #FFFFFF;
+}
+
+.cal-time-col {
+  border-right: 1px solid var(--border-light);
+  background: var(--bg-page);
+}
+
+.cal-time-label {
+  height: 54px;
+  padding: 6px 10px 0 0;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.cal-day-col {
+  position: relative;
+  border-right: 1px solid var(--border-light);
+  background: var(--bg-surface);
+}
+
+.cal-day-col:last-child {
+  border-right: none;
+}
+
+.cal-hour-cell {
+  height: 54px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.cal-event {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.cal-event.available {
+  background: var(--accent-teal-soft);
+  border-color: rgba(15, 118, 110, 0.28);
+  color: #0F514B;
+  cursor: pointer;
+}
+
+.cal-event.available:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--accent-teal);
+}
+
+.cal-event.booked {
+  background: var(--bg-subtle);
+  border-color: var(--border-light);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.cal-event.mine {
+  background: var(--accent-primary-soft);
+  border-color: rgba(29, 78, 216, 0.35);
+  color: var(--accent-primary-hover);
+  cursor: pointer;
+}
+
+.cal-event-title {
+  font-weight: 700;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cal-event-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  opacity: 0.9;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid rgba(29, 78, 216, 0.2);
+}
+
 .schedule-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

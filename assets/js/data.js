@@ -7,7 +7,9 @@ const STORAGE_KEYS = {
   SLOTS: 'profe_particular_slots_v1',
   BOOKINGS: 'profe_particular_bookings_v1',
   COMPLETED: 'profe_particular_completed_v1',
-  COURSES: 'profe_particular_courses_v1'
+  COURSES: 'profe_particular_courses_v1',
+  USERS: 'profe_particular_users_v1',
+  CURRENT_USER: 'profe_particular_current_user_v1'
 };
 
 const DEFAULT_SLOTS = [
@@ -264,3 +266,58 @@ function downloadICSFile(booking) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+/* ==========================================================================
+   Autenticación de Usuarios (100% estático en localStorage para GitHub Pages)
+   ========================================================================== */
+
+function getCurrentUser() {
+  return loadState(STORAGE_KEYS.CURRENT_USER, null);
+}
+
+function registerUser({ name, email, password, level }) {
+  const users = loadState(STORAGE_KEYS.USERS, []);
+  const cleanEmail = email.trim().toLowerCase();
+  if (users.some(u => u.email === cleanEmail)) {
+    return { ok: false, error: 'Ya existe un usuario registrado con ese correo.' };
+  }
+  const newUser = {
+    id: `usr-${Date.now()}`,
+    name: name.trim(),
+    email: cleanEmail,
+    password,
+    level: level || 'General'
+  };
+  users.push(newUser);
+  saveState(STORAGE_KEYS.USERS, users);
+  const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, level: newUser.level };
+  saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
+  return { ok: true, user: sessionUser };
+}
+
+function loginUser({ email, password }) {
+  const users = loadState(STORAGE_KEYS.USERS, []);
+  const cleanEmail = email.trim().toLowerCase();
+  const found = users.find(u => u.email === cleanEmail && u.password === password);
+  if (!found) {
+    return { ok: false, error: 'Correo o contraseña incorrectos.' };
+  }
+  const sessionUser = { id: found.id, name: found.name, email: found.email, level: found.level };
+  saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
+  return { ok: true, user: sessionUser };
+}
+
+function logoutUser() {
+  localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+}
+
+function getWeekMonday(weekOffset = 0) {
+  const now = new Date();
+  const day = now.getDay(); // 0=Dom, 1=Lun...
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMon + weekOffset * 7);
+  monday.setHours(0, 0, 0, 0);
+  return monday;
+}
+

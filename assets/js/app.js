@@ -5,7 +5,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
 
-  if (document.getElementById('scheduleGrid')) {
+  if (document.getElementById('weeklyCalendarGrid')) {
     initSchedulePage();
   }
 
@@ -29,77 +29,200 @@ function initMobileMenu() {
 }
 
 /* ==========================================================================
-   1. PÁGINA PRINCIPAL: HORARIOS Y RESERVA AUTOMÁTICA POR ZOOM
+   1. PÁGINA PRINCIPAL: CALENDARIO SEMANAL + LOGIN/REGISTRO + RESERVA ZOOM
    ========================================================================== */
 
 function initSchedulePage() {
   let slots = loadState(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS);
   let bookings = loadState(STORAGE_KEYS.BOOKINGS, []);
-  let selectedDay = 'Todos';
+  let weekOffset = 0;
   let activeSlot = null;
+  let pendingSlotAfterAuth = null;
   let lastCreatedBooking = null;
 
-  const scheduleGrid = document.getElementById('scheduleGrid');
+  const calGrid = document.getElementById('weeklyCalendarGrid');
+  const calWeekLabel = document.getElementById('calWeekLabel');
+  const calTodayBtn = document.getElementById('calTodayBtn');
+  const calPrevWeekBtn = document.getElementById('calPrevWeekBtn');
+  const calNextWeekBtn = document.getElementById('calNextWeekBtn');
+
+  const authHeaderArea = document.getElementById('authHeaderArea');
+  const bookingsAuthHint = document.getElementById('bookingsAuthHint');
   const bookingsList = document.getElementById('bookingsList');
-  const dayFilters = document.getElementById('dayFilters');
   const resetBtn = document.getElementById('resetScheduleBtn');
 
+  // Zoom modal
   const zoomModal = document.getElementById('zoomModal');
   const closeZoomModal = document.getElementById('closeZoomModal');
   const zoomBookingForm = document.getElementById('zoomBookingForm');
   const zoomConfirmation = document.getElementById('zoomConfirmation');
   const zoomSlotSummary = document.getElementById('zoomSlotSummary');
-
   const confZoomUrl = document.getElementById('confZoomUrl');
   const confMeetingId = document.getElementById('confMeetingId');
   const confPasscode = document.getElementById('confPasscode');
   const downloadIcsBtn = document.getElementById('downloadIcsBtn');
   const copyZoomBtn = document.getElementById('copyZoomBtn');
 
-  function renderSchedule() {
-    const filtered = selectedDay === 'Todos'
-      ? slots
-      : slots.filter(s => s.day === selectedDay);
+  // Auth modal
+  const authModal = document.getElementById('authModal');
+  const closeAuthModal = document.getElementById('closeAuthModal');
+  const authErrorMsg = document.getElementById('authErrorMsg');
+  const registerForm = document.getElementById('registerForm');
+  const loginForm = document.getElementById('loginForm');
 
-    scheduleGrid.innerHTML = filtered.map(slot => {
-      const isAvail = slot.status === 'available';
-      return `
-        <article class="slot-card ${isAvail ? 'available' : 'booked'}">
-          <div class="slot-top">
-            <span class="slot-day">${slot.day}</span>
-            <span class="slot-status ${isAvail ? 'available' : 'booked'}">
-              ${isAvail ? 'Disponible' : 'Reservado'}
-            </span>
-          </div>
-          <div class="slot-time">${slot.start} – ${slot.end}</div>
-          <div class="slot-meta">${slot.modality} · ${slot.focus}</div>
-          <button
-            class="btn ${isAvail ? 'btn-primary' : 'btn-secondary'} btn-sm"
-            data-slot-id="${slot.id}"
-            ${isAvail ? '' : 'disabled'}
-            style="margin-top: 4px;"
-          >
-            ${isAvail ? 'Reservar por Zoom' : 'Horario ocupado'}
-          </button>
-        </article>
+  const START_HOUR = 8;
+  const END_HOUR = 21;
+  const HOUR_HEIGHT = 54;
+  const DAYS = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'];
+  const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+  function timeToMinutes(t) {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function renderAuthHeader() {
+    const user = getCurrentUser();
+    if (!authHeaderArea) return;
+
+    if (user) {
+      authHeaderArea.innerHTML = `
+        <span class="user-pill">
+          <span>👤 ${user.name.split(' ')[0]}</span>
+          <button type="button" id="logoutBtn" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:0.78rem;padding:0 2px;" title="Cerrar sesión">Salir</button>
+        </span>
       `;
-    }).join('');
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        logoutUser();
+        renderAuthHeader();
+        renderCalendar();
+        renderBookings();
+      });
+    } else {
+      authHeaderArea.innerHTML = `<button type="button" class="btn btn-ghost btn-sm" id="openAuthBtn">Iniciar sesión</button>`;
+      document.getElementById('openAuthBtn').addEventListener('click', () => openAuthModal(null));
+    }
+  }
 
-    scheduleGrid.querySelectorAll('button[data-slot-id]:not([disabled])').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const slot = slots.find(s => s.id === btn.dataset.slotId);
-        if (slot) openZoomModal(slot);
+  function renderCalendar() {
+    const monday = getWeekMonday(weekOffset);
+    const saturday = new Date(monday);
+    saturday.setDate(monday.getDate() + 5);
+
+    calWeekLabel.textContent = `${monday.getDate()} ${MONTHS_ES[monday.getMonth()]} – ${saturday.getDate()} ${MONTHS_ES[saturday.getMonth()]} ${saturday.getFullYear()}`;
+
+    const today = new Date();
+    const currentUser = getCurrentUser();
+
+    let html = `<div class="cal-head-corner"></div>`;
+    for (let d = 0; d < 6; d++) {
+      const dateObj = new Date(monday);
+      dateObj.setDate(monday.getDate() + d);
+      const isToday = dateObj.toDateString() === today.toDateString();
+      html += `
+        <div class="cal-day-head ${isToday ? 'today' : ''}">
+          <span class="dow">${DAYS[d]}</span>
+          <span class="dom">${dateObj.getDate()}</span>
+        </div>
+      `;
+    }
+
+    // Columna de horas
+    html += `<div class="cal-time-col">`;
+    for (let h = START_HOUR; h <= END_HOUR; h++) {
+      html += `<div class="cal-time-label">${String(h).padStart(2, '0')}:00</div>`;
+    }
+    html += `</div>`;
+
+    // Columnas de días (1=Lunes .. 6=Sábado)
+    for (let d = 1; d <= 6; d++) {
+      const daySlots = slots.filter(s => s.dateOffset === d);
+      html += `<div class="cal-day-col">`;
+      for (let h = START_HOUR; h <= END_HOUR; h++) {
+        html += `<div class="cal-hour-cell"></div>`;
+      }
+
+      daySlots.forEach(slot => {
+        const startMin = timeToMinutes(slot.start) - START_HOUR * 60;
+        const endMin = timeToMinutes(slot.end) - START_HOUR * 60;
+        const topPx = (startMin / 60) * HOUR_HEIGHT + 2;
+        const heightPx = Math.max(((endMin - startMin) / 60) * HOUR_HEIGHT - 4, 34);
+
+        const myBooking = currentUser && bookings.find(b => b.slotId === slot.id && b.userEmail === currentUser.email);
+        let statusClass = 'booked';
+        let titleText = 'Ocupado';
+
+        if (slot.status === 'available') {
+          statusClass = 'available';
+          titleText = 'Disponible';
+        } else if (myBooking) {
+          statusClass = 'mine';
+          titleText = `Tu clase · ${myBooking.subject.split(' ')[0]}`;
+        }
+
+        html += `
+          <div
+            class="cal-event ${statusClass}"
+            style="top: ${topPx}px; height: ${heightPx}px;"
+            data-slot-id="${slot.id}"
+            title="${slot.day} ${slot.start}–${slot.end} · ${slot.focus}"
+          >
+            <span class="cal-event-title">${titleText}</span>
+            <span class="cal-event-time">${slot.start}–${slot.end}</span>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+    }
+
+    calGrid.innerHTML = html;
+
+    calGrid.querySelectorAll('.cal-event').forEach(el => {
+      el.addEventListener('click', () => {
+        const slot = slots.find(s => s.id === el.dataset.slotId);
+        if (!slot) return;
+
+        if (el.classList.contains('mine')) {
+          document.getElementById('bookingsPanel').scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+
+        if (slot.status !== 'available') return;
+
+        const user = getCurrentUser();
+        if (!user) {
+          openAuthModal(slot);
+          return;
+        }
+        openZoomModal(slot, user);
       });
     });
   }
 
   function renderBookings() {
-    if (bookings.length === 0) {
-      bookingsList.innerHTML = `<p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Aún no tienes reservas realizadas en esta sesión. Haz clic en cualquier horario disponible arriba.</p>`;
+    const user = getCurrentUser();
+    if (!user) {
+      bookingsAuthHint.textContent = 'Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.';
+      bookingsList.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Debes iniciar sesión para poder reservar un horario en el calendario.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="panelLoginBtn">Iniciar sesión / Crear usuario</button>
+        </div>
+      `;
+      document.getElementById('panelLoginBtn').addEventListener('click', () => openAuthModal(null));
       return;
     }
 
-    bookingsList.innerHTML = bookings.map(b => `
+    bookingsAuthHint.textContent = `Sesión iniciada como ${user.name} (${user.email}).`;
+    const userBookings = bookings.filter(b => b.userEmail === user.email);
+
+    if (userBookings.length === 0) {
+      bookingsList.innerHTML = `<p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Aún no tienes reservas confirmadas. Haz clic en cualquier bloque verde <strong>Disponible</strong> del calendario.</p>`;
+      return;
+    }
+
+    bookingsList.innerHTML = userBookings.map(b => `
       <div class="booking-item">
         <div>
           <strong style="display: block;">${b.day} ${b.start}–${b.end} · ${b.subject}</strong>
@@ -131,18 +254,93 @@ function initSchedulePage() {
           bookings = bookings.filter(item => item.id !== id);
           saveState(STORAGE_KEYS.SLOTS, slots);
           saveState(STORAGE_KEYS.BOOKINGS, bookings);
-          renderSchedule();
+          renderCalendar();
           renderBookings();
         }
       });
     });
   }
 
-  function openZoomModal(slot) {
+  /* --- Auth Modal Logic --- */
+  function openAuthModal(slotToBookAfter) {
+    pendingSlotAfterAuth = slotToBookAfter;
+    authErrorMsg.style.display = 'none';
+    registerForm.reset();
+    loginForm.reset();
+    authModal.classList.add('open');
+  }
+
+  function closeAuth() {
+    authModal.classList.remove('open');
+  }
+
+  closeAuthModal.addEventListener('click', closeAuth);
+  authModal.addEventListener('click', (e) => {
+    if (e.target === authModal) closeAuth();
+  });
+
+  document.querySelectorAll('[data-auth-tab]').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const mode = tab.dataset.authTab;
+      document.querySelectorAll('[data-auth-tab]').forEach(t => t.classList.toggle('active', t.dataset.authTab === mode));
+      registerForm.style.display = mode === 'register' ? 'block' : 'none';
+      loginForm.style.display = mode === 'login' ? 'block' : 'none';
+      authErrorMsg.style.display = 'none';
+    });
+  });
+
+  function handleAuthSuccess(user) {
+    closeAuth();
+    renderAuthHeader();
+    renderCalendar();
+    renderBookings();
+    if (pendingSlotAfterAuth) {
+      const slot = pendingSlotAfterAuth;
+      pendingSlotAfterAuth = null;
+      openZoomModal(slot, user);
+    }
+  }
+
+  registerForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const res = registerUser({
+      name: document.getElementById('regName').value,
+      email: document.getElementById('regEmail').value,
+      password: document.getElementById('regPassword').value,
+      level: document.getElementById('regLevel').value
+    });
+    if (!res.ok) {
+      authErrorMsg.textContent = res.error;
+      authErrorMsg.style.display = 'block';
+      return;
+    }
+    handleAuthSuccess(res.user);
+  });
+
+  loginForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const res = loginUser({
+      email: document.getElementById('loginEmail').value,
+      password: document.getElementById('loginPassword').value
+    });
+    if (!res.ok) {
+      authErrorMsg.textContent = res.error;
+      authErrorMsg.style.display = 'block';
+      return;
+    }
+    handleAuthSuccess(res.user);
+  });
+
+  /* --- Zoom Booking Modal --- */
+  function openZoomModal(slot, user) {
     activeSlot = slot;
     lastCreatedBooking = null;
     zoomSlotSummary.textContent = `${slot.day} · ${slot.start} a ${slot.end} (${slot.modality})`;
     zoomBookingForm.reset();
+    if (user) {
+      document.getElementById('studentName').value = user.name;
+      document.getElementById('studentEmail').value = user.email;
+    }
     zoomBookingForm.style.display = 'block';
     zoomConfirmation.style.display = 'none';
     zoomModal.classList.add('open');
@@ -159,7 +357,8 @@ function initSchedulePage() {
 
   zoomBookingForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!activeSlot) return;
+    const user = getCurrentUser();
+    if (!activeSlot || !user) return;
 
     const studentName = document.getElementById('studentName').value.trim();
     const studentEmail = document.getElementById('studentEmail').value.trim();
@@ -171,7 +370,6 @@ function initSchedulePage() {
 
     let zoomData = null;
 
-    // Intentar crear reunión real si server.js está corriendo con credenciales Zoom
     try {
       const resp = await fetch('/api/zoom-booking', {
         method: 'POST',
@@ -188,7 +386,7 @@ function initSchedulePage() {
         if (data && data.joinUrl) zoomData = data;
       }
     } catch {
-      // Modo estático / sin backend: usamos generador local
+      // Modo estático GitHub Pages
     }
 
     if (!zoomData) {
@@ -203,6 +401,7 @@ function initSchedulePage() {
       end: activeSlot.end,
       startISO: startDate.toISOString(),
       endISO: endDate.toISOString(),
+      userEmail: user.email,
       studentName,
       studentEmail,
       subject,
@@ -224,7 +423,7 @@ function initSchedulePage() {
     zoomBookingForm.style.display = 'none';
     zoomConfirmation.style.display = 'block';
 
-    renderSchedule();
+    renderCalendar();
     renderBookings();
   });
 
@@ -243,25 +442,21 @@ function initSchedulePage() {
     }
   });
 
-  dayFilters.querySelectorAll('.filter-pill').forEach(pill => {
-    pill.addEventListener('click', () => {
-      dayFilters.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      selectedDay = pill.dataset.day;
-      renderSchedule();
-    });
-  });
+  calTodayBtn.addEventListener('click', () => { weekOffset = 0; renderCalendar(); });
+  calPrevWeekBtn.addEventListener('click', () => { weekOffset -= 1; renderCalendar(); });
+  calNextWeekBtn.addEventListener('click', () => { weekOffset += 1; renderCalendar(); });
 
   resetBtn.addEventListener('click', () => {
     slots = structuredClone(DEFAULT_SLOTS);
     bookings = [];
     saveState(STORAGE_KEYS.SLOTS, slots);
     saveState(STORAGE_KEYS.BOOKINGS, bookings);
-    renderSchedule();
+    renderCalendar();
     renderBookings();
   });
 
-  renderSchedule();
+  renderAuthHeader();
+  renderCalendar();
   renderBookings();
 }
 
