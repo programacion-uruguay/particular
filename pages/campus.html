@@ -8,45 +8,97 @@
   <link rel="stylesheet" href="../assets/css/styles.css" />
 </head>
 <body>
-  <!-- Header -->
-  <header class="site-header">
+  <!-- Header Público (visible solo si no hay sesión iniciada) -->
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
     <div class="container header-inner">
       <a href="../index.html" class="brand">
         <span class="brand-mark">&lt;/&gt;</span>
         <span>Profe.dev</span>
       </a>
-
-      <nav class="nav-links" id="mainNav">
-        <!-- Renderizado dinámicamente desde MENU_CONFIG -->
-      </nav>
-
+      <nav class="nav-links" id="mainNav"></nav>
       <div class="header-actions">
+        <a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
         <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
       </div>
     </div>
   </header>
 
-  <main class="container campus-layout">
-    <!-- Sidebar de Cursos -->
-    <aside class="campus-sidebar">
-      <p class="sidebar-label">Mis Cursos</p>
-      <div class="course-nav-list" id="courseNavList">
-        <!-- Renderizado desde app.js -->
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Barra Lateral de Usuario Logueado (mismo menú dinámico que index.html) -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">Aula Virtual</div>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebarNav">
+          <!-- Renderizado dinámicamente desde MENU_CONFIG -->
+        </nav>
       </div>
 
-      <hr style="border: none; border-top: 1px solid var(--border-light); margin: 18px 0;" />
-      <p class="sidebar-label">Accesos rápidos</p>
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <a href="../index.html#horarios" class="btn btn-secondary btn-sm">Agendar clase por Zoom</a>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
       </div>
     </aside>
 
-    <!-- Contenido Principal del Curso -->
-    <section class="campus-main">
+    <!-- Contenido Principal del Aula Virtual -->
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Aula Virtual · Moodle</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">Materiales y Aplicaciones</h1>
+          </div>
+        </div>
+        <a href="../index.html#horarios" class="btn btn-primary btn-sm">+ Reservar Zoom</a>
+      </div>
+
+      <!-- Barra Superior Novedosa (Segmented Switcher + Buscador) -->
+      <div class="studio-topbar">
+        <div class="segmented-nav" role="tablist">
+          <button class="segmented-btn active" data-tab="materials" role="tab">
+            <span>📚 Materiales</span>
+            <span class="badge-pill" id="materialsCountBadge">0</span>
+          </button>
+          <button class="segmented-btn" data-tab="apps" role="tab">
+            <span>⚡ Aplicaciones</span>
+            <span class="badge-pill">3</span>
+          </button>
+          <button class="segmented-btn" data-tab="teacher" role="tab">
+            <span>📝 Gestión Docente</span>
+          </button>
+        </div>
+
+        <div class="studio-search">
+          <span style="color: var(--text-muted);">🔍</span>
+          <input type="search" id="materialSearchInput" placeholder="Buscar guía, práctico o tema..." />
+        </div>
+      </div>
+
+      <!-- Selector Horizontal de Cursos (Pills) -->
+      <div class="course-pills-bar" id="courseNavList">
+        <!-- Renderizado dinámicamente desde app.js -->
+      </div>
+
+      <!-- Banner del Curso Activo + Progreso -->
       <div class="course-banner">
         <span class="section-kicker" id="courseLevel"></span>
-        <h1 style="font-size: 1.75rem; margin-bottom: 8px;" id="courseTitle"></h1>
-        <p style="margin: 0; color: var(--text-secondary);" id="courseDescription"></p>
+        <h2 style="font-size: 1.5rem; margin-bottom: 6px;" id="courseTitle"></h2>
+        <p style="margin: 0; color: var(--text-secondary); font-size: 0.95rem;" id="courseDescription"></p>
 
         <div class="progress-wrap">
           <div class="progress-label">
@@ -59,13 +111,6 @@
         </div>
       </div>
 
-      <!-- Pestañas del Aula -->
-      <div class="campus-tabs" role="tablist">
-        <button class="campus-tab active" data-tab="materials" role="tab">Materiales y Módulos</button>
-        <button class="campus-tab" data-tab="apps" role="tab">Aplicaciones Interactivas</button>
-        <button class="campus-tab" data-tab="teacher" role="tab">Gestión Docente</button>
-      </div>
-
       <!-- Tab 1: Módulos y Materiales -->
       <div id="tab-materials" class="tab-panel">
         <div id="modulesContainer">
@@ -73,10 +118,39 @@
         </div>
       </div>
 
-      <!-- Tab 2: Aplicaciones Interactivas -->
+      <!-- Tab 2: Aplicaciones Interactivas (App Launcher + Estudio en vivo) -->
       <div id="tab-apps" class="tab-panel" style="display: none;">
+        <div class="app-launcher-grid">
+          <button type="button" class="app-tile active" data-app-launch="sandbox">
+            <div class="app-tile-head">
+              <div class="app-tile-icon">💻</div>
+              <span class="tag">En vivo</span>
+            </div>
+            <h4>Sandbox de Algoritmos</h4>
+            <p>Escribe y ejecuta código JavaScript con consola integrada.</p>
+          </button>
+
+          <button type="button" class="app-tile" data-app-launch="converter">
+            <div class="app-tile-head">
+              <div class="app-tile-icon">🔢</div>
+              <span class="tag">Base 2/10/16</span>
+            </div>
+            <h4>Conversor Numérico</h4>
+            <p>Convierte entre Decimal, Binario y Hexadecimal al instante.</p>
+          </button>
+
+          <button type="button" class="app-tile" data-app-launch="quiz">
+            <div class="app-tile-head">
+              <div class="app-tile-icon">✅</div>
+              <span class="tag">Práctica</span>
+            </div>
+            <h4>Autoevaluación Rápida</h4>
+            <p>Preguntas tipo parcial del curso seleccionado con corrección.</p>
+          </button>
+        </div>
+
         <!-- App 1: Consola JS / Sandbox -->
-        <div class="app-box">
+        <div class="app-box app-workspace-panel" id="app-panel-sandbox">
           <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
             <div>
               <span class="section-kicker" style="margin-bottom: 2px;">App 01</span>
@@ -96,7 +170,7 @@
         </div>
 
         <!-- App 2: Conversor Binario / Decimal / Hex -->
-        <div class="app-box">
+        <div class="app-box app-workspace-panel" id="app-panel-converter" style="display: none;">
           <span class="section-kicker" style="margin-bottom: 2px;">App 02</span>
           <h3 style="font-size: 1.15rem; margin-bottom: 12px;">Conversor de Sistemas Numéricos</h3>
           <div class="grid-3">
@@ -116,12 +190,10 @@
         </div>
 
         <!-- App 3: Autoevaluación Rápida -->
-        <div class="app-box">
+        <div class="app-box app-workspace-panel" id="app-panel-quiz" style="display: none;">
           <span class="section-kicker" style="margin-bottom: 2px;">App 03</span>
           <h3 style="font-size: 1.15rem; margin-bottom: 12px;">Autoevaluación del Curso</h3>
-          <div id="quizContainer">
-            <!-- Renderizado dinámicamente por curso -->
-          </div>
+          <div id="quizContainer"></div>
         </div>
       </div>
 
@@ -157,8 +229,8 @@
           </form>
         </div>
       </div>
-    </section>
-  </main>
+    </main>
+  </div>
 
   <!-- Modal Visor de Material -->
   <div class="modal-backdrop" id="materialModal" role="dialog" aria-modal="true" aria-labelledby="materialModalTitle">

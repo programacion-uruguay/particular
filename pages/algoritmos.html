@@ -8,32 +8,57 @@
   <link rel="stylesheet" href="../assets/css/styles.css" />
 </head>
 <body>
-  <!-- Header -->
-  <header class="site-header">
+  <!-- Header Público (visible solo si no hay sesión iniciada) -->
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
     <div class="container header-inner">
       <a href="../index.html" class="brand">
         <span class="brand-mark">&lt;/&gt;</span>
         <span>Profe.dev</span>
       </a>
-
-      <nav class="nav-links" id="mainNav">
-        <!-- Renderizado dinámicamente desde MENU_CONFIG -->
-      </nav>
-
+      <nav class="nav-links" id="mainNav"></nav>
       <div class="header-actions">
+        <a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
         <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
       </div>
     </div>
   </header>
 
-  <main class="container algo-layout">
-    <div class="section-header" style="margin-bottom: 24px;">
-      <span class="section-kicker">Laboratorio Interactivo · 100% Estático (GitHub Pages)</span>
-      <h1 class="section-title">Visualizador de Estructuras y Algoritmos</h1>
-      <p class="section-subtitle">
-        Observa cómo funcionan las inserciones, búsquedas y recorridos paso a paso junto con su código en C++, Java y Python.
-      </p>
-    </div>
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">Laboratorio de Algoritmos</div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+      </div>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Laboratorio Interactivo</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">Visualizador de Estructuras y Algoritmos</h1>
+          </div>
+        </div>
+        <a href="../index.html#horarios" class="btn btn-primary btn-sm">+ Reservar Zoom</a>
+      </div>
 
     <!-- Pestañas de Algoritmos -->
     <div class="campus-tabs" role="tablist">
@@ -149,18 +174,8 @@
         </div>
       </div>
     </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div><strong>Profe.dev</strong> · Laboratorio de Algoritmos</div>
-      <div style="display: flex; gap: 18px;">
-        <a href="../index.html">Inicio</a>
-        <a href="../index.html#horarios">Horarios Zoom</a>
-        <a href="campus.html">Aula Virtual (Moodle)</a>
-      </div>
-    </div>
-  </footer>
+    </main>
+  </div>
 
   <script src="../assets/js/data.js"></script>
   <script src="../assets/js/app.js"></script>

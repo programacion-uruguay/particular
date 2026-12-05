@@ -6,6 +6,10 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDynamicMenus();
   initMobileMenu();
 
+  if (document.getElementById('subpageShell')) {
+    initSubpageSidebarShell();
+  }
+
   if (document.getElementById('weeklyCalendarGrid')) {
     initSchedulePage();
   }
@@ -14,6 +18,51 @@ document.addEventListener('DOMContentLoaded', () => {
     initCampusPage();
   }
 });
+
+function initSubpageSidebarShell() {
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const publicHdr = document.getElementById('publicSubpageHeader');
+  const appSidebar = document.getElementById('appSidebar');
+  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+  const sidebarMobileBtn = document.getElementById('sidebarMobileBtn');
+  const sidebarUserName = document.getElementById('sidebarUserName');
+  const sidebarUserMeta = document.getElementById('sidebarUserMeta');
+  const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
+
+  if (!user) {
+    if (publicHdr) publicHdr.style.display = 'block';
+    if (appSidebar) appSidebar.style.display = 'none';
+    if (sidebarMobileBtn) sidebarMobileBtn.style.display = 'none';
+    return;
+  }
+
+  if (publicHdr) publicHdr.style.display = 'none';
+  if (appSidebar) appSidebar.style.display = 'flex';
+  if (sidebarUserName) sidebarUserName.textContent = user.name;
+  if (sidebarUserMeta) {
+    sidebarUserMeta.textContent = (user.institute && user.career)
+      ? `${user.institute} · ${user.career}`
+      : user.email;
+  }
+
+  if (sidebarMobileBtn && appSidebar && sidebarBackdrop) {
+    sidebarMobileBtn.addEventListener('click', () => {
+      appSidebar.classList.add('open');
+      sidebarBackdrop.classList.add('open');
+    });
+    sidebarBackdrop.addEventListener('click', () => {
+      appSidebar.classList.remove('open');
+      sidebarBackdrop.classList.remove('open');
+    });
+  }
+
+  if (sidebarLogoutBtn) {
+    sidebarLogoutBtn.addEventListener('click', () => {
+      logoutUser();
+      window.location.href = '../index.html';
+    });
+  }
+}
 
 function renderDynamicMenus() {
   if (typeof MENU_CONFIG === 'undefined') return;
@@ -770,19 +819,22 @@ function initCampusPage() {
   const materialModalTitle = document.getElementById('materialModalTitle');
   const materialModalContent = document.getElementById('materialModalContent');
 
+  let searchQuery = '';
+  const materialsCountBadge = document.getElementById('materialsCountBadge');
+  const materialSearchInput = document.getElementById('materialSearchInput');
+
   function getActiveCourse() {
     return courses.find(c => c.id === activeCourseId) || courses[0];
   }
 
   function renderCourseSidebar() {
     courseNavList.innerHTML = courses.map(c => `
-      <button class="course-nav-btn ${c.id === activeCourseId ? 'active' : ''}" data-course-id="${c.id}">
-        <strong>${c.title}</strong>
-        <span>${c.modules.length} módulo(s)</span>
+      <button class="course-pill ${c.id === activeCourseId ? 'active' : ''}" data-course-id="${c.id}">
+        <span>${c.title}</span>
       </button>
     `).join('');
 
-    courseNavList.querySelectorAll('.course-nav-btn').forEach(btn => {
+    courseNavList.querySelectorAll('.course-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         activeCourseId = btn.dataset.courseId;
         renderCourseSidebar();
@@ -793,6 +845,7 @@ function initCampusPage() {
 
   function updateProgress(course) {
     const allMats = course.modules.flatMap(m => m.materials);
+    if (materialsCountBadge) materialsCountBadge.textContent = String(allMats.length);
     if (allMats.length === 0) {
       courseProgressText.textContent = '0%';
       courseProgressFill.style.width = '0%';
@@ -811,36 +864,46 @@ function initCampusPage() {
     courseDescription.textContent = course.description;
     updateProgress(course);
 
-    // Módulos
-    modulesContainer.innerHTML = course.modules.map(mod => `
-      <article class="module-card">
-        <button class="module-header" type="button">
-          <div class="module-title-group">
-            <h3>${mod.title}</h3>
-            <p>${mod.subtitle}</p>
-          </div>
-          <span class="mono" style="color: var(--text-muted); font-size: 0.9rem;">▾</span>
-        </button>
-        <div class="module-body">
-          ${mod.materials.map(mat => {
-            const typeClass = mat.type.toLowerCase().includes('app')
-              ? 'app'
-              : mat.type.toLowerCase().includes('práctico') ? 'practico' : '';
-            const isChecked = !!completed[mat.id];
-            return `
-              <div class="material-row">
-                <div class="material-left">
-                  <input type="checkbox" class="material-check" data-mat-check="${mat.id}" ${isChecked ? 'checked' : ''} title="Marcar como completado" />
-                  <span class="material-type ${typeClass}">${mat.type}</span>
-                  <span class="material-title">${mat.title}</span>
+    const q = searchQuery.trim().toLowerCase();
+
+    // Módulos (filtrados por búsqueda si aplica)
+    modulesContainer.innerHTML = course.modules.map(mod => {
+      const mats = q
+        ? mod.materials.filter(m => m.title.toLowerCase().includes(q) || m.type.toLowerCase().includes(q) || mod.title.toLowerCase().includes(q))
+        : mod.materials;
+
+      if (q && mats.length === 0) return '';
+
+      return `
+        <article class="module-card">
+          <button class="module-header" type="button">
+            <div class="module-title-group">
+              <h3>${mod.title}</h3>
+              <p>${mod.subtitle}</p>
+            </div>
+            <span class="mono" style="color: var(--text-muted); font-size: 0.9rem;">▾</span>
+          </button>
+          <div class="module-body">
+            ${mats.map(mat => {
+              const typeClass = mat.type.toLowerCase().includes('app')
+                ? 'app'
+                : mat.type.toLowerCase().includes('práctico') ? 'practico' : '';
+              const isChecked = !!completed[mat.id];
+              return `
+                <div class="material-row">
+                  <div class="material-left">
+                    <input type="checkbox" class="material-check" data-mat-check="${mat.id}" ${isChecked ? 'checked' : ''} title="Marcar como completado" />
+                    <span class="material-type ${typeClass}">${mat.type}</span>
+                    <span class="material-title">${mat.title}</span>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" data-open-mat="${mat.id}">Abrir</button>
                 </div>
-                <button class="btn btn-secondary btn-sm" data-open-mat="${mat.id}">Abrir</button>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </article>
-    `).join('');
+              `;
+            }).join('')}
+          </div>
+        </article>
+      `;
+    }).join('') || `<div class="card"><p style="margin:0;color:var(--text-muted);">No se encontraron materiales para "${searchQuery}".</p></div>`;
 
     // Accordion toggle
     modulesContainer.querySelectorAll('.module-header').forEach(hdr => {
@@ -918,9 +981,9 @@ function initCampusPage() {
     });
   }
 
-  // Tabs
+  // Tabs (Top Studio Bar segmented-btn)
   function switchCampusTab(tabName) {
-    document.querySelectorAll('.campus-tab').forEach(t => {
+    document.querySelectorAll('.segmented-btn[data-tab], .campus-tab[data-tab]').forEach(t => {
       t.classList.toggle('active', t.dataset.tab === tabName);
     });
     document.querySelectorAll('.tab-panel').forEach(p => {
@@ -928,8 +991,29 @@ function initCampusPage() {
     });
   }
 
-  document.querySelectorAll('.campus-tab').forEach(tab => {
+  document.querySelectorAll('.segmented-btn[data-tab], .campus-tab[data-tab]').forEach(tab => {
     tab.addEventListener('click', () => switchCampusTab(tab.dataset.tab));
+  });
+
+  if (materialSearchInput) {
+    materialSearchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      switchCampusTab('materials');
+      renderActiveCourse();
+    });
+  }
+
+  // App Launcher tiles
+  document.querySelectorAll('.app-tile[data-app-launch]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const appKey = tile.dataset.appLaunch;
+      document.querySelectorAll('.app-tile[data-app-launch]').forEach(t => {
+        t.classList.toggle('active', t.dataset.appLaunch === appKey);
+      });
+      document.querySelectorAll('.app-workspace-panel').forEach(panel => {
+        panel.style.display = panel.id === `app-panel-${appKey}` ? 'block' : 'none';
+      });
+    });
   });
 
   // Modal de material
