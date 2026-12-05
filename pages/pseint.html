@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PSeInt Online — Profe.dev</title>
+  <meta name="description" content="Editor y ejecutor de pseudocódigo PSeInt online en español: Algoritmo, Definir, Leer, Escribir, Si/Sino, Para y Mientras." />
+  <link rel="stylesheet" href="../assets/css/styles.css" />
+</head>
+<body>
+  <!-- Header Público (visible solo si no hay sesión iniciada) -->
+  <header class="site-header" id="publicSubpageHeader" style="display: none;">
+    <div class="container header-inner">
+      <a href="../index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+      <nav class="nav-links" id="mainNav"></nav>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell" id="subpageShell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar">
+      <div>
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-left">
+            <span class="brand-mark" style="background: var(--accent-primary);">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+        </div>
+        <div class="sidebar-user-box">
+          <div class="sidebar-user-name" id="sidebarUserName">Estudiante</div>
+          <div class="sidebar-user-meta" id="sidebarUserMeta">PSeInt Online</div>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+      </div>
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-item" id="sidebarLogoutBtn" style="color: #FCA5A5;">
+          <span class="sidebar-icon">🚪</span>
+          <span>Cerrar sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <div class="workspace-topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button type="button" class="sidebar-mobile-btn" id="sidebarMobileBtn">☰ Menú</button>
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">IDE Educativo · 100% Online</span>
+            <h1 style="font-size: 1.45rem; font-weight: 800;">PSeInt Online (Pseudocódigo)</h1>
+          </div>
+        </div>
+        <a href="../index.html#horarios" class="btn btn-primary btn-sm">+ Reservar Zoom</a>
+      </div>
+
+      <div class="algo-controls">
+        <label for="pseintPresetSelect" style="font-size: 0.88rem; font-weight: 600;">Ejemplo:</label>
+        <select id="pseintPresetSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
+          <option value="suma">Suma de dos números (Leer / Escribir)</option>
+          <option value="condicional">Condicional (Si / Sino / FinSi)</option>
+          <option value="para">Ciclo Para (Tabla de multiplicar)</option>
+          <option value="mientras">Ciclo Mientras (Cuenta regresiva)</option>
+        </select>
+        <button type="button" class="btn btn-primary btn-sm" id="pseintRunBtn">▶ Ejecutar algoritmo</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="pseintClearBtn">Limpiar consola</button>
+      </div>
+
+      <div class="algo-stage">
+        <div class="card" style="padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <strong style="font-size: 0.95rem;">Editor de Pseudocódigo</strong>
+            <span class="tag">Sintaxis flexible ES</span>
+          </div>
+          <textarea id="pseintEditor" class="code-editor" style="min-height: 310px;" spellcheck="false"></textarea>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="card" style="padding: 18px;">
+            <strong style="font-size: 0.95rem; display: block; margin-bottom: 10px;">Consola de Ejecución</strong>
+            <div class="console-output" id="pseintOutput" style="min-height: 140px; margin-top: 0;">Presiona "▶ Ejecutar algoritmo" para ver el resultado...</div>
+          </div>
+
+          <div class="card" style="padding: 18px;">
+            <strong style="font-size: 0.95rem; display: block; margin-bottom: 8px;">Equivalente en JavaScript</strong>
+            <pre id="pseintJsPreview" style="margin: 0; background: var(--bg-subtle); padding: 12px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; max-height: 145px; overflow: auto; color: var(--text-secondary);">Ejecuta el algoritmo para ver cómo se traduce a código real.</pre>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/js/app.js"></script>
+  <script src="../assets/js/pseint.js"></script>
+</body>
+</html>
