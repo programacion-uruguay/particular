@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aula Virtual (Moodle) — Profe.dev</title>
+  <meta name="description" content="Aula virtual estilo Moodle con materiales de estudio, guías en PDF, prácticos, aplicaciones interactivas y autoevaluaciones." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+
+      <nav class="nav-links" id="mainNav">
+        <a href="index.html" class="nav-link">Inicio</a>
+        <a href="index.html#trabajo" class="nav-link">Datos de Trabajo</a>
+        <a href="index.html#horarios" class="nav-link">Horarios y Zoom</a>
+        <a href="campus.html" class="nav-link active">Aula Virtual (Moodle)</a>
+        <a href="algoritmos.html" class="nav-link">Algoritmos</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="index.html#horarios" class="btn btn-primary btn-sm">Reservar Zoom</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container campus-layout">
+    <!-- Sidebar de Cursos -->
+    <aside class="campus-sidebar">
+      <p class="sidebar-label">Mis Cursos</p>
+      <div class="course-nav-list" id="courseNavList">
+        <!-- Renderizado desde app.js -->
+      </div>
+
+      <hr style="border: none; border-top: 1px solid var(--border-light); margin: 18px 0;" />
+      <p class="sidebar-label">Accesos rápidos</p>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <a href="index.html#horarios" class="btn btn-secondary btn-sm">Agendar clase por Zoom</a>
+      </div>
+    </aside>
+
+    <!-- Contenido Principal del Curso -->
+    <section class="campus-main">
+      <div class="course-banner">
+        <span class="section-kicker" id="courseLevel"></span>
+        <h1 style="font-size: 1.75rem; margin-bottom: 8px;" id="courseTitle"></h1>
+        <p style="margin: 0; color: var(--text-secondary);" id="courseDescription"></p>
+
+        <div class="progress-wrap">
+          <div class="progress-label">
+            <span>Progreso del curso</span>
+            <span class="mono" id="courseProgressText">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="courseProgressFill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestañas del Aula -->
+      <div class="campus-tabs" role="tablist">
+        <button class="campus-tab active" data-tab="materials" role="tab">Materiales y Módulos</button>
+        <button class="campus-tab" data-tab="apps" role="tab">Aplicaciones Interactivas</button>
+        <button class="campus-tab" data-tab="teacher" role="tab">Gestión Docente</button>
+      </div>
+
+      <!-- Tab 1: Módulos y Materiales -->
+      <div id="tab-materials" class="tab-panel">
+        <div id="modulesContainer">
+          <!-- Renderizado desde app.js -->
+        </div>
+      </div>
+
+      <!-- Tab 2: Aplicaciones Interactivas -->
+      <div id="tab-apps" class="tab-panel" style="display: none;">
+        <!-- App 1: Consola JS / Sandbox -->
+        <div class="app-box">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px;">
+            <div>
+              <span class="section-kicker" style="margin-bottom: 2px;">App 01</span>
+              <h3 style="font-size: 1.15rem;">Sandbox de Algoritmos (JavaScript)</h3>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <select id="presetSelect" class="form-control" style="width: auto; padding: 6px 10px; font-size: 0.85rem;">
+                <option value="binary">Ejemplo: Búsqueda Binaria</option>
+                <option value="factorial">Ejemplo: Factorial Recursivo</option>
+                <option value="bubble">Ejemplo: Ordenamiento Burbuja</option>
+              </select>
+              <button class="btn btn-primary btn-sm" id="runCodeBtn">▶ Ejecutar código</button>
+            </div>
+          </div>
+          <textarea id="codeEditor" class="code-editor" spellcheck="false"></textarea>
+          <div class="console-output" id="consoleOutput">Salida de consola...</div>
+        </div>
+
+        <!-- App 2: Conversor Binario / Decimal / Hex -->
+        <div class="app-box">
+          <span class="section-kicker" style="margin-bottom: 2px;">App 02</span>
+          <h3 style="font-size: 1.15rem; margin-bottom: 12px;">Conversor de Sistemas Numéricos</h3>
+          <div class="grid-3">
+            <div class="form-group" style="margin: 0;">
+              <label for="convDec">Decimal (Base 10)</label>
+              <input type="text" id="convDec" class="form-control mono" value="42" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="convBin">Binario (Base 2)</label>
+              <input type="text" id="convBin" class="form-control mono" value="101010" />
+            </div>
+            <div class="form-group" style="margin: 0;">
+              <label for="convHex">Hexadecimal (Base 16)</label>
+              <input type="text" id="convHex" class="form-control mono" value="2A" />
+            </div>
+          </div>
+        </div>
+
+        <!-- App 3: Autoevaluación Rápida -->
+        <div class="app-box">
+          <span class="section-kicker" style="margin-bottom: 2px;">App 03</span>
+          <h3 style="font-size: 1.15rem; margin-bottom: 12px;">Autoevaluación del Curso</h3>
+          <div id="quizContainer">
+            <!-- Renderizado dinámicamente por curso -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Gestión Docente -->
+      <div id="tab-teacher" class="tab-panel" style="display: none;">
+        <div class="app-box">
+          <span class="section-kicker" style="margin-bottom: 4px;">Panel del Profesor</span>
+          <h3 style="font-size: 1.15rem; margin-bottom: 14px;">Agregar nuevo material al curso actual</h3>
+          <form id="addMaterialForm">
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="matModuleSelect">Módulo destino</label>
+                <select id="matModuleSelect" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label for="matTypeSelect">Tipo de material</label>
+                <select id="matTypeSelect" class="form-control">
+                  <option value="Guía PDF">Guía PDF</option>
+                  <option value="Práctico">Práctico</option>
+                  <option value="App">App / Recurso</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="matTitleInput">Título del material</label>
+              <input type="text" id="matTitleInput" class="form-control" placeholder="Ej. Guía de Listas Enlazadas en C++" required />
+            </div>
+            <div class="form-group">
+              <label for="matContentInput">Contenido, código o consigna</label>
+              <textarea id="matContentInput" class="form-control" rows="4" placeholder="Escribe aquí el resumen, código de ejemplo o enlace..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Publicar material en Moodle</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Visor de Material -->
+  <div class="modal-backdrop" id="materialModal" role="dialog" aria-modal="true" aria-labelledby="materialModalTitle">
+    <div class="modal-dialog" style="max-width: 640px;">
+      <div class="modal-header">
+        <div>
+          <span class="material-type" id="materialModalType" style="margin-bottom: 6px; display: inline-block;"></span>
+          <h3 id="materialModalTitle"></h3>
+        </div>
+        <button class="modal-close" id="closeMaterialModal" aria-label="Cerrar">✕</button>
+      </div>
+      <pre id="materialModalContent" style="background: var(--bg-subtle); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-light); white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.88rem; line-height: 1.55; margin: 0; overflow-x: auto;"></pre>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

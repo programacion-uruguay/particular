@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualizador de Algoritmos — Profe.dev</title>
+  <meta name="description" content="Aprende algoritmos paso a paso: inserción y recorridos en Árbol Binario de Búsqueda (ABB), ordenamiento y búsqueda binaria." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+
+      <nav class="nav-links" id="mainNav">
+        <a href="index.html" class="nav-link">Inicio</a>
+        <a href="index.html#trabajo" class="nav-link">Datos de Trabajo</a>
+        <a href="index.html#horarios" class="nav-link">Horarios y Zoom</a>
+        <a href="campus.html" class="nav-link">Aula Virtual (Moodle)</a>
+        <a href="algoritmos.html" class="nav-link active">Algoritmos</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="index.html#horarios" class="btn btn-primary btn-sm">Reservar Zoom</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container algo-layout">
+    <div class="section-header" style="margin-bottom: 24px;">
+      <span class="section-kicker">Laboratorio Interactivo · 100% Estático (GitHub Pages)</span>
+      <h1 class="section-title">Visualizador de Estructuras y Algoritmos</h1>
+      <p class="section-subtitle">
+        Observa cómo funcionan las inserciones, búsquedas y recorridos paso a paso junto con su código en C++, Java y Python.
+      </p>
+    </div>
+
+    <!-- Pestañas de Algoritmos -->
+    <div class="campus-tabs" role="tablist">
+      <button class="campus-tab active" data-algo-tab="bst" role="tab">Árbol Binario de Búsqueda (ABB)</button>
+      <button class="campus-tab" data-algo-tab="sort" role="tab">Ordenamiento (Burbuja / Selección)</button>
+      <button class="campus-tab" data-algo-tab="bsearch" role="tab">Búsqueda Binaria</button>
+    </div>
+
+    <!-- ================================================================
+         TAB 1: ÁRBOL BINARIO DE BÚSQUEDA (ABB)
+         ================================================================ -->
+    <section id="algo-bst" class="algo-panel">
+      <div class="algo-controls">
+        <input type="number" id="bstValueInput" class="algo-input" placeholder="Ej. 45" min="-999" max="999" />
+        <button class="btn btn-primary btn-sm" id="bstInsertBtn">Insertar</button>
+        <button class="btn btn-secondary btn-sm" id="bstSearchBtn">Buscar</button>
+        <button class="btn btn-secondary btn-sm" id="bstDeleteBtn">Eliminar</button>
+        <span style="width: 1px; height: 24px; background: var(--border-light); margin: 0 4px;"></span>
+        <button class="btn btn-ghost btn-sm" id="bstInOrderBtn">InOrden</button>
+        <button class="btn btn-ghost btn-sm" id="bstPreOrderBtn">PreOrden</button>
+        <button class="btn btn-ghost btn-sm" id="bstPostOrderBtn">PostOrden</button>
+        <span style="width: 1px; height: 24px; background: var(--border-light); margin: 0 4px;"></span>
+        <button class="btn btn-secondary btn-sm" id="bstExampleBtn">Cargar ejemplo</button>
+        <button class="btn btn-ghost btn-sm" id="bstClearBtn" style="color: var(--danger);">Vaciar</button>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <strong style="font-size: 0.95rem;">Representación gráfica del ABB</strong>
+            <span class="mono" id="bstTraversalOutput" style="font-size: 0.82rem; color: var(--accent-teal);"></span>
+          </div>
+          <svg id="bstSvg" class="bst-svg" viewBox="0 0 720 360" preserveAspectRatio="xMidYMin meet"></svg>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso</h3>
+          <div class="step-log" id="bstLog">
+            <div class="step-log-line">Ingresa un número y presiona <strong>Insertar</strong> para ver las comparaciones desde la raíz.</div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px;">
+            <h3 style="font-size: 1.05rem;">Código de Inserción</h3>
+            <select id="bstLangSelect" class="form-control" style="width: auto; padding: 4px 10px; font-size: 0.82rem;">
+              <option value="cpp">C++</option>
+              <option value="java">Java</option>
+              <option value="python">Python</option>
+            </select>
+          </div>
+          <pre id="bstCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.5; overflow-x: auto;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 2: ORDENAMIENTO VISUAL
+         ================================================================ -->
+    <section id="algo-sort" class="algo-panel" style="display: none;">
+      <div class="algo-controls">
+        <button class="btn btn-primary btn-sm" id="sortBubbleBtn">Ordenar por Burbuja</button>
+        <button class="btn btn-teal btn-sm" id="sortSelectionBtn">Ordenar por Selección</button>
+        <button class="btn btn-secondary btn-sm" id="sortShuffleBtn">Mezclar arreglo</button>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="font-size: 0.95rem;">Arreglo de valores</strong>
+            <span class="mono" id="sortStats" style="font-size: 0.82rem; color: var(--text-secondary);">Comparaciones: 0</span>
+          </div>
+          <div class="sort-bars" id="sortBars"></div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Registro de pasos</h3>
+          <div class="step-log" id="sortLog">
+            <div class="step-log-line">Elige un algoritmo para visualizar comparaciones e intercambios.</div>
+          </div>
+          <h3 style="font-size: 1.05rem; margin: 16px 0 8px;">Complejidad</h3>
+          <p style="font-size: 0.9rem; margin: 0;">
+            Tanto <strong>Burbuja</strong> como <strong>Selección</strong> tienen complejidad temporal <code class="mono">O(n²)</code> en el peor caso y espacio adicional <code class="mono">O(1)</code> (ordenamiento in-place).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         TAB 3: BÚSQUEDA BINARIA
+         ================================================================ -->
+    <section id="algo-bsearch" class="algo-panel" style="display: none;">
+      <div class="algo-controls">
+        <input type="number" id="bsTargetInput" class="algo-input" value="42" />
+        <button class="btn btn-primary btn-sm" id="bsStartBtn">Buscar valor</button>
+        <button class="btn btn-secondary btn-sm" id="bsResetBtn">Reiniciar arreglo</button>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <strong style="font-size: 0.95rem;">Arreglo ordenado (índices 0 a 9)</strong>
+          <div class="array-cells" id="bsArrayCells"></div>
+          <div style="display: flex; gap: 16px; justify-content: center; font-size: 0.82rem; color: var(--text-secondary);">
+            <span>🟦 Rango activo [low..high]</span>
+            <span>🟨 Elemento medio (mid)</span>
+            <span>🟩 Encontrado</span>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Traza de búsqueda</h3>
+          <div class="step-log" id="bsLog">
+            <div class="step-log-line">Ingresa un número y presiona <strong>Buscar valor</strong> para ver cómo se divide el arreglo a la mitad en cada paso.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>Profe.dev</strong> · Laboratorio de Algoritmos</div>
+      <div style="display: flex; gap: 18px;">
+        <a href="index.html">Inicio</a>
+        <a href="index.html#horarios">Horarios Zoom</a>
+        <a href="campus.html">Aula Virtual (Moodle)</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script src="algoritmos.js"></script>
+</body>
+</html>

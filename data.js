@@ -1,0 +1,266 @@
+/**
+ * data.js — Datos centrales de Clases Particulares, Horarios Zoom y Aula Virtual (Moodle)
+ * Los datos se persisten localmente en localStorage y pueden conectarse a server.js para Zoom API real.
+ */
+
+const STORAGE_KEYS = {
+  SLOTS: 'profe_particular_slots_v1',
+  BOOKINGS: 'profe_particular_bookings_v1',
+  COMPLETED: 'profe_particular_completed_v1',
+  COURSES: 'profe_particular_courses_v1'
+};
+
+const DEFAULT_SLOTS = [
+  { id: 'lun-0900', day: 'Lunes', dateOffset: 1, start: '09:00', end: '10:00', modality: 'Zoom 1 a 1', focus: 'Programación 1 / Python', status: 'available' },
+  { id: 'lun-1800', day: 'Lunes', dateOffset: 1, start: '18:00', end: '19:00', modality: 'Zoom 1 a 1', focus: 'Estructuras de Datos (Java/C++)', status: 'available' },
+  { id: 'lun-1930', day: 'Lunes', dateOffset: 1, start: '19:30', end: '20:30', modality: 'Zoom 1 a 1', focus: 'Consulta general / Obligatorios', status: 'booked' },
+
+  { id: 'mar-1030', day: 'Martes', dateOffset: 2, start: '10:30', end: '11:30', modality: 'Zoom 1 a 1', focus: 'Desarrollo Web (HTML/CSS/JS)', status: 'available' },
+  { id: 'mar-1700', day: 'Martes', dateOffset: 2, start: '17:00', end: '18:00', modality: 'Zoom 1 a 1', focus: 'Bases de Datos (SQL)', status: 'available' },
+  { id: 'mar-2000', day: 'Martes', dateOffset: 2, start: '20:00', end: '21:00', modality: 'Zoom Grupal', focus: 'Taller de Parciales FING/ORT', status: 'available' },
+
+  { id: 'mie-0930', day: 'Miércoles', dateOffset: 3, start: '09:30', end: '10:30', modality: 'Zoom 1 a 1', focus: 'Python / Lógica inicial', status: 'available' },
+  { id: 'mie-1830', day: 'Miércoles', dateOffset: 3, start: '18:30', end: '19:30', modality: 'Zoom 1 a 1', focus: 'C / Punteros y Memoria', status: 'available' },
+
+  { id: 'jue-1100', day: 'Jueves', dateOffset: 4, start: '11:00', end: '12:00', modality: 'Zoom 1 a 1', focus: 'JavaScript / React / Node', status: 'available' },
+  { id: 'jue-1900', day: 'Jueves', dateOffset: 4, start: '19:00', end: '20:00', modality: 'Zoom 1 a 1', focus: 'Algoritmos y Complejidad', status: 'available' },
+
+  { id: 'vie-1600', day: 'Viernes', dateOffset: 5, start: '16:00', end: '17:00', modality: 'Zoom 1 a 1', focus: 'Revisión de Obligatorios / TP', status: 'available' },
+  { id: 'vie-1800', day: 'Viernes', dateOffset: 5, start: '18:00', end: '19:00', modality: 'Zoom 1 a 1', focus: 'Secundaria / UTU Bachillerato', status: 'available' },
+
+  { id: 'sab-1000', day: 'Sábado', dateOffset: 6, start: '10:00', end: '11:30', modality: 'Zoom Grupal', focus: 'Clínica de ejercicios y dudas', status: 'available' }
+];
+
+const DEFAULT_COURSES = [
+  {
+    id: 'prog1',
+    title: 'Programación 1 (Python)',
+    level: 'Inicial · Secundaria / UTU / Facultad',
+    description: 'Fundamentos de programación estructurada: variables, condicionales, ciclos, funciones, listas y diccionarios.',
+    modules: [
+      {
+        id: 'm1-intro',
+        title: 'Módulo 1: Variables, Tipos y Condicionales',
+        subtitle: 'Primeros pasos en Python y pensamiento lógico',
+        materials: [
+          {
+            id: 'mat-py-1',
+            type: 'Guía PDF',
+            title: 'Resumen de sintaxis básica en Python',
+            content: 'En Python no es necesario declarar el tipo de variable explícitamente:\n\nnombre = "Sofía"\nedad = 19\npromedio = 8.5\n\nCondicionales:\nif edad >= 18:\n    print("Mayor de edad")\nelif edad >= 13:\n    print("Adolescente")\nelse:\n    print("Menor")\n\nTip de examen: recuerda la indentación de 4 espacios y usar == para comparar (no =).'
+          },
+          {
+            id: 'mat-py-2',
+            type: 'Práctico',
+            title: 'Práctico 1: 8 ejercicios de lógica condicional',
+            content: '1. Leer dos números e imprimir el mayor.\n2. Determinar si un año es bisiesto.\n3. Calcular el precio final con descuento del 15% si la compra supera $2000 UYU.\n4. Validar si tres lados forman un triángulo válido.\n5. Clasificar una nota (0 a 12) según escala de aprobación.'
+          }
+        ]
+      },
+      {
+        id: 'm1-ciclos',
+        title: 'Módulo 2: Ciclos (for / while) y Funciones',
+        subtitle: 'Iteración, acumuladores, banderas y modularización',
+        materials: [
+          {
+            id: 'mat-py-3',
+            type: 'Guía PDF',
+            title: 'Patrones clásicos con ciclos: contadores y máximos',
+            content: 'Ejemplo para encontrar el máximo en una lista sin usar max():\n\ndef buscar_maximo(numeros):\n    if len(numeros) == 0:\n        return None\n    mayor = numeros[0]\n    for n in numeros:\n        if n > mayor:\n            mayor = n\n    return mayor'
+          },
+          {
+            id: 'mat-py-4',
+            type: 'App',
+            title: 'Abrir Consola de Práctica en la pestaña Aplicaciones',
+            actionTab: 'apps',
+            content: 'Usa la Consola JS / Sandbox en la pestaña Aplicaciones para probar algoritmos de ciclos y funciones en tiempo real.'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: '¿Qué imprime `print(10 // 3)` en Python 3?',
+        options: ['3.33', '3', '1', 'Error de tipo'],
+        correct: 1,
+        explanation: 'El operador `//` realiza división entera (floor division), descartando la parte decimal.'
+      },
+      {
+        question: '¿Cuál es el índice del último elemento de una lista `L` de largo 5?',
+        options: ['5', '4', '0', '-5'],
+        correct: 1,
+        explanation: 'Las listas comienzan en índice 0, por lo tanto los índices válidos son 0, 1, 2, 3 y 4.'
+      }
+    ]
+  },
+  {
+    id: 'eda',
+    title: 'Estructuras de Datos y Algoritmos',
+    level: 'Universitario · FING / ORT / UCU',
+    description: 'Complejidad temporal O(n), recursión, listas enlazadas, pilas, colas, árboles binarios y grafos en Java o C++.',
+    modules: [
+      {
+        id: 'm2-rec',
+        title: 'Módulo 1: Recursión y Análisis O(n)',
+        subtitle: 'Caso base, paso recursivo y árboles de llamadas',
+        materials: [
+          {
+            id: 'mat-eda-1',
+            type: 'Guía PDF',
+            title: 'Guía de Recursión y Búsqueda Binaria',
+            content: 'Búsqueda binaria iterativa (O(log n)):\n\nint binarySearch(int arr[], int n, int target) {\n  int low = 0, high = n - 1;\n  while (low <= high) {\n    int mid = low + (high - low) / 2;\n    if (arr[mid] == target) return mid;\n    if (arr[mid] < target) low = mid + 1;\n    else high = mid - 1;\n  }\n  return -1;\n}'
+          },
+          {
+            id: 'mat-eda-2',
+            type: 'Práctico',
+            title: 'Ejercicios tipo parcial: Punteros y Listas Enlazadas',
+            content: 'A) Implementar insertarAlFinal(Nodo*& lista, int valor).\nB) Contar nodos recursivamente.\nC) Invertir una lista enlazada in-place en O(n) tiempo y O(1) espacio.'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: '¿Cuál es la complejidad temporal promedio de la búsqueda binaria en un arreglo ordenado de tamaño n?',
+        options: ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)'],
+        correct: 1,
+        explanation: 'En cada comparación se descarta la mitad del espacio de búsqueda, resultando en O(log n).'
+      }
+    ]
+  },
+  {
+    id: 'web',
+    title: 'Desarrollo Web (HTML, CSS, JS)',
+    level: 'Todos los niveles · Proyectos y Obligatorios',
+    description: 'Maquetación moderna con Flexbox y Grid, manipulación del DOM, fetch API y buenas prácticas.',
+    modules: [
+      {
+        id: 'm3-dom',
+        title: 'Módulo 1: HTML Semántico, CSS Grid y DOM',
+        subtitle: 'Construcción de interfaces responsivas e interactivas',
+        materials: [
+          {
+            id: 'mat-web-1',
+            type: 'Guía PDF',
+            title: 'Cheat Sheet: Flexbox vs CSS Grid',
+            content: 'Usa Flexbox para alinear elementos en una dimensión (fila o columna, ej. barras de navegación).\nUsa CSS Grid para layouts bidimensionales (filas y columnas simultáneas, ej. grillas de tarjetas o calendarios).'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: '¿Qué método de JavaScript selecciona el primer elemento que coincide con un selector CSS?',
+        options: ['document.getElementsByClassName()', 'document.querySelector()', 'document.querySelectorAll()', 'document.find()'],
+        correct: 1,
+        explanation: '`querySelector()` retorna el primer Element dentro del documento que coincide con el selector especificado.'
+      }
+    ]
+  },
+  {
+    id: 'sql',
+    title: 'Bases de Datos (SQL)',
+    level: 'UTU / Facultad · Modelado y Consultas',
+    description: 'Modelo Entidad-Relación, normalización (1FN, 2FN, 3FN), JOINs, subconsultas y agregaciones.',
+    modules: [
+      {
+        id: 'm4-sql',
+        title: 'Módulo 1: SELECT, JOIN y GROUP BY',
+        subtitle: 'Consultas relacionales paso a paso',
+        materials: [
+          {
+            id: 'mat-sql-1',
+            type: 'Guía PDF',
+            title: 'Orden lógico de ejecución en SQL',
+            content: 'Aunque escribimos SELECT primero, el motor SQL evalúa en este orden:\n1. FROM / JOIN\n2. WHERE\n3. GROUP BY\n4. HAVING\n5. SELECT\n6. ORDER BY\n7. LIMIT'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: '¿Qué cláusula se utiliza para filtrar grupos creados por `GROUP BY`?',
+        options: ['WHERE', 'HAVING', 'ORDER BY', 'FILTER'],
+        correct: 1,
+        explanation: '`WHERE` filtra filas antes de agrupar; `HAVING` filtra grupos después de aplicar `GROUP BY`.'
+      }
+    ]
+  }
+];
+
+function loadState(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : structuredClone(fallback);
+  } catch {
+    return structuredClone(fallback);
+  }
+}
+
+function saveState(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getNextDateForOffset(dayOffset, timeStr) {
+  const now = new Date();
+  const target = new Date(now);
+  const currentDay = now.getDay(); // 0=Dom, 1=Lun...
+  let diff = dayOffset - currentDay;
+  if (diff <= 0) diff += 7;
+  target.setDate(now.getDate() + diff);
+  const [hours, minutes] = timeStr.split(':').map(Number);
+  target.setHours(hours, minutes, 0, 0);
+  return target;
+}
+
+function formatICSDate(date) {
+  return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+}
+
+function generateZoomMeetingLocal(slot, studentName, subject) {
+  const rand9 = Math.floor(100000000 + Math.random() * 900000000);
+  const passcode = Math.floor(100000 + Math.random() * 900000);
+  const meetingId = `${String(rand9).slice(0, 3)} ${String(rand9).slice(3, 6)} ${String(rand9).slice(6, 9)}`;
+  const joinUrl = `https://zoom.us/j/${rand9}?pwd=${passcode}`;
+  return {
+    meetingId,
+    numericId: rand9,
+    passcode: String(passcode),
+    joinUrl,
+    topic: `Clase Particular: ${subject} (${studentName})`
+  };
+}
+
+function downloadICSFile(booking) {
+  const startDate = new Date(booking.startISO);
+  const endDate = new Date(booking.endISO);
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Profe.dev//Clases Particulares//ES',
+    'BEGIN:VEVENT',
+    `UID:${booking.id}@profe.dev`,
+    `DTSTAMP:${formatICSDate(new Date())}`,
+    `DTSTART:${formatICSDate(startDate)}`,
+    `DTEND:${formatICSDate(endDate)}`,
+    `SUMMARY:${booking.zoom.topic}`,
+    `DESCRIPTION:Clase particular por Zoom.\\nEnlace: ${booking.zoom.joinUrl}\\nID: ${booking.zoom.meetingId}\\nCódigo: ${booking.zoom.passcode}`,
+    `LOCATION:${booking.zoom.joinUrl}`,
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `clase-zoom-${booking.slotId}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

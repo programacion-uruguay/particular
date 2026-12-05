@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profe.dev — Clases Particulares de Programación y Reserva Zoom</title>
+  <meta name="description" content="Clases particulares de programación en Uruguay. Consulta horarios disponibles, reserva tu clase automáticamente por Zoom y accede al Aula Virtual con materiales y aplicaciones." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Profe.dev</span>
+      </a>
+
+      <nav class="nav-links" id="mainNav">
+        <a href="#inicio" class="nav-link active">Inicio</a>
+        <a href="#trabajo" class="nav-link">Datos de Trabajo</a>
+        <a href="#horarios" class="nav-link">Horarios y Zoom</a>
+        <a href="campus.html" class="nav-link">Aula Virtual (Moodle)</a>
+        <a href="algoritmos.html" class="nav-link">Algoritmos</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="campus.html" class="btn btn-secondary btn-sm">Entrar al Campus</a>
+        <a href="#horarios" class="btn btn-primary btn-sm">Reservar Zoom</a>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="inicio">
+      <div class="container hero-grid">
+        <div>
+          <span class="section-kicker">Clases Particulares · Uruguay (GMT-3)</span>
+          <h1 class="hero-title">Aprende programación con foco práctico y horarios claros.</h1>
+          <p class="hero-description">
+            Apoyo personalizado para Secundaria, UTU, Facultad de Ingeniería (FING), ORT, UCU y UTEC.
+            Elige tu horario disponible, genera tu sala de Zoom al instante y practica en nuestra Aula Virtual.
+          </p>
+          <div class="hero-cta">
+            <a href="#horarios" class="btn btn-primary">Ver horarios y reservar Zoom</a>
+            <a href="campus.html" class="btn btn-secondary">Explorar Aula Virtual (Moodle)</a>
+          </div>
+          <div class="hero-facts">
+            <div class="fact-item">
+              <strong>100% Online / Zoom</strong>
+              <span>Enlace automático al reservar</span>
+            </div>
+            <div class="fact-item">
+              <strong>Aula Virtual 24/7</strong>
+              <span>Guías, prácticos y apps</span>
+            </div>
+            <div class="fact-item">
+              <strong>Todos los niveles</strong>
+              <span>Desde cero hasta parciales</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-image-card">
+            <img src="assets/hero-workspace.jpg" alt="Escritorio de trabajo para clases particulares de programación" />
+            <div class="hero-float-note">
+              <span><span class="status-dot"></span>Agenda semanal abierta</span>
+              <span class="mono">Lun – Sáb · Zoom HD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Datos de Trabajo -->
+    <section class="section section-alt" id="trabajo">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Datos de Trabajo</span>
+          <h2 class="section-title">Materias, metodología y modalidades</h2>
+          <p class="section-subtitle">
+            Trabajo orientado a resultados reales: entender la lógica detrás del código, resolver obligatorios y llegar con seguridad a parciales y exámenes.
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 36px;">
+          <article class="card">
+            <div class="card-icon">01</div>
+            <h3>Programación e Introducción</h3>
+            <p>Lógica de programación, pseudocódigo, variables, ciclos, funciones y resolución de problemas desde cero.</p>
+            <div class="tag-list">
+              <span class="tag">Python</span>
+              <span class="tag">C</span>
+              <span class="tag">PSeInt</span>
+              <span class="tag">UTU / Secundaria</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">02</div>
+            <h3>Estructuras y Algoritmos</h3>
+            <p>Recursión, punteros, listas enlazadas, pilas, colas, árboles binarios, grafos y análisis de complejidad.</p>
+            <div class="tag-list">
+              <span class="tag">C++</span>
+              <span class="tag">Java</span>
+              <span class="tag">FING / ORT</span>
+              <span class="tag">Parciales</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">03</div>
+            <h3>Web y Bases de Datos</h3>
+            <p>Diseño web responsivo, JavaScript moderno, modelado Entidad-Relación, normalización y consultas SQL.</p>
+            <div class="tag-list">
+              <span class="tag">HTML / CSS</span>
+              <span class="tag">JavaScript</span>
+              <span class="tag">SQL</span>
+              <span class="tag">Obligatorios</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Modalidades y Aranceles -->
+        <div class="grid-3">
+          <article class="card pricing-card">
+            <div>
+              <span class="section-kicker">Individual</span>
+              <h3>Clase 1 a 1 por Zoom</h3>
+              <div class="pricing-price">$850 <span>UYU / hora</span></div>
+              <ul class="check-list">
+                <li>Atención 100% enfocada en tus dudas</li>
+                <li>Pantalla compartida y código en vivo</li>
+                <li>Grabación y apuntes en el Aula Virtual</li>
+              </ul>
+            </div>
+            <a href="#horarios" class="btn btn-secondary">Elegir horario</a>
+          </article>
+
+          <article class="card pricing-card" style="border-color: var(--accent-primary);">
+            <div>
+              <span class="section-kicker">Recomendado</span>
+              <h3>Pack Mensual (4 Clases)</h3>
+              <div class="pricing-price">$3.000 <span>UYU / mes</span></div>
+              <ul class="check-list">
+                <li>1 clase semanal fija de 60 minutos</li>
+                <li>Seguimiento de prácticos y obligatorios</li>
+                <li>Acceso completo a módulos y apps Moodle</li>
+              </ul>
+            </div>
+            <a href="#horarios" class="btn btn-primary">Reservar primer horario</a>
+          </article>
+
+          <article class="card pricing-card">
+            <div>
+              <span class="section-kicker">Grupal (máx. 4)</span>
+              <h3>Taller de Parciales</h3>
+              <div class="pricing-price">$500 <span>UYU / persona</span></div>
+              <ul class="check-list">
+                <li>Resolución guiada de exámenes anteriores</li>
+                <li>Ideal para grupos de la misma materia</li>
+                <li>Material descargable incluido</li>
+              </ul>
+            </div>
+            <a href="#horarios" class="btn btn-secondary">Ver cupos grupales</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Horarios y Reserva Automática por Zoom -->
+    <section class="section" id="horarios">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-kicker">Agenda en Tiempo Real</span>
+          <h2 class="section-title">Horarios disponibles y reserva automática por Zoom</h2>
+          <p class="section-subtitle">
+            Selecciona un bloque disponible para generar tu enlace de Zoom al instante y descargar el recordatorio para tu calendario.
+          </p>
+        </div>
+
+        <div class="schedule-toolbar">
+          <div class="filter-pills" id="dayFilters">
+            <button class="filter-pill active" data-day="Todos">Todos</button>
+            <button class="filter-pill" data-day="Lunes">Lunes</button>
+            <button class="filter-pill" data-day="Martes">Martes</button>
+            <button class="filter-pill" data-day="Miércoles">Miércoles</button>
+            <button class="filter-pill" data-day="Jueves">Jueves</button>
+            <button class="filter-pill" data-day="Viernes">Viernes</button>
+            <button class="filter-pill" data-day="Sábado">Sábado</button>
+          </div>
+          <span class="tz-badge">Zona horaria: America/Montevideo (GMT-3)</span>
+        </div>
+
+        <div class="schedule-grid" id="scheduleGrid">
+          <!-- Renderizado dinámicamente desde app.js -->
+        </div>
+
+        <!-- Panel de Reservas Confirmadas -->
+        <div class="bookings-panel" id="bookingsPanel">
+          <div class="bookings-panel-header">
+            <div>
+              <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
+              <p style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                Tus enlaces de Zoom quedan guardados aquí para acceder rápidamente.
+              </p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
+          </div>
+          <div id="bookingsList">
+            <!-- Renderizado dinámicamente -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Profe.dev</strong> · Clases Particulares de Programación · Montevideo, Uruguay
+      </div>
+      <div style="display: flex; gap: 18px;">
+        <a href="#trabajo">Datos de Trabajo</a>
+        <a href="#horarios">Horarios Zoom</a>
+        <a href="campus.html">Aula Virtual (Moodle)</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal de Reserva Automática por Zoom -->
+  <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="section-kicker" style="margin-bottom: 4px;">Reserva Automática Zoom</span>
+          <h3 id="zoomModalTitle">Confirmar horario de clase</h3>
+          <p id="zoomSlotSummary" class="mono" style="margin: 4px 0 0; font-size: 0.86rem; color: var(--text-secondary);"></p>
+        </div>
+        <button class="modal-close" id="closeZoomModal" aria-label="Cerrar">✕</button>
+      </div>
+
+      <form id="zoomBookingForm">
+        <div class="form-group">
+          <label for="studentName">Tu nombre completo</label>
+          <input type="text" id="studentName" class="form-control" placeholder="Ej. Camila Rodríguez" required />
+        </div>
+        <div class="form-group">
+          <label for="studentEmail">Correo electrónico (para el calendario)</label>
+          <input type="email" id="studentEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+        </div>
+        <div class="form-group">
+          <label for="studentSubject">Materia / Lenguaje</label>
+          <select id="studentSubject" class="form-control">
+            <option value="Programación 1 (Python)">Programación 1 (Python)</option>
+            <option value="Estructuras de Datos (Java / C++)">Estructuras de Datos (Java / C++)</option>
+            <option value="Desarrollo Web (HTML / CSS / JS)">Desarrollo Web (HTML / CSS / JS)</option>
+            <option value="Bases de Datos (SQL)">Bases de Datos (SQL)</option>
+            <option value="Otro / Consulta de Obligatorio">Otro / Consulta de Obligatorio</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="studentNotes">Tema o dudas puntuales (opcional)</label>
+          <textarea id="studentNotes" class="form-control" rows="2" placeholder="Ej. Repasar recursión y punteros para el parcial del viernes"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Generar sala Zoom y confirmar</button>
+      </form>
+
+      <!-- Resultado de Confirmación -->
+      <div id="zoomConfirmation" style="display: none;">
+        <div class="zoom-ticket">
+          <div style="font-weight: 700; color: var(--accent-teal); margin-bottom: 10px;">✓ ¡Clase reservada y sala Zoom creada!</div>
+          <div class="zoom-ticket-row">
+            <span>Enlace Zoom:</span>
+            <a id="confZoomUrl" href="#" target="_blank" rel="noopener" class="mono" style="color: var(--accent-primary); font-weight: 600; word-break: break-all;"></a>
+          </div>
+          <div class="zoom-ticket-row">
+            <span>ID de reunión:</span>
+            <strong id="confMeetingId" class="mono"></strong>
+          </div>
+          <div class="zoom-ticket-row">
+            <span>Código de acceso:</span>
+            <strong id="confPasscode" class="mono"></strong>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn-teal" id="downloadIcsBtn" style="flex: 1;">Descargar calendario (.ics)</button>
+          <button type="button" class="btn btn-secondary" id="copyZoomBtn">Copiar enlace</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
