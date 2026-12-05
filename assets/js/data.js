@@ -298,9 +298,8 @@ function logoutUser() {
   localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
 }
 
-// Pega aquí tu Client ID de Google Cloud Console (OAuth 2.0 Web) para activar el login real con Google en GitHub Pages:
-// Ej: '1234567890-abcdefg.apps.googleusercontent.com'
-const GOOGLE_CLIENT_ID = '';
+// Client ID de Google Cloud Console (OAuth 2.0 Web) para Google Sign-In real:
+const GOOGLE_CLIENT_ID = '502073805478-k12vghr7753lp7a3rlffanka2ijiv1d6.apps.googleusercontent.com';
 
 function decodeJwtPayload(token) {
   try {

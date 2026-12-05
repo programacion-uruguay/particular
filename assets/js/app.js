@@ -340,56 +340,64 @@ function initSchedulePage() {
     handleAuthSuccess(res.user);
   });
 
-  // Google Sign-In (real si GOOGLE_CLIENT_ID está configurado; modo demo si está vacío)
+  // Google Sign-In real (Google Identity Services)
   const googleLoginBtn = document.getElementById('googleLoginBtn');
   const gSiContainer = document.getElementById('gSiButtonContainer');
+  let googleInitialized = false;
 
   function initGoogleAuth() {
-    if (typeof GOOGLE_CLIENT_ID === 'string' && GOOGLE_CLIENT_ID.trim() !== '' && window.google?.accounts?.id) {
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID.trim(),
-        callback: (response) => {
-          const payload = decodeJwtPayload(response.credential);
-          if (payload && payload.email) {
-            const res = loginWithGoogleProfile({
-              name: payload.name || payload.email.split('@')[0],
-              email: payload.email,
-              picture: payload.picture
-            });
-            if (res.ok) handleAuthSuccess(res.user);
-          }
+    if (googleInitialized) return true;
+    if (!window.google?.accounts?.id || !GOOGLE_CLIENT_ID) return false;
+
+    window.google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID.trim(),
+      callback: (response) => {
+        const payload = decodeJwtPayload(response.credential);
+        if (payload && payload.email) {
+          const res = loginWithGoogleProfile({
+            name: payload.name || payload.email.split('@')[0],
+            email: payload.email,
+            picture: payload.picture
+          });
+          if (res.ok) handleAuthSuccess(res.user);
         }
-      });
-      if (gSiContainer && googleLoginBtn) {
-        googleLoginBtn.style.display = 'none';
-        window.google.accounts.id.renderButton(gSiContainer, {
-          theme: 'outline',
-          size: 'large',
-          width: 480,
-          text: 'continue_with',
-          locale: 'es'
-        });
       }
+    });
+
+    if (gSiContainer && googleLoginBtn) {
+      googleLoginBtn.style.display = 'none';
+      gSiContainer.style.display = 'flex';
+      gSiContainer.style.justifyContent = 'center';
+      window.google.accounts.id.renderButton(gSiContainer, {
+        theme: 'outline',
+        size: 'large',
+        width: 380,
+        text: 'continue_with',
+        locale: 'es'
+      });
     }
+    googleInitialized = true;
+    return true;
   }
 
   if (googleLoginBtn) {
     googleLoginBtn.addEventListener('click', () => {
-      if (typeof GOOGLE_CLIENT_ID === 'string' && GOOGLE_CLIENT_ID.trim() !== '' && window.google?.accounts?.id) {
+      if (initGoogleAuth()) {
         window.google.accounts.id.prompt();
-        return;
+      } else {
+        authErrorMsg.textContent = 'Cargando servicio de Google... intenta nuevamente en un segundo.';
+        authErrorMsg.style.display = 'block';
       }
-      // Modo demostración cuando aún no se configuró GOOGLE_CLIENT_ID en data.js
-      const demoEmail = window.prompt('Modo demo Google: ingresa tu correo de Gmail para continuar', 'estudiante@gmail.com');
-      if (!demoEmail || !demoEmail.includes('@')) return;
-      const demoName = demoEmail.split('@')[0].replace(/[._-]/g, ' ');
-      const capitalized = demoName.replace(/\b\w/g, c => c.toUpperCase());
-      const res = loginWithGoogleProfile({ name: capitalized, email: demoEmail });
-      if (res.ok) handleAuthSuccess(res.user);
     });
   }
 
-  window.addEventListener('load', initGoogleAuth);
+  if (!initGoogleAuth()) {
+    window.addEventListener('load', initGoogleAuth);
+    const gisPoll = setInterval(() => {
+      if (initGoogleAuth()) clearInterval(gisPoll);
+    }, 300);
+    setTimeout(() => clearInterval(gisPoll), 8000);
+  }
 
   /* --- Zoom Booking Modal --- */
   function openZoomModal(slot, user) {
