@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
     codePanelEl.innerHTML = codeLines.map((lineText, idx) => `
       <div class="code-line ${idx === activeLine ? 'active-line' : ''}">
         <span class="code-line-num">${idx + 1}</span>
-        <span>${lineText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
+        <span>${typeof highlightCode === 'function' ? highlightCode(lineText) : lineText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>
       </div>
     `).join('');
 

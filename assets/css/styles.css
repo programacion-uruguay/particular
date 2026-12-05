@@ -2496,11 +2496,18 @@ h1, h2, h3, h4 {
 }
 
 .code-line.active-line {
-  background: rgba(250, 204, 21, 0.18);
+  background: rgba(250, 204, 21, 0.16);
   border-left-color: #FACC15;
-  color: #FEF08A;
   font-weight: 600;
 }
+
+/* Syntax Highlighting (VS Code Dark Modern) */
+.tok-kw   { color: #C586C0; font-weight: 600; }
+.tok-type { color: #4EC9B0; }
+.tok-str  { color: #CE9178; }
+.tok-num  { color: #B5CEA8; }
+.tok-cmt  { color: #6A9955; font-style: italic; }
+.tok-fn   { color: #DCDCAA; }
 
 .var-watch-grid {
   display: grid;

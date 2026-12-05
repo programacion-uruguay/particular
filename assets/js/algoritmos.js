@@ -111,7 +111,8 @@ function initBST() {
     currentOp = opKey;
     const tpl = BST_CODES[currentOp] || BST_CODES.insert;
     if (codeTitle) codeTitle.textContent = tpl.title;
-    codeBlock.textContent = tpl[langSelect.value] || tpl.cpp;
+    const raw = tpl[langSelect.value] || tpl.cpp;
+    codeBlock.innerHTML = typeof highlightCode === 'function' ? highlightCode(raw) : raw;
   }
 
   setCodeOp('insert');
@@ -671,7 +672,12 @@ function initLinkedList() {
   const logEl = document.getElementById('llLog');
   const codeBlock = document.getElementById('llCodeBlock');
 
-  codeBlock.textContent = LL_CODES.insertStart;
+  function setLlCode(key) {
+    const raw = LL_CODES[key] || LL_CODES.insertStart;
+    codeBlock.innerHTML = typeof highlightCode === 'function' ? highlightCode(raw) : raw;
+  }
+
+  setLlCode('insertStart');
 
   function addLog(msg) {
     const div = document.createElement('div');
@@ -708,7 +714,7 @@ function initLinkedList() {
     if (busy) return;
     const val = parseInt(valInput.value, 10);
     if (isNaN(val)) return;
-    codeBlock.textContent = LL_CODES.insertStart;
+    setLlCode('insertStart');
     items.unshift(val);
     clearLog();
     addLog(`nuevo->dato = ${val}; nuevo->siguiente = l; l = nuevo;`);
@@ -721,7 +727,7 @@ function initLinkedList() {
     const val = parseInt(valInput.value, 10);
     if (isNaN(val)) return;
     busy = true;
-    codeBlock.textContent = LL_CODES.insertEnd;
+    setLlCode('insertEnd');
     clearLog();
     if (items.length === 0) {
       items.push(val);
@@ -748,7 +754,7 @@ function initLinkedList() {
     const val = parseInt(valInput.value, 10);
     if (isNaN(val)) return;
     busy = true;
-    codeBlock.textContent = LL_CODES.search;
+    setLlCode('search');
     clearLog();
     for (let i = 0; i < items.length; i++) {
       renderList(i, 'visiting');
@@ -771,7 +777,7 @@ function initLinkedList() {
     const val = parseInt(valInput.value, 10);
     if (isNaN(val)) return;
     busy = true;
-    codeBlock.textContent = LL_CODES.delete;
+    setLlCode('delete');
     clearLog();
     const idx = items.indexOf(val);
     if (idx === -1) {
