@@ -6,6 +6,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   initAlgoTabs();
   initBST();
+  initLinkedList();
   initSorting();
   initBinarySearch();
 });
@@ -35,25 +36,25 @@ function initAlgoTabs() {
 
 const BST_CODES = {
   insert: {
-    title: 'Código: Insertar(raiz, val)',
-    cpp: `Nodo* insertar(Nodo* r, int val) {\n  if (r == nullptr) return new Nodo(val);\n  if (val < r->dato) r->izq = insertar(r->izq, val);\n  else if (val > r->dato) r->der = insertar(r->der, val);\n  return r;\n}`,
+    title: 'Procedimiento: Insertar(ABB &r, val)',
+    cpp: `void insertar(ABB &r, int val) {\n  if (r == nullptr) {\n    r = new nodoABB{val, nullptr, nullptr};\n  } else if (val < r->dato) {\n    insertar(r->izq, val);\n  } else if (val > r->dato) {\n    insertar(r->der, val);\n  }\n}`,
     java: `Nodo insertar(Nodo r, int val) {\n  if (r == null) return new Nodo(val);\n  if (val < r.dato) r.izq = insertar(r.izq, val);\n  else if (val > r.dato) r.der = insertar(r.der, val);\n  return r;\n}`,
     python: `def insertar(r, val):\n    if r is None: return Nodo(val)\n    if val < r.dato: r.izq = insertar(r.izq, val)\n    elif val > r.dato: r.der = insertar(r.der, val)\n    return r`,
-    pseint: `Funcion r <- Insertar(r, val)\n  Si r = NULO Entonces Retornar NuevoNodo(val) FinSi\n  Si val < r.dato Entonces r.izq <- Insertar(r.izq, val)\n  Sino Si val > r.dato Entonces r.der <- Insertar(r.der, val) FinSi FinSi\n  Retornar r\nFinFuncion`
+    pseint: `SubAlgoritmo Insertar(r Por Referencia, val)\n  Si r = NULO Entonces\n    r <- NuevoNodo(val)\n  Sino Si val < r.dato Entonces\n    Insertar(r.izq, val)\n  Sino Si val > r.dato Entonces\n    Insertar(r.der, val)\n  FinSi FinSi FinSi\nFinSubAlgoritmo`
   },
   search: {
-    title: 'Código: Pertenece(raiz, val)',
-    cpp: `bool pertenece(Nodo* r, int val) {\n  if (r == nullptr) return false;\n  if (val == r->dato) return true;\n  if (val < r->dato) return pertenece(r->izq, val);\n  return pertenece(r->der, val);\n}`,
+    title: 'Función: Pertenece(ABB r, val)',
+    cpp: `bool pertenece(ABB r, int val) {\n  if (r == nullptr) return false;\n  if (val == r->dato) return true;\n  if (val < r->dato) return pertenece(r->izq, val);\n  return pertenece(r->der, val);\n}`,
     java: `boolean pertenece(Nodo r, int val) {\n  if (r == null) return false;\n  if (val == r.dato) return true;\n  if (val < r.dato) return pertenece(r.izq, val);\n  return pertenece(r.der, val);\n}`,
     python: `def pertenece(r, val):\n    if r is None: return False\n    if val == r.dato: return True\n    if val < r.dato: return pertenece(r.izq, val)\n    return pertenece(r.der, val)`,
     pseint: `Funcion ok <- Pertenece(r, val)\n  Si r = NULO Entonces Retornar Falso FinSi\n  Si val = r.dato Entonces Retornar Verdadero FinSi\n  Si val < r.dato Entonces Retornar Pertenece(r.izq, val) FinSi\n  Retornar Pertenece(r.der, val)\nFinFuncion`
   },
   delete: {
-    title: 'Código: Eliminar(raiz, val)',
-    cpp: `Nodo* eliminar(Nodo* r, int val) {\n  if (!r) return nullptr;\n  if (val < r->dato) r->izq = eliminar(r->izq, val);\n  else if (val > r->dato) r->der = eliminar(r->der, val);\n  else {\n    if (!r->izq) return r->der;\n    if (!r->der) return r->izq;\n    Nodo* suc = minimo(r->der);\n    r->dato = suc->dato;\n    r->der = eliminar(r->der, suc->dato);\n  }\n  return r;\n}`,
+    title: 'Procedimiento: Eliminar(ABB &r, val)',
+    cpp: `void eliminar(ABB &r, int val) {\n  if (r == nullptr) return;\n  if (val < r->dato) eliminar(r->izq, val);\n  else if (val > r->dato) eliminar(r->der, val);\n  else {\n    if (!r->izq) { ABB aux = r; r = r->der; delete aux; }\n    else if (!r->der) { ABB aux = r; r = r->izq; delete aux; }\n    else {\n      r->dato = minimo(r->der);\n      eliminar(r->der, r->dato);\n    }\n  }\n}`,
     java: `Nodo eliminar(Nodo r, int val) {\n  if (r == null) return null;\n  if (val < r.dato) r.izq = eliminar(r.izq, val);\n  else if (val > r.dato) r.der = eliminar(r.der, val);\n  else {\n    if (r.izq == null) return r.der;\n    if (r.der == null) return r.izq;\n    Nodo suc = minimo(r.der);\n    r.dato = suc.dato;\n    r.der = eliminar(r.der, suc.dato);\n  }\n  return r;\n}`,
     python: `def eliminar(r, val):\n    if r is None: return None\n    if val < r.dato: r.izq = eliminar(r.izq, val)\n    elif val > r.dato: r.der = eliminar(r.der, val)\n    else:\n        if not r.izq: return r.der\n        if not r.der: return r.izq\n        suc = minimo(r.der)\n        r.dato = suc.dato\n        r.der = eliminar(r.der, suc.dato)\n    return r`,
-    pseint: `Funcion r <- Eliminar(r, val)\n  Si r = NULO Entonces Retornar NULO FinSi\n  Si val < r.dato Entonces r.izq <- Eliminar(r.izq, val)\n  Sino Si val > r.dato Entonces r.der <- Eliminar(r.der, val)\n  Sino\n    Si r.izq = NULO Entonces Retornar r.der FinSi\n    Si r.der = NULO Entonces Retornar r.izq FinSi\n    suc <- Minimo(r.der); r.dato <- suc.dato\n    r.der <- Eliminar(r.der, suc.dato)\n  FinSi FinSi\n  Retornar r\nFinFuncion`
+    pseint: `SubAlgoritmo Eliminar(r Por Referencia, val)\n  Si r = NULO Entonces Retornar FinSi\n  Si val < r.dato Entonces Eliminar(r.izq, val)\n  Sino Si val > r.dato Entonces Eliminar(r.der, val)\n  Sino\n    Si r.izq = NULO Entonces r <- r.der\n    Sino Si r.der = NULO Entonces r <- r.izq\n    Sino\n      r.dato <- Minimo(r.der)\n      Eliminar(r.der, r.dato)\n    FinSi FinSi\n  FinSi FinSi\nFinSubAlgoritmo`
   },
   min: {
     title: 'Código: Minimo(raiz)',
@@ -643,4 +644,167 @@ function initBinarySearch() {
   });
 
   renderCells();
+}
+
+/* ==========================================================================
+   4. LISTA ENLAZADA (struct nodoLista + Procedimientos void)
+   ========================================================================== */
+
+const LL_STRUCT_HEADER = `struct nodoLista {\n  int dato;\n  struct nodoLista *siguiente;\n};\ntypedef struct nodoLista* Nodo;\n\n`;
+
+const LL_CODES = {
+  insertStart: `${LL_STRUCT_HEADER}void insertarInicio(Nodo &l, int x) {\n  Nodo nuevo = new nodoLista;\n  nuevo->dato = x;\n  nuevo->siguiente = l;\n  l = nuevo;\n}`,
+  insertEnd: `${LL_STRUCT_HEADER}void insertarFinal(Nodo &l, int x) {\n  Nodo nuevo = new nodoLista{x, NULL};\n  if (l == NULL) { l = nuevo; return; }\n  Nodo aux = l;\n  while (aux->siguiente != NULL) aux = aux->siguiente;\n  aux->siguiente = nuevo;\n}`,
+  search: `${LL_STRUCT_HEADER}bool pertenece(Nodo l, int x) {\n  while (l != NULL) {\n    if (l->dato == x) return true;\n    l = l->siguiente;\n  }\n  return false;\n}`,
+  delete: `${LL_STRUCT_HEADER}void eliminar(Nodo &l, int x) {\n  if (l == NULL) return;\n  if (l->dato == x) { Nodo aux = l; l = l->siguiente; delete aux; return; }\n  Nodo aux = l;\n  while (aux->siguiente != NULL && aux->siguiente->dato != x)\n    aux = aux->siguiente;\n  if (aux->siguiente != NULL) {\n    Nodo borrar = aux->siguiente;\n    aux->siguiente = borrar->siguiente;\n    delete borrar;\n  }\n}`
+};
+
+function initLinkedList() {
+  const canvas = document.getElementById('llCanvas');
+  if (!canvas) return;
+
+  let items = [10, 25, 40];
+  let busy = false;
+
+  const valInput = document.getElementById('llValueInput');
+  const lengthTag = document.getElementById('llLengthTag');
+  const logEl = document.getElementById('llLog');
+  const codeBlock = document.getElementById('llCodeBlock');
+
+  codeBlock.textContent = LL_CODES.insertStart;
+
+  function addLog(msg) {
+    const div = document.createElement('div');
+    div.className = 'step-log-line';
+    div.textContent = msg;
+    logEl.appendChild(div);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function clearLog() {
+    logEl.innerHTML = '';
+  }
+
+  function renderList(highlightIdx = -1, stateCls = '') {
+    lengthTag.textContent = `Largo: ${items.length}`;
+    let html = `<span class="ll-head-badge">l</span><span class="ll-arrow">→</span>`;
+    items.forEach((val, idx) => {
+      const cls = idx === highlightIdx ? ` ${stateCls}` : '';
+      html += `
+        <div class="ll-node-wrap">
+          <div class="ll-node${cls}">
+            <div class="ll-data">${val}</div>
+            <div class="ll-next">sig</div>
+          </div>
+          <span class="ll-arrow">→</span>
+        </div>
+      `;
+    });
+    html += `<span class="ll-null">NULL</span>`;
+    canvas.innerHTML = html;
+  }
+
+  document.getElementById('llInsertStartBtn').addEventListener('click', () => {
+    if (busy) return;
+    const val = parseInt(valInput.value, 10);
+    if (isNaN(val)) return;
+    codeBlock.textContent = LL_CODES.insertStart;
+    items.unshift(val);
+    clearLog();
+    addLog(`nuevo->dato = ${val}; nuevo->siguiente = l; l = nuevo;`);
+    renderList(0, 'inserted');
+    valInput.value = '';
+  });
+
+  document.getElementById('llInsertEndBtn').addEventListener('click', async () => {
+    if (busy) return;
+    const val = parseInt(valInput.value, 10);
+    if (isNaN(val)) return;
+    busy = true;
+    codeBlock.textContent = LL_CODES.insertEnd;
+    clearLog();
+    if (items.length === 0) {
+      items.push(val);
+      addLog(`Lista vacía: l = nuevo (${val}).`);
+      renderList(0, 'inserted');
+      valInput.value = '';
+      busy = false;
+      return;
+    }
+    for (let i = 0; i < items.length; i++) {
+      renderList(i, 'visiting');
+      addLog(`aux avanza al nodo con dato ${items[i]}...`);
+      await sleep(340);
+    }
+    items.push(val);
+    addLog(`aux->siguiente = nuevo (${val}).`);
+    renderList(items.length - 1, 'inserted');
+    valInput.value = '';
+    busy = false;
+  });
+
+  document.getElementById('llSearchBtn').addEventListener('click', async () => {
+    if (busy) return;
+    const val = parseInt(valInput.value, 10);
+    if (isNaN(val)) return;
+    busy = true;
+    codeBlock.textContent = LL_CODES.search;
+    clearLog();
+    for (let i = 0; i < items.length; i++) {
+      renderList(i, 'visiting');
+      addLog(`Comparamos l->dato (${items[i]}) == ${val}`);
+      await sleep(380);
+      if (items[i] === val) {
+        renderList(i, 'found');
+        addLog(`¡Encontrado! pertenece(l, ${val}) = true.`);
+        busy = false;
+        return;
+      }
+    }
+    renderList();
+    addLog(`l == NULL → pertenece(l, ${val}) = false.`);
+    busy = false;
+  });
+
+  document.getElementById('llDeleteBtn').addEventListener('click', async () => {
+    if (busy) return;
+    const val = parseInt(valInput.value, 10);
+    if (isNaN(val)) return;
+    busy = true;
+    codeBlock.textContent = LL_CODES.delete;
+    clearLog();
+    const idx = items.indexOf(val);
+    if (idx === -1) {
+      addLog(`El valor ${val} no está en la lista.`);
+      busy = false;
+      return;
+    }
+    for (let i = 0; i <= idx; i++) {
+      renderList(i, 'visiting');
+      await sleep(320);
+    }
+    items.splice(idx, 1);
+    addLog(`Nodo con dato ${val} eliminado y punteros re-enlazados.`);
+    renderList();
+    valInput.value = '';
+    busy = false;
+  });
+
+  document.getElementById('llExampleBtn').addEventListener('click', () => {
+    if (busy) return;
+    items = [10, 25, 40, 55];
+    clearLog();
+    addLog('Lista cargada: [10] → [25] → [40] → [55] → NULL.');
+    renderList();
+  });
+
+  document.getElementById('llClearBtn').addEventListener('click', () => {
+    if (busy) return;
+    items = [];
+    clearLog();
+    addLog('Lista vaciada (l = NULL).');
+    renderList();
+  });
+
+  renderList();
 }

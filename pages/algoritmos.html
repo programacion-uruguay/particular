@@ -63,6 +63,7 @@
     <!-- Pestañas de Algoritmos -->
     <div class="campus-tabs" role="tablist">
       <button class="campus-tab active" data-algo-tab="bst" role="tab">Árbol Binario de Búsqueda (ABB)</button>
+      <button class="campus-tab" data-algo-tab="list" role="tab">Lista Enlazada (TAD)</button>
       <button class="campus-tab" data-algo-tab="sort" role="tab">Ordenamiento (Burbuja / Selección)</button>
       <button class="campus-tab" data-algo-tab="bsearch" role="tab">Búsqueda Binaria</button>
     </div>
@@ -185,6 +186,46 @@
           <div class="step-log" id="bsLog">
             <div class="step-log-line">Ingresa un número y presiona <strong>Buscar valor</strong> para ver cómo se divide el arreglo a la mitad en cada paso.</div>
           </div>
+        </div>
+      </div>
+    </section>
+    <!-- ================================================================
+         TAB 4: LISTA ENLAZADA (struct nodoLista)
+         ================================================================ -->
+    <section id="algo-list" class="algo-panel" style="display: none;">
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>🔢 dato:</span>
+            <input type="number" id="llValueInput" placeholder="25" min="-999" max="999" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: #1E40AF; outline: none;" />
+          </div>
+
+          <button type="button" class="btn-3d btn-3d-blue" id="llInsertStartBtn">+ Insertar Inicio</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="llInsertEndBtn">+ Insertar Final</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="llSearchBtn">🔍 Pertenece</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="llDeleteBtn" style="margin-left: 0;">✕ Eliminar</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="llExampleBtn" style="margin-left: auto;">Cargar ejemplo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="llClearBtn" style="color: var(--danger);">Vaciar</button>
+        </div>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <strong style="font-size: 0.95rem;">Lista Enlazada (struct nodoLista *siguiente)</strong>
+            <span class="tag" id="llLengthTag">Largo: 0</span>
+          </div>
+          <div class="ll-canvas" id="llCanvas"></div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso (Procedimientos void)</h3>
+          <div class="step-log" id="llLog">
+            <div class="step-log-line">Usa las operaciones del TAD Lista Enlazada (con procedimientos <code class="mono">void</code> por referencia <code class="mono">Nodo &amp;l</code>).</div>
+          </div>
+
+          <h3 id="llCodeTitle" style="font-size: 1.02rem; margin: 16px 0 8px;">Estructura y Procedimiento TAD (C/C++)</h3>
+          <pre id="llCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
         </div>
       </div>
     </section>

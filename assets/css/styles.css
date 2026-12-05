@@ -2381,6 +2381,92 @@ h1, h2, h3, h4 {
   font-size: 0.82rem;
 }
 
+/* Visualizador de Lista Enlazada (struct nodoLista) */
+.ll-canvas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 12px;
+  min-height: 180px;
+}
+
+.ll-head-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  border: 1px solid rgba(29, 78, 216, 0.25);
+}
+
+.ll-node-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ll-node {
+  display: inline-flex;
+  border: 2px solid var(--text-primary);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  font-family: var(--font-mono);
+  box-shadow: var(--shadow-xs);
+  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+}
+
+.ll-node.visiting {
+  transform: translateY(-6px);
+  border-color: var(--accent-amber);
+  box-shadow: 0 8px 18px rgba(180, 83, 9, 0.18);
+}
+
+.ll-node.found,
+.ll-node.inserted {
+  transform: translateY(-6px);
+  border-color: var(--accent-teal);
+  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.22);
+}
+
+.ll-data {
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 1rem;
+  border-right: 2px solid var(--border-medium);
+  background: var(--bg-page);
+}
+
+.ll-next {
+  padding: 10px 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+}
+
+.ll-arrow {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+}
+
+.ll-null {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px dashed var(--border-medium);
+}
+
 /* Debugger Panel */
 .debugger-code {
   background: #18181B;
