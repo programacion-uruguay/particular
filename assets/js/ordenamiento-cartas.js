@@ -144,6 +144,93 @@ const CODE_TEMPLATES = {
       '  FinPara',
       'FinSubAlgoritmo'
     ]
+  },
+  quicksort: {
+    cpp: [
+      'void quickSort(int arr[], int low, int high) {',
+      '  if (low < high) {',
+      '    int piv = arr[high], i = low - 1;',
+      '    for (int j = low; j < high; j++) {',
+      '      if (arr[j] < piv) { i++; swap(arr[i], arr[j]); }',
+      '    }',
+      '    swap(arr[i + 1], arr[high]);',
+      '    quickSort(arr, low, i); quickSort(arr, i + 2, high);',
+      '  }',
+      '}'
+    ],
+    java: [
+      'void quickSort(int[] arr, int low, int high) {',
+      '  if (low < high) {',
+      '    int piv = arr[high], i = low - 1;',
+      '    for (int j = low; j < high; j++) {',
+      '      if (arr[j] < piv) { i++; swap(arr, i, j); }',
+      '    }',
+      '    swap(arr, i + 1, high);',
+      '    quickSort(arr, low, i); quickSort(arr, i + 2, high);',
+      '  }',
+      '}'
+    ],
+    python: [
+      'def quick_sort(arr, low, high):',
+      '    if low < high:',
+      '        piv, i = arr[high], low - 1',
+      '        for j in range(low, high):',
+      '            if arr[j] < piv: i += 1; arr[i], arr[j] = arr[j], arr[i]',
+      '        arr[i + 1], arr[high] = arr[high], arr[i + 1]',
+      '        quick_sort(arr, low, i); quick_sort(arr, i + 2, high)'
+    ],
+    pseint: [
+      'SubAlgoritmo QuickSort(arr, low, high)',
+      '  Si low < high Entonces',
+      '    piv <- arr[high]; i <- low - 1',
+      '    Para j <- low Hasta high - 1 Hacer',
+      '      Si arr[j] < piv Entonces i <- i + 1; Intercambiar(arr, i, j) FinSi',
+      '    FinPara',
+      '    Intercambiar(arr, i + 1, high)',
+      '    QuickSort(arr, low, i); QuickSort(arr, i + 2, high)',
+      '  FinSi',
+      'FinSubAlgoritmo'
+    ]
+  },
+  mergesort: {
+    cpp: [
+      'void mergeSort(int arr[], int l, int r) {',
+      '  if (l < r) {',
+      '    int m = l + (r - l) / 2;',
+      '    mergeSort(arr, l, m); mergeSort(arr, m + 1, r);',
+      '    // Mezclar mitades ordenadas [l..m] y [m+1..r]',
+      '    merge(arr, l, m, r);',
+      '  }',
+      '}'
+    ],
+    java: [
+      'void mergeSort(int[] arr, int l, int r) {',
+      '  if (l < r) {',
+      '    int m = l + (r - l) / 2;',
+      '    mergeSort(arr, l, m); mergeSort(arr, m + 1, r);',
+      '    // Mezclar mitades ordenadas [l..m] y [m+1..r]',
+      '    merge(arr, l, m, r);',
+      '  }',
+      '}'
+    ],
+    python: [
+      'def merge_sort(arr, l, r):',
+      '    if l < r:',
+      '        m = (l + r) // 2',
+      '        merge_sort(arr, l, m); merge_sort(arr, m + 1, r)',
+      '        # Mezclar mitades ordenadas [l..m] y [m+1..r]',
+      '        merge(arr, l, m, r)'
+    ],
+    pseint: [
+      'SubAlgoritmo MergeSort(arr, l, r)',
+      '  Si l < r Entonces',
+      '    m <- trunc((l + r) / 2)',
+      '    MergeSort(arr, l, m); MergeSort(arr, m + 1, r)',
+      '    // Mezclar mitades ordenadas [l..m] y [m+1..r]',
+      '    Mezclar(arr, l, m, r)',
+      '  FinSi',
+      'FinSubAlgoritmo'
+    ]
   }
 };
 
@@ -360,6 +447,189 @@ function buildSteps(algo, initialHand) {
       lineMap: { cpp: 8, java: 8, python: 6, pseint: 8 },
       vars: { estado: 'Ordenado' },
       msg: `¡Mazo ordenado por Inserción en ${comps} comparaciones!`
+    });
+  } else if (algo === 'quicksort') {
+    const sorted = [];
+
+    function qs(low, high) {
+      if (low >= high) {
+        if (low === high && !sorted.includes(low)) sorted.push(low);
+        return;
+      }
+      const pivotVal = arr[high].num;
+      let i = low - 1;
+      pushStep({
+        special: high,
+        specialLabel: 'PIVOTE',
+        sorted,
+        lineMap: { cpp: 2, java: 2, python: 2, pseint: 2 },
+        vars: { low, high, pivote: pivotVal, i },
+        msg: `Subarreglo [${low}..${high}]: elegimos pivote = ${pivotVal} (pos ${high}).`
+      });
+
+      for (let j = low; j < high; j++) {
+        comps++;
+        pushStep({
+          comparing: [j],
+          special: high,
+          specialLabel: 'PIVOTE',
+          sorted,
+          lineMap: { cpp: 4, java: 4, python: 4, pseint: 4 },
+          vars: { low, high, pivote: pivotVal, i, j, 'arr[j]': arr[j].num },
+          msg: `Comparamos ${arr[j].num} < pivote (${pivotVal}).`
+        });
+        if (arr[j].num < pivotVal) {
+          i++;
+          if (i !== j) {
+            swaps++;
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+            pushStep({
+              swapping: [i, j],
+              special: high,
+              specialLabel: 'PIVOTE',
+              sorted,
+              lineMap: { cpp: 4, java: 4, python: 4, pseint: 4 },
+              vars: { low, high, pivote: pivotVal, i, j },
+              msg: `${arr[i].num} < ${pivotVal} → movemos a la izquierda (swap ${i} ↔ ${j}).`
+            });
+          }
+        }
+      }
+
+      const pivFinal = i + 1;
+      if (pivFinal !== high) {
+        swaps++;
+        [arr[pivFinal], arr[high]] = [arr[high], arr[pivFinal]];
+      }
+      if (!sorted.includes(pivFinal)) sorted.push(pivFinal);
+      pushStep({
+        swapping: pivFinal !== high ? [pivFinal, high] : [],
+        special: pivFinal,
+        specialLabel: 'PIVOTE FIJO',
+        sorted,
+        lineMap: { cpp: 6, java: 6, python: 5, pseint: 6 },
+        vars: { pivFinal, pivote: pivotVal },
+        msg: `Ubicamos el pivote ${pivotVal} en su posición definitiva (${pivFinal}).`
+      });
+
+      qs(low, pivFinal - 1);
+      qs(pivFinal + 1, high);
+    }
+
+    qs(0, arr.length - 1);
+    pushStep({
+      sorted: arr.map((_, idx) => idx),
+      lineMap: { cpp: 9, java: 9, python: 6, pseint: 9 },
+      vars: { estado: 'Ordenado' },
+      msg: `¡Mazo ordenado con QuickSort en ${comps} comparaciones y ${swaps} intercambios!`
+    });
+  } else if (algo === 'mergesort') {
+    const sorted = [];
+
+    function ms(l, r) {
+      if (l >= r) return;
+      const m = Math.floor((l + r) / 2);
+
+      pushStep({
+        special: m,
+        specialLabel: 'MEDIO',
+        sorted,
+        lineMap: { cpp: 2, java: 2, python: 2, pseint: 2 },
+        vars: { izq: l, medio: m, der: r },
+        msg: `Dividimos rango [${l}..${r}] en [${l}..${m}] y [${m + 1}..${r}].`
+      });
+
+      ms(l, m);
+      ms(m + 1, r);
+
+      // Mezclar [l..m] y [m+1..r]
+      const leftArr = arr.slice(l, m + 1).map(c => ({ ...c }));
+      const rightArr = arr.slice(m + 1, r + 1).map(c => ({ ...c }));
+      let i = 0;
+      let j = 0;
+      let k = l;
+
+      const isFinalMerge = l === 0 && r === arr.length - 1;
+
+      while (i < leftArr.length && j < rightArr.length) {
+        comps++;
+        pushStep({
+          comparing: [l + i, m + 1 + j],
+          sorted,
+          lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
+          vars: { izq: l, der: r, k, candIzq: leftArr[i].num, candDer: rightArr[j].num },
+          msg: `Mezclando [${l}..${r}]: comparamos ${leftArr[i].num} vs ${rightArr[j].num}.`
+        });
+
+        let chosen;
+        if (leftArr[i].num <= rightArr[j].num) {
+          chosen = leftArr[i++];
+        } else {
+          chosen = rightArr[j++];
+        }
+
+        // Reubicar visualmente la carta elegida en la posición k para que FLIP anime el movimiento
+        const currentIdx = arr.findIndex((c, idx) => idx >= k && c.id === chosen.id);
+        if (currentIdx !== -1 && currentIdx !== k) {
+          swaps++;
+          const [moved] = arr.splice(currentIdx, 1);
+          arr.splice(k, 0, moved);
+        }
+        if (isFinalMerge && !sorted.includes(k)) sorted.push(k);
+
+        pushStep({
+          swapping: [k],
+          sorted,
+          lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
+          vars: { izq: l, der: r, k, elegido: chosen.num },
+          msg: `Colocamos ${chosen.num} de ${chosen.suit.name} en la posición ${k}.`
+        });
+        k++;
+      }
+
+      while (i < leftArr.length) {
+        const chosen = leftArr[i++];
+        const currentIdx = arr.findIndex((c, idx) => idx >= k && c.id === chosen.id);
+        if (currentIdx !== -1 && currentIdx !== k) {
+          const [moved] = arr.splice(currentIdx, 1);
+          arr.splice(k, 0, moved);
+        }
+        if (isFinalMerge && !sorted.includes(k)) sorted.push(k);
+        pushStep({
+          swapping: [k],
+          sorted,
+          lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
+          vars: { izq: l, der: r, k, elegido: chosen.num },
+          msg: `Copiamos restante ${chosen.num} en la posición ${k}.`
+        });
+        k++;
+      }
+
+      while (j < rightArr.length) {
+        const chosen = rightArr[j++];
+        const currentIdx = arr.findIndex((c, idx) => idx >= k && c.id === chosen.id);
+        if (currentIdx !== -1 && currentIdx !== k) {
+          const [moved] = arr.splice(currentIdx, 1);
+          arr.splice(k, 0, moved);
+        }
+        if (isFinalMerge && !sorted.includes(k)) sorted.push(k);
+        pushStep({
+          swapping: [k],
+          sorted,
+          lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
+          vars: { izq: l, der: r, k, elegido: chosen.num },
+          msg: `Copiamos restante ${chosen.num} en la posición ${k}.`
+        });
+        k++;
+      }
+    }
+
+    ms(0, arr.length - 1);
+    pushStep({
+      sorted: arr.map((_, idx) => idx),
+      lineMap: { cpp: 7, java: 7, python: 5, pseint: 7 },
+      vars: { estado: 'Ordenado' },
+      msg: `¡Mazo ordenado con Merge Sort en ${comps} comparaciones!`
     });
   }
 
