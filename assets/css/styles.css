@@ -2551,7 +2551,7 @@ h1, h2, h3, h4 {
 
 .tad-table {
   width: 100%;
-  min-width: 880px;
+  min-width: 640px;
   border-collapse: collapse;
   text-align: left;
   font-size: 0.88rem;

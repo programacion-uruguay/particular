@@ -140,17 +140,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderTable() {
     tbody.innerHTML = TAD_SPECS.map(t => `
       <tr class="${t.id === activeTadId ? 'selected-tad' : ''}" data-tad-id="${t.id}">
-        <td>
-          <strong>${t.name}</strong>
-          <span class="tag" style="margin-left: 4px;">${t.badge}</span>
-        </td>
+        <td><strong>${t.name}</strong></td>
         <td class="tad-divider-left"><span class="complexity-pill ${t.avg.insert.cls}">${t.avg.insert.text}</span></td>
         <td><span class="complexity-pill ${t.avg.search.cls}">${t.avg.search.text}</span></td>
         <td><span class="complexity-pill ${t.avg.remove.cls}">${t.avg.remove.text}</span></td>
         <td class="tad-divider-left"><span class="complexity-pill ${t.worst.insert.cls}">${t.worst.insert.text}</span></td>
         <td><span class="complexity-pill ${t.worst.search.cls}">${t.worst.search.text}</span></td>
         <td><span class="complexity-pill ${t.worst.remove.cls}">${t.worst.remove.text}</span></td>
-        <td class="tad-divider-left" style="font-size: 0.83rem; color: var(--text-secondary);">${t.order}</td>
       </tr>
     `).join('');
 
