@@ -369,4 +369,66 @@ document.addEventListener('DOMContentLoaded', () => {
   targetInput.value = String(hand[Math.floor(hand.length * 0.65)].num);
   renderDeckShell();
   rebuildTrace();
+
+  // Modal flotante arrastrable del Debugger
+  const floatingDbg = document.getElementById('floatingDebugger');
+  const floatingHdr = document.getElementById('floatingDebuggerHeader');
+  const toggleDbgBtn = document.getElementById('toggleDebuggerBtn');
+  const minDbgBtn = document.getElementById('minDebuggerBtn');
+  const closeDbgBtn = document.getElementById('closeDebuggerBtn');
+
+  if (toggleDbgBtn && floatingDbg) {
+    toggleDbgBtn.addEventListener('click', () => {
+      floatingDbg.classList.toggle('hidden');
+      floatingDbg.classList.remove('minimized');
+    });
+  }
+
+  if (minDbgBtn && floatingDbg) {
+    minDbgBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      floatingDbg.classList.toggle('minimized');
+      minDbgBtn.textContent = floatingDbg.classList.contains('minimized') ? '+' : '—';
+    });
+  }
+
+  if (closeDbgBtn && floatingDbg) {
+    closeDbgBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      floatingDbg.classList.add('hidden');
+    });
+  }
+
+  if (floatingHdr && floatingDbg) {
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    floatingHdr.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      dragging = true;
+      const rect = floatingDbg.getBoundingClientRect();
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      floatingDbg.style.right = 'auto';
+      floatingDbg.style.bottom = 'auto';
+      floatingDbg.style.left = `${rect.left}px`;
+      floatingDbg.style.top = `${rect.top}px`;
+      floatingHdr.setPointerCapture(e.pointerId);
+    });
+
+    floatingHdr.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const maxX = Math.max(0, window.innerWidth - floatingDbg.offsetWidth);
+      const maxY = Math.max(0, window.innerHeight - floatingDbg.offsetHeight);
+      const x = Math.min(Math.max(0, e.clientX - offsetX), maxX);
+      const y = Math.min(Math.max(0, e.clientY - offsetY), maxY);
+      floatingDbg.style.left = `${x}px`;
+      floatingDbg.style.top = `${y}px`;
+    });
+
+    floatingHdr.addEventListener('pointerup', () => {
+      dragging = false;
+    });
+  }
 });

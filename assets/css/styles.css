@@ -2274,6 +2274,77 @@ h1, h2, h3, h4 {
 .bs-ptr-der { background: #7C3AED; }
 .bs-ptr-found { background: #059669; }
 
+/* Modal Flotante Arrastrable del Debugger */
+.floating-debugger {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 440px;
+  max-width: calc(100vw - 24px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  z-index: 180;
+  overflow: hidden;
+  resize: horizontal;
+}
+
+.floating-debugger.hidden {
+  display: none;
+}
+
+.floating-debugger.minimized .floating-debugger-body {
+  display: none;
+}
+
+.floating-debugger-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  background: #111827;
+  color: #FFFFFF;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.floating-debugger-header:active {
+  cursor: grabbing;
+}
+
+.floating-debugger-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.floating-debugger-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  border: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: grid;
+  place-items: center;
+}
+
+.floating-debugger-btn:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.floating-debugger-body {
+  padding: 14px 16px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
 /* Debugger Panel */
 .debugger-code {
   background: #18181B;
