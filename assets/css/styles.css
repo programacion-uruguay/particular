@@ -2119,6 +2119,57 @@ h1, h2, h3, h4 {
   background: #F0FDFA;
 }
 
+.spanish-card.split-gap {
+  margin-right: 22px;
+}
+
+.spanish-card.depth-1 {
+  margin-top: 16px;
+}
+
+.spanish-card.depth-2 {
+  margin-top: 32px;
+}
+
+.spanish-card.depth-3 {
+  margin-top: 46px;
+}
+
+.merge-groups-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: var(--bg-page);
+  border: 1px dashed var(--border-medium);
+  border-radius: var(--radius-md);
+}
+
+.merge-group-pill {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+}
+
+.merge-group-pill.active-group {
+  background: var(--accent-primary-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.merge-group-pill.merged-group {
+  background: var(--accent-teal-soft);
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
 .card-role-badge {
   position: absolute;
   top: -11px;

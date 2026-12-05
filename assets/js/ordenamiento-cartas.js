@@ -288,6 +288,9 @@ function buildSteps(algo, initialHand) {
       special: opts.special ?? -1,
       specialLabel: opts.specialLabel || '',
       sorted: opts.sorted ? [...opts.sorted] : [],
+      depths: opts.depths ? [...opts.depths] : null,
+      splitAfter: opts.splitAfter ? [...opts.splitAfter] : [],
+      groups: opts.groups ? [...opts.groups] : null,
       lineMap: opts.lineMap,
       vars: { ...opts.vars, comparaciones: comps, intercambios: swaps },
       msg: opts.msg
@@ -525,24 +528,60 @@ function buildSteps(algo, initialHand) {
     });
   } else if (algo === 'mergesort') {
     const sorted = [];
+    const depths = arr.map(() => 0);
+    const splitSet = new Set();
 
-    function ms(l, r) {
+    function buildGroupPills(activeL, activeR, state = 'active-group') {
+      const pills = [];
+      let start = 0;
+      for (let idx = 0; idx < arr.length; idx++) {
+        if (splitSet.has(idx) || idx === arr.length - 1) {
+          const vals = arr.slice(start, idx + 1).map(c => c.num).join(', ');
+          const isCurrent = start >= activeL && idx <= activeR;
+          pills.push({
+            text: `[${vals}]`,
+            cls: isCurrent ? state : ''
+          });
+          start = idx + 1;
+        }
+      }
+      return pills;
+    }
+
+    pushStep({
+      depths,
+      splitAfter: [],
+      groups: buildGroupPills(0, arr.length - 1),
+      lineMap: { cpp: 0, java: 0, python: 0, pseint: 0 },
+      vars: { nivel: 0, rango: `[0..${arr.length - 1}]` },
+      msg: 'Grupo inicial completo antes de dividir.'
+    });
+
+    function ms(l, r, depth) {
       if (l >= r) return;
       const m = Math.floor((l + r) / 2);
 
+      // Dividir: abrir brecha en m y bajar un nivel los subgrupos [l..m] y [m+1..r]
+      splitSet.add(m);
+      const nextDepth = Math.min(depth + 1, 3);
+      for (let idx = l; idx <= r; idx++) depths[idx] = nextDepth;
+
       pushStep({
         special: m,
-        specialLabel: 'MEDIO',
+        specialLabel: 'DIVIDE',
         sorted,
+        depths,
+        splitAfter: Array.from(splitSet),
+        groups: buildGroupPills(l, r, 'active-group'),
         lineMap: { cpp: 2, java: 2, python: 2, pseint: 2 },
-        vars: { izq: l, medio: m, der: r },
-        msg: `Dividimos rango [${l}..${r}] en [${l}..${m}] y [${m + 1}..${r}].`
+        vars: { nivel: nextDepth, izq: `[${l}..${m}]`, der: `[${m + 1}..${r}]` },
+        msg: `Dividimos [${l}..${r}] en dos grupos: [${l}..${m}] y [${m + 1}..${r}] (bajan al nivel ${nextDepth}).`
       });
 
-      ms(l, m);
-      ms(m + 1, r);
+      ms(l, m, nextDepth);
+      ms(m + 1, r, nextDepth);
 
-      // Mezclar [l..m] y [m+1..r]
+      // Mezclar [l..m] y [m+1..r] y subir al nivel padre
       const leftArr = arr.slice(l, m + 1).map(c => ({ ...c }));
       const rightArr = arr.slice(m + 1, r + 1).map(c => ({ ...c }));
       let i = 0;
@@ -556,6 +595,9 @@ function buildSteps(algo, initialHand) {
         pushStep({
           comparing: [l + i, m + 1 + j],
           sorted,
+          depths,
+          splitAfter: Array.from(splitSet),
+          groups: buildGroupPills(l, r, 'active-group'),
           lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
           vars: { izq: l, der: r, k, candIzq: leftArr[i].num, candDer: rightArr[j].num },
           msg: `Mezclando [${l}..${r}]: comparamos ${leftArr[i].num} vs ${rightArr[j].num}.`
@@ -568,21 +610,24 @@ function buildSteps(algo, initialHand) {
           chosen = rightArr[j++];
         }
 
-        // Reubicar visualmente la carta elegida en la posición k para que FLIP anime el movimiento
         const currentIdx = arr.findIndex((c, idx) => idx >= k && c.id === chosen.id);
         if (currentIdx !== -1 && currentIdx !== k) {
           swaps++;
           const [moved] = arr.splice(currentIdx, 1);
           arr.splice(k, 0, moved);
         }
+        depths[k] = depth; // Sube al nivel padre!
         if (isFinalMerge && !sorted.includes(k)) sorted.push(k);
 
         pushStep({
           swapping: [k],
           sorted,
+          depths,
+          splitAfter: Array.from(splitSet),
+          groups: buildGroupPills(l, r, 'merged-group'),
           lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
-          vars: { izq: l, der: r, k, elegido: chosen.num },
-          msg: `Colocamos ${chosen.num} de ${chosen.suit.name} en la posición ${k}.`
+          vars: { nivel: depth, k, subio: chosen.num },
+          msg: `${chosen.num} de ${chosen.suit.name} sube al nivel ${depth} en la posición ${k}.`
         });
         k++;
       }
@@ -594,13 +639,17 @@ function buildSteps(algo, initialHand) {
           const [moved] = arr.splice(currentIdx, 1);
           arr.splice(k, 0, moved);
         }
+        depths[k] = depth;
         if (isFinalMerge && !sorted.includes(k)) sorted.push(k);
         pushStep({
           swapping: [k],
           sorted,
+          depths,
+          splitAfter: Array.from(splitSet),
+          groups: buildGroupPills(l, r, 'merged-group'),
           lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
-          vars: { izq: l, der: r, k, elegido: chosen.num },
-          msg: `Copiamos restante ${chosen.num} en la posición ${k}.`
+          vars: { nivel: depth, k, subio: chosen.num },
+          msg: `${chosen.num} restante sube al nivel ${depth} en la posición ${k}.`
         });
         k++;
       }
@@ -612,21 +661,40 @@ function buildSteps(algo, initialHand) {
           const [moved] = arr.splice(currentIdx, 1);
           arr.splice(k, 0, moved);
         }
+        depths[k] = depth;
         if (isFinalMerge && !sorted.includes(k)) sorted.push(k);
         pushStep({
           swapping: [k],
           sorted,
+          depths,
+          splitAfter: Array.from(splitSet),
+          groups: buildGroupPills(l, r, 'merged-group'),
           lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
-          vars: { izq: l, der: r, k, elegido: chosen.num },
-          msg: `Copiamos restante ${chosen.num} en la posición ${k}.`
+          vars: { nivel: depth, k, subio: chosen.num },
+          msg: `${chosen.num} restante sube al nivel ${depth} en la posición ${k}.`
         });
         k++;
       }
+
+      // Cerrar brecha entre [l..m] y [m+1..r] al terminar de subir el grupo
+      splitSet.delete(m);
+      pushStep({
+        sorted,
+        depths,
+        splitAfter: Array.from(splitSet),
+        groups: buildGroupPills(l, r, 'merged-group'),
+        lineMap: { cpp: 5, java: 5, python: 5, pseint: 5 },
+        vars: { nivel: depth, grupoUnido: `[${l}..${r}]` },
+        msg: `Grupo [${l}..${r}] unido y ordenado en el nivel ${depth}.`
+      });
     }
 
-    ms(0, arr.length - 1);
+    ms(0, arr.length - 1, 0);
     pushStep({
       sorted: arr.map((_, idx) => idx),
+      depths: arr.map(() => 0),
+      splitAfter: [],
+      groups: [{ text: `[${arr.map(c => c.num).join(', ')}]`, cls: 'merged-group' }],
       lineMap: { cpp: 7, java: 7, python: 5, pseint: 7 },
       vars: { estado: 'Ordenado' },
       msg: `¡Mazo ordenado con Merge Sort en ${comps} comparaciones!`
@@ -687,6 +755,16 @@ document.addEventListener('DOMContentLoaded', () => {
       prevRects[el.dataset.cardId] = el.getBoundingClientRect();
     });
 
+    const mergeGroupsBar = document.getElementById('mergeGroupsBar');
+    if (mergeGroupsBar) {
+      if (step.groups && step.groups.length) {
+        mergeGroupsBar.style.display = 'flex';
+        mergeGroupsBar.innerHTML = step.groups.map(g => `<span class="merge-group-pill ${g.cls}">${g.text}</span>`).join('');
+      } else {
+        mergeGroupsBar.style.display = 'none';
+      }
+    }
+
     // 1. Cartas Españolas (imágenes originales de la baraja)
     deckEl.innerHTML = step.cards.map((card, idx) => {
       let cls = '';
@@ -705,11 +783,14 @@ document.addEventListener('DOMContentLoaded', () => {
         badge = `<span class="card-role-badge sorted">✓</span>`;
       }
 
+      const depthCls = step.depths && step.depths[idx] > 0 ? ` depth-${step.depths[idx]}` : '';
+      const splitCls = step.splitAfter && step.splitAfter.includes(idx) ? ' split-gap' : '';
+
       const numPadded = String(card.num).padStart(2, '0');
       const imgSrc = `../assets/img/baraja/${numPadded}-${card.suit.key}.png`;
 
       return `
-        <div class="spanish-card ${cls}" data-card-id="${card.id}" title="${card.num} de ${card.suit.name}">
+        <div class="spanish-card ${cls}${depthCls}${splitCls}" data-card-id="${card.id}" title="${card.num} de ${card.suit.name}">
           ${badge}
           <img class="spanish-card-img" src="${imgSrc}" alt="${card.num} de ${card.suit.name}" loading="eager" />
         </div>
