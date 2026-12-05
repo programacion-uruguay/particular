@@ -8,9 +8,16 @@ const TAD_SPECS = [
     id: 'lista',
     name: 'Lista Enlazada',
     badge: 'Secuencial',
-    insert: { text: 'O(1) inicio / O(n) final', cls: 'c-fast' },
-    search: { text: 'O(n)', cls: 'c-linear' },
-    remove: { text: 'O(n)', cls: 'c-linear' },
+    avg: {
+      insert: { text: 'O(1) ini / O(n) fin', cls: 'c-fast' },
+      search: { text: 'O(n)', cls: 'c-linear' },
+      remove: { text: 'O(n)', cls: 'c-linear' }
+    },
+    worst: {
+      insert: { text: 'O(1) ini / O(n) fin', cls: 'c-linear' },
+      search: { text: 'O(n)', cls: 'c-bad' },
+      remove: { text: 'O(n)', cls: 'c-bad' }
+    },
     order: 'Por inserción',
     whenToUse: 'Cuando necesitas tamaño dinámico e inserciones rápidas al principio sin importar el orden.',
     code: `struct nodoLista {\n  int dato;\n  struct nodoLista *siguiente;\n};\ntypedef struct nodoLista* Nodo;\n\nvoid insertarInicio(Nodo &l, int x) {\n  Nodo nuevo = new nodoLista{x, l};\n  l = nuevo;\n}`
@@ -19,43 +26,71 @@ const TAD_SPECS = [
     id: 'lista_ord',
     name: 'Lista Ordenada',
     badge: 'Ordenada',
-    insert: { text: 'O(n)', cls: 'c-linear' },
-    search: { text: 'O(n)', cls: 'c-linear' },
-    remove: { text: 'O(n)', cls: 'c-linear' },
+    avg: {
+      insert: { text: 'O(n)', cls: 'c-linear' },
+      search: { text: 'O(n)', cls: 'c-linear' },
+      remove: { text: 'O(n)', cls: 'c-linear' }
+    },
+    worst: {
+      insert: { text: 'O(n)', cls: 'c-bad' },
+      search: { text: 'O(n)', cls: 'c-bad' },
+      remove: { text: 'O(n)', cls: 'c-bad' }
+    },
     order: 'Creciente siempre',
     whenToUse: 'Cuando la colección es pequeña y necesitas recorrerla siempre ordenada sin usar árboles.',
     code: `void insertarOrdenado(Nodo &l, int x) {\n  if (l == NULL || x < l->dato) {\n    l = new nodoLista{x, l};\n  } else {\n    insertarOrdenado(l->siguiente, x);\n  }\n}`
   },
   {
     id: 'abb',
-    name: 'ABB (Árbol Binario de Búsqueda)',
+    name: 'ABB',
     badge: 'Jerárquico',
-    insert: { text: 'O(log n) prom', cls: 'c-log' },
-    search: { text: 'O(log n) prom', cls: 'c-log' },
-    remove: { text: 'O(log n) prom', cls: 'c-log' },
+    avg: {
+      insert: { text: 'O(log n)', cls: 'c-log' },
+      search: { text: 'O(log n)', cls: 'c-log' },
+      remove: { text: 'O(log n)', cls: 'c-log' }
+    },
+    worst: {
+      insert: { text: 'O(n)', cls: 'c-bad' },
+      search: { text: 'O(n)', cls: 'c-bad' },
+      remove: { text: 'O(n)', cls: 'c-bad' }
+    },
     order: 'InOrden creciente',
-    whenToUse: 'Cuando buscas búsquedas rápidas, mínimo/máximo y recorrido ordenado (en peor caso degenera a O(n)).',
+    whenToUse: 'Búsquedas rápidas, mínimo/máximo y recorrido ordenado; en peor caso (desbalanceado) degenera a O(n).',
     code: `struct nodoABB {\n  int dato;\n  struct nodoABB *izq, *der;\n};\ntypedef struct nodoABB* ABB;\n\nvoid insertar(ABB &a, int x) {\n  if (a == NULL) a = new nodoABB{x, NULL, NULL};\n  else if (x < a->dato) insertar(a->izq, x);\n  else if (x > a->dato) insertar(a->der, x);\n}`
   },
   {
     id: 'hashtable',
-    name: 'HashTable (Tabla Hash)',
+    name: 'HashTable',
     badge: 'Acceso Directo',
-    insert: { text: 'O(1) prom', cls: 'c-fast' },
-    search: { text: 'O(1) prom', cls: 'c-fast' },
-    remove: { text: 'O(1) prom', cls: 'c-fast' },
+    avg: {
+      insert: { text: 'O(1)', cls: 'c-fast' },
+      search: { text: 'O(1)', cls: 'c-fast' },
+      remove: { text: 'O(1)', cls: 'c-fast' }
+    },
+    worst: {
+      insert: { text: 'O(n)', cls: 'c-bad' },
+      search: { text: 'O(n)', cls: 'c-bad' },
+      remove: { text: 'O(n)', cls: 'c-bad' }
+    },
     order: 'Sin orden',
-    whenToUse: 'Ideal para diccionarios y búsquedas instantáneas por clave (ej. buscar alumno por cédula en O(1)).',
+    whenToUse: 'Ideal para diccionarios y búsquedas instantáneas por clave en O(1) promedio (colisiones extremas → O(n)).',
     code: `// Hash abierto con listas en cada cubeta\nint h(int clave, int M) {\n  return abs(clave) % M;\n}\n\nvoid insertarHash(Nodo tabla[], int M, int x) {\n  int pos = h(x, M);\n  insertarInicio(tabla[pos], x);\n}`
   },
   {
     id: 'cola',
     name: 'Cola (Queue)',
     badge: 'FIFO',
-    insert: { text: 'O(1) encolar', cls: 'c-fast' },
-    search: { text: 'No aplica', cls: 'c-linear' },
-    remove: { text: 'O(1) desencolar', cls: 'c-fast' },
-    order: 'Primero en entrar, primero en salir',
+    avg: {
+      insert: { text: 'O(1)', cls: 'c-fast' },
+      search: { text: 'O(n) / N/A', cls: 'c-linear' },
+      remove: { text: 'O(1)', cls: 'c-fast' }
+    },
+    worst: {
+      insert: { text: 'O(1)', cls: 'c-fast' },
+      search: { text: 'O(n) / N/A', cls: 'c-bad' },
+      remove: { text: 'O(1)', cls: 'c-fast' }
+    },
+    order: 'Primero entra, primero sale',
     whenToUse: 'Turnos de atención, buffers de impresión, recorrido por niveles (BFS) en árboles/grafos.',
     code: `struct nodoCola {\n  int dato;\n  nodoCola *sig;\n};\n// Con punteros frente y fondo:\nvoid encolar(Cola &c, int x) {\n  nodoCola* nuevo = new nodoCola{x, NULL};\n  if (c.fondo) c.fondo->sig = nuevo;\n  else c.frente = nuevo;\n  c.fondo = nuevo;\n}`
   },
@@ -63,10 +98,17 @@ const TAD_SPECS = [
     id: 'pila',
     name: 'Pila (Stack)',
     badge: 'LIFO',
-    insert: { text: 'O(1) apilar', cls: 'c-fast' },
-    search: { text: 'No aplica', cls: 'c-linear' },
-    remove: { text: 'O(1) desapilar', cls: 'c-fast' },
-    order: 'Último en entrar, primero en salir',
+    avg: {
+      insert: { text: 'O(1)', cls: 'c-fast' },
+      search: { text: 'O(n) / N/A', cls: 'c-linear' },
+      remove: { text: 'O(1)', cls: 'c-fast' }
+    },
+    worst: {
+      insert: { text: 'O(1)', cls: 'c-fast' },
+      search: { text: 'O(n) / N/A', cls: 'c-bad' },
+      remove: { text: 'O(1)', cls: 'c-fast' }
+    },
+    order: 'Último entra, primero sale',
     whenToUse: 'Deshacer (Ctrl+Z), balanceo de paréntesis, pila de llamadas recursivas y DFS.',
     code: `void apilar(Nodo &tope, int x) {\n  tope = new nodoLista{x, tope};\n}\n\nvoid desapilar(Nodo &tope) {\n  if (tope == NULL) return;\n  Nodo aux = tope;\n  tope = tope->siguiente;\n  delete aux;\n}`
   }
@@ -100,12 +142,15 @@ document.addEventListener('DOMContentLoaded', () => {
       <tr class="${t.id === activeTadId ? 'selected-tad' : ''}" data-tad-id="${t.id}">
         <td>
           <strong>${t.name}</strong>
-          <span class="tag" style="margin-left: 6px;">${t.badge}</span>
+          <span class="tag" style="margin-left: 4px;">${t.badge}</span>
         </td>
-        <td><span class="complexity-pill ${t.insert.cls}">${t.insert.text}</span></td>
-        <td><span class="complexity-pill ${t.search.cls}">${t.search.text}</span></td>
-        <td><span class="complexity-pill ${t.remove.cls}">${t.remove.text}</span></td>
-        <td style="font-size: 0.85rem; color: var(--text-secondary);">${t.order}</td>
+        <td class="tad-divider-left"><span class="complexity-pill ${t.avg.insert.cls}">${t.avg.insert.text}</span></td>
+        <td><span class="complexity-pill ${t.avg.search.cls}">${t.avg.search.text}</span></td>
+        <td><span class="complexity-pill ${t.avg.remove.cls}">${t.avg.remove.text}</span></td>
+        <td class="tad-divider-left"><span class="complexity-pill ${t.worst.insert.cls}">${t.worst.insert.text}</span></td>
+        <td><span class="complexity-pill ${t.worst.search.cls}">${t.worst.search.text}</span></td>
+        <td><span class="complexity-pill ${t.worst.remove.cls}">${t.worst.remove.text}</span></td>
+        <td class="tad-divider-left" style="font-size: 0.83rem; color: var(--text-secondary);">${t.order}</td>
       </tr>
     `).join('');
 
