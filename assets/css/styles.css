@@ -1171,13 +1171,37 @@ h1, h2, h3, h4 {
 .modal-dialog {
   width: 100%;
   max-width: 540px;
-  max-height: 90vh;
+  max-height: 92vh;
   overflow-y: auto;
   background: var(--bg-surface);
   border-radius: var(--radius-xl);
   border: 1px solid var(--border-light);
   box-shadow: var(--shadow-lg);
-  padding: 28px;
+  padding: 26px;
+}
+
+.auth-modal-dialog {
+  max-width: 560px;
+  overflow-y: visible;
+  max-height: none;
+  padding: 24px 26px;
+}
+
+.auth-form-panel {
+  height: 222px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.auth-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 14px;
+}
+
+.auth-grid-2 .form-group {
+  margin-bottom: 0;
 }
 
 .modal-header {
@@ -1185,7 +1209,7 @@ h1, h2, h3, h4 {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .modal-close {

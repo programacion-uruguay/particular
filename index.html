@@ -301,61 +301,69 @@
 
   <!-- Modal de Autenticación (Iniciar Sesión / Crear Usuario) -->
   <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-    <div class="modal-dialog">
+    <div class="modal-dialog auth-modal-dialog">
       <div class="modal-header">
         <div>
           <span class="section-kicker" style="margin-bottom: 4px;">Acceso de Estudiantes</span>
           <h3 id="authModalTitle">Inicia sesión para reservar</h3>
-          <p id="authContextNote" style="margin: 4px 0 0; font-size: 0.86rem; color: var(--text-secondary);">
+          <p id="authContextNote" style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);">
             Genera tu usuario o ingresa con tu cuenta para confirmar horarios por Zoom.
           </p>
         </div>
         <button class="modal-close" id="closeAuthModal" aria-label="Cerrar">✕</button>
       </div>
 
-      <div class="campus-tabs" style="margin-bottom: 16px;">
+      <div class="campus-tabs" style="margin-bottom: 14px; padding-bottom: 10px;">
         <button type="button" class="campus-tab active" data-auth-tab="register">Crear nuevo usuario</button>
         <button type="button" class="campus-tab" data-auth-tab="login">Iniciar sesión</button>
       </div>
 
-      <div id="authErrorMsg" style="display: none; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger); font-size: 0.86rem; margin-bottom: 14px;"></div>
+      <div id="authErrorMsg" style="display: none; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger); font-size: 0.84rem; margin-bottom: 10px;"></div>
 
       <!-- Formulario Registro -->
       <form id="registerForm">
-        <div class="form-group">
-          <label for="regName">Nombre completo</label>
-          <input type="text" id="regName" class="form-control" placeholder="Ej. Camila Rodríguez" required />
+        <div class="auth-form-panel">
+          <div class="auth-grid-2">
+            <div class="form-group">
+              <label for="regName">Nombre completo</label>
+              <input type="text" id="regName" class="form-control" placeholder="Ej. Camila Rodríguez" required />
+            </div>
+            <div class="form-group">
+              <label for="regLevel">Nivel / Institución</label>
+              <select id="regLevel" class="form-control">
+                <option value="Secundaria / UTU">Secundaria / UTU</option>
+                <option value="Facultad (FING / ORT / UCU / UTEC)">Facultad (FING / ORT / UCU)</option>
+                <option value="Autodidacta / Otro">Autodidacta / Otro</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="regEmail">Correo electrónico</label>
+              <input type="email" id="regEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+            </div>
+            <div class="form-group">
+              <label for="regPassword">Contraseña</label>
+              <input type="password" id="regPassword" class="form-control" placeholder="Mínimo 4 caracteres" minlength="4" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Crear usuario y continuar</button>
         </div>
-        <div class="form-group">
-          <label for="regEmail">Correo electrónico</label>
-          <input type="email" id="regEmail" class="form-control" placeholder="camila@ejemplo.com" required />
-        </div>
-        <div class="form-group">
-          <label for="regPassword">Contraseña</label>
-          <input type="password" id="regPassword" class="form-control" placeholder="Mínimo 4 caracteres" minlength="4" required />
-        </div>
-        <div class="form-group">
-          <label for="regLevel">Nivel / Institución</label>
-          <select id="regLevel" class="form-control">
-            <option value="Secundaria / UTU">Secundaria / UTU</option>
-            <option value="Facultad (FING / ORT / UCU / UTEC)">Facultad (FING / ORT / UCU / UTEC)</option>
-            <option value="Autodidacta / Otro">Autodidacta / Otro</option>
-          </select>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Crear usuario y continuar</button>
       </form>
 
       <!-- Formulario Login -->
       <form id="loginForm" style="display: none;">
-        <div class="form-group">
-          <label for="loginEmail">Correo electrónico</label>
-          <input type="email" id="loginEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+        <div class="auth-form-panel">
+          <div>
+            <div class="form-group">
+              <label for="loginEmail">Correo electrónico</label>
+              <input type="email" id="loginEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="loginPassword">Contraseña</label>
+              <input type="password" id="loginPassword" class="form-control" placeholder="Tu contraseña" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%;">Iniciar sesión</button>
         </div>
-        <div class="form-group">
-          <label for="loginPassword">Contraseña</label>
-          <input type="password" id="loginPassword" class="form-control" placeholder="Tu contraseña" required />
-        </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Iniciar sesión</button>
       </form>
     </div>
   </div>
