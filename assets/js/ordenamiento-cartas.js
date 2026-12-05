@@ -151,7 +151,7 @@ function createRandomHand(count = 7) {
   const pool = [];
   for (const s of SUITS) {
     for (const num of SPANISH_NUMBERS) {
-      pool.push({ num, suit: s });
+      pool.push({ id: `${num}-${s.key}`, num, suit: s });
     }
   }
   for (let i = pool.length - 1; i > 0; i--) {
@@ -384,6 +384,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const codeLines = CODE_TEMPLATES[algoSelect.value][lang];
     const activeLine = step.lineMap ? step.lineMap[lang] : -1;
 
+    // FIRST: guardar posiciones actuales antes de reordenar
+    const prevRects = {};
+    deckEl.querySelectorAll('.spanish-card[data-card-id]').forEach(el => {
+      prevRects[el.dataset.cardId] = el.getBoundingClientRect();
+    });
+
     // 1. Cartas Españolas (imágenes originales de la baraja)
     deckEl.innerHTML = step.cards.map((card, idx) => {
       let cls = '';
@@ -406,12 +412,39 @@ document.addEventListener('DOMContentLoaded', () => {
       const imgSrc = `../assets/img/baraja/${numPadded}-${card.suit.key}.png`;
 
       return `
-        <div class="spanish-card ${cls}" title="${card.num} de ${card.suit.name}">
+        <div class="spanish-card ${cls}" data-card-id="${card.id}" title="${card.num} de ${card.suit.name}">
           ${badge}
           <img class="spanish-card-img" src="${imgSrc}" alt="${card.num} de ${card.suit.name}" loading="eager" />
         </div>
       `;
     }).join('');
+
+    // LAST + INVERT + PLAY: animar suavemente el desplazamiento de cada carta que cambió de lugar
+    const newCards = deckEl.querySelectorAll('.spanish-card[data-card-id]');
+    newCards.forEach(el => {
+      const prev = prevRects[el.dataset.cardId];
+      if (!prev) return;
+      const next = el.getBoundingClientRect();
+      const dx = prev.left - next.left;
+      const dy = prev.top - next.top;
+      if (dx !== 0 || dy !== 0) {
+        el.style.transition = 'none';
+        el.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+    });
+
+    // Forzar reflow para iniciar la transición hacia la nueva posición
+    void deckEl.offsetWidth;
+
+    newCards.forEach(el => {
+      if (el.style.transform) {
+        el.style.transition = 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = '';
+        el.addEventListener('transitionend', () => {
+          el.style.transition = '';
+        }, { once: true });
+      }
+    });
 
     // 2. Código con línea activa de debugger
     codePanelEl.innerHTML = codeLines.map((lineText, idx) => `
