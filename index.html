@@ -244,120 +244,65 @@
   </div><!-- /#publicLanding -->
 
   <!-- ====================================================================
-       WORKSPACE LOGUEADO — ESTILO IDE / LABORATORIO OSCURO (VS CODE)
+       WORKSPACE LOGUEADO — APP LAUNCHER / TABLERO VISUAL (OPCIÓN 3)
        ==================================================================== -->
-  <div id="studentWorkspace" class="ide-shell" style="display: none;">
-    <!-- Barra Superior Compacta del IDE -->
-    <header class="ide-topbar">
-      <div class="ide-topbar-left">
-        <button type="button" class="ide-icon-btn ide-mobile-only" id="ideExplorerToggle" title="Abrir Explorador">☰</button>
-        <div class="ide-brand">
-          <span class="ide-brand-mark">&lt;/&gt;</span>
-          <span>Profe.dev</span>
-          <span class="ide-env-badge">IDE Lab</span>
+  <div id="studentWorkspace" class="launcher-shell" style="display: none;">
+    <!-- Barra Superior Minimalista -->
+    <header class="launcher-topbar">
+      <div class="launcher-topbar-inner">
+        <div class="launcher-brand-group">
+          <div class="brand">
+            <span class="brand-mark">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </div>
+          <span class="launcher-user-badge" id="sidebarUserName">Estudiante</span>
         </div>
-        <div class="ide-user-pill" id="sidebarUserName">Estudiante</div>
-        <span class="ide-meta-text" id="sidebarUserMeta">Completa tu perfil académico</span>
-      </div>
 
-      <nav class="ide-topbar-actions">
-        <button type="button" class="ide-nav-btn active" data-ws-view="overview">⚡ Laboratorio</button>
-        <a href="pages/campus.html" class="ide-nav-btn">📚 Aula Virtual</a>
-        <button type="button" class="ide-nav-btn" data-ws-view="calendar">📅 Zoom</button>
-        <button type="button" class="ide-nav-btn" id="editAcademicProfileBtn">🎓 Materias</button>
-        <button type="button" class="ide-nav-btn ide-nav-danger" id="sidebarLogoutBtn">🚪 Salir</button>
-      </nav>
+        <nav class="launcher-nav-pills">
+          <button type="button" class="launcher-pill active" data-ws-view="overview">⚡ Mis Apps</button>
+          <a href="pages/campus.html" class="launcher-pill">📚 Materiales</a>
+          <button type="button" class="launcher-pill" data-ws-view="calendar">📅 Agenda Zoom</button>
+        </nav>
+
+        <div class="launcher-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="editAcademicProfileBtn">🎓 Materias</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="sidebarLogoutBtn" style="color: var(--danger);">Salir</button>
+        </div>
+      </div>
     </header>
 
-    <!-- Cuerpo del IDE: Explorador Izquierdo + Editor Principal -->
-    <div class="ide-body">
-      <div class="ide-backdrop" id="sidebarBackdrop"></div>
-
-      <!-- Explorador de Archivos (solo archivos de las materias cursadas) -->
-      <aside class="ide-explorer" id="appSidebar">
-        <div class="ide-explorer-header">
-          <span>EXPLORADOR</span>
-          <button type="button" class="ide-mini-btn" id="wsEditSubjectsBtn" title="Cambiar materias">⚙ Materias</button>
+    <!-- Contenido Principal Centrado -->
+    <main class="launcher-main">
+      <!-- Vista 1: App Launcher de la Materia -->
+      <section id="ws-overview" class="ws-panel">
+        <div class="launcher-hero">
+          <div>
+            <span class="section-kicker" id="sidebarUserMeta" style="margin-bottom: 4px;">Tu espacio de estudio</span>
+            <h1 id="wsWelcomeHeading" style="font-size: 1.65rem; font-weight: 800; margin: 0 0 4px;">¡Hola!</h1>
+            <p id="wsAcademicSummary" style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;"></p>
+          </div>
+          <div class="launcher-hero-right">
+            <div class="tag-list" id="wsSubjectsTags" style="margin: 0;"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="wsEditSubjectsBtn">Editar materias</button>
+          </div>
         </div>
-        <div class="ide-file-tree" id="ideFileTree">
-          <!-- Renderizado dinámicamente según materias del usuario -->
+
+        <div class="launcher-section-head">
+          <h2>Aplicaciones de tus materias</h2>
+          <span id="launcherAppCount" class="launcher-count-badge">0 apps</span>
         </div>
-      </aside>
 
-      <!-- Área Principal del Editor -->
-      <main class="ide-editor">
-        <!-- Vista 1: Laboratorio (Tabs + Bienvenida / App embebida) -->
-        <section id="ws-overview" class="ws-panel ide-workspace-panel">
-          <div class="ide-tabs-bar">
-            <div class="ide-tabs-list">
-              <button type="button" class="ide-tab active" id="ideWelcomeTabBtn">
-                <span>📄</span>
-                <span>Welcome.md</span>
-              </button>
-              <button type="button" class="ide-tab" id="ideActiveAppTab" style="display: none;">
-                <span id="ideActiveAppIcon">⚡</span>
-                <span id="ideActiveAppName">app.cpp</span>
-                <span class="ide-tab-close" id="ideCloseAppTab" title="Cerrar pestaña">✕</span>
-              </button>
-            </div>
-            <a href="#" class="ide-external-btn" id="ideExternalLink" target="_blank" rel="noopener" style="display: none;">↗ Abrir en pestaña</a>
-          </div>
+        <!-- Grilla Visual de Iconos tipo App Store / iPadOS -->
+        <div class="launcher-grid" id="wsAppsGrid">
+          <!-- Renderizado dinámicamente desde app.js -->
+        </div>
+      </section>
 
-          <!-- Contenido Welcome.md -->
-          <div id="ideWelcomePane" class="ide-welcome-pane">
-            <div class="ide-welcome-hero">
-              <div class="ide-welcome-kicker">// WORKSPACE ACTIVO</div>
-              <h1 id="wsWelcomeHeading" class="ide-welcome-title">¡Hola!</h1>
-              <p id="wsAcademicSummary" class="ide-welcome-sub"></p>
-              <div class="ide-subject-tags" id="wsSubjectsTags"></div>
-            </div>
-
-            <div class="ide-quick-section">
-              <div class="ide-quick-header">
-                <span>ARCHIVOS DISPONIBLES PARA TUS MATERIAS</span>
-                <span class="ide-hint-text">Haz clic para abrir en el editor</span>
-              </div>
-              <div class="ide-quick-list" id="wsAppsGrid">
-                <!-- Lista compacta tipo IDE renderizada dinámicamente -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Iframe de la App abierta dentro del IDE -->
-          <div id="ideAppFrameWrap" class="ide-frame-wrap" style="display: none;">
-            <iframe id="ideAppFrame" class="ide-app-frame" title="Aplicación interactiva"></iframe>
-          </div>
-        </section>
-
-        <!-- Vista 2: Horarios y Zoom dentro del IDE -->
-        <section id="ws-calendar" class="ws-panel ide-calendar-panel" style="display: none;">
-          <div class="ide-tabs-bar">
-            <div class="ide-tabs-list">
-              <div class="ide-tab active">
-                <span>📅</span>
-                <span>agenda_zoom.ics</span>
-              </div>
-            </div>
-          </div>
-          <div class="ide-calendar-scroll">
-            <div id="wsCalendarMount"></div>
-          </div>
-        </section>
-      </main>
-    </div>
-
-    <!-- Barra de Estado inferior estilo VS Code -->
-    <footer class="ide-statusbar">
-      <div class="ide-status-left">
-        <span>⎇ main*</span>
-        <span id="ideStatusSubjects">0 materias activas</span>
-      </div>
-      <div class="ide-status-right">
-        <span>UTF-8</span>
-        <span>GMT-3 · UY</span>
-        <span>Profe.dev IDE</span>
-      </div>
-    </footer>
+      <!-- Vista 2: Horarios y Zoom -->
+      <section id="ws-calendar" class="ws-panel" style="display: none;">
+        <div id="wsCalendarMount"></div>
+      </section>
+    </main>
   </div>
 
   <!-- Modal Onboarding (Primera vez: Instituto, Carrera y Materias) -->
