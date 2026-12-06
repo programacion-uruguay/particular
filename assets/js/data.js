@@ -427,6 +427,8 @@ function getUserAllowedCourseIds(user = getCurrentUser()) {
 const STUDENT_APPS_CATALOG = [
   {
     title: 'Árbol Binario de Búsqueda (ABB)',
+    file: 'abb.cpp',
+    folder: 'TADs & Estructuras',
     tag: 'TAD Completo',
     icon: '🌳',
     desc: 'Insertar, Pertenece, Eliminar, Mín/Máx y recorridos Pre, In y PostOrden.',
@@ -435,6 +437,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Lista Enlazada (TAD)',
+    file: 'lista_enlazada.cpp',
+    folder: 'TADs & Estructuras',
     tag: 'struct nodoLista',
     icon: '🔗',
     desc: 'Nodos, punteros y procedimientos void por referencia.',
@@ -443,6 +447,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Lista Ordenada',
+    file: 'lista_ordenada.cpp',
+    folder: 'TADs & Estructuras',
     tag: 'Ordenada',
     icon: '📑',
     desc: 'Inserción y búsqueda ordenada paso a paso.',
@@ -451,6 +457,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'HashTable (Cubetas)',
+    file: 'hashtable.cpp',
+    folder: 'TADs & Estructuras',
     tag: 'O(1) Promedio',
     icon: '#️⃣',
     desc: 'Función hash h(x) = |x| % M y resolución de colisiones.',
@@ -459,6 +467,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Cola (Queue)',
+    file: 'cola_fifo.cpp',
+    folder: 'TADs & Estructuras',
     tag: 'FIFO',
     icon: '🚶',
     desc: 'Encolar por fondo y desencolar por frente.',
@@ -467,6 +477,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Pila (Stack)',
+    file: 'pila_lifo.cpp',
+    folder: 'TADs & Estructuras',
     tag: 'LIFO',
     icon: '📚',
     desc: 'Apilar y desapilar siempre desde el tope.',
@@ -475,6 +487,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Tabla de TADs',
+    file: 'tabla_tads.md',
+    folder: 'Algoritmos & Complejidad',
     tag: 'Comparativa',
     icon: '📊',
     desc: 'Caso promedio vs peor caso de todos los TADs.',
@@ -483,6 +497,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Ordenamiento con Cartas',
+    file: 'ordenamiento_cartas.js',
+    folder: 'Algoritmos & Complejidad',
     tag: 'Tutorial + Debugger',
     icon: '🃏',
     desc: 'Burbuja, Selección, Inserción, QuickSort y Merge Sort paso a paso.',
@@ -491,6 +507,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Búsqueda Binaria con Cartas',
+    file: 'busqueda_binaria.js',
+    folder: 'Algoritmos & Complejidad',
     tag: 'O(log n) Visual',
     icon: '🔍',
     desc: 'Visualiza izq, medio y der paso a paso con cartas españolas.',
@@ -499,6 +517,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'PSeInt Online',
+    file: 'pseint_ide.psc',
+    folder: 'Lenguaje & Práctica',
     tag: 'IDE Español',
     icon: '🧩',
     desc: 'Escribe y ejecuta pseudocódigo (Algoritmo, Leer, Escribir, Si, Para).',
@@ -507,6 +527,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Sandbox de Algoritmos (JS)',
+    file: 'sandbox_js.js',
+    folder: 'Lenguaje & Práctica',
     tag: 'En vivo',
     icon: '💻',
     desc: 'Escribe y ejecuta código JavaScript con consola integrada.',
@@ -515,6 +537,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Conversor Numérico',
+    file: 'conversor_bases.tool',
+    folder: 'Lenguaje & Práctica',
     tag: 'Base 2/10/16',
     icon: '🔢',
     desc: 'Convierte entre Decimal, Binario y Hexadecimal al instante.',
@@ -523,6 +547,8 @@ const STUDENT_APPS_CATALOG = [
   },
   {
     title: 'Autoevaluación Rápida',
+    file: 'autoevaluacion.quiz',
+    folder: 'Lenguaje & Práctica',
     tag: 'Práctica',
     icon: '✅',
     desc: 'Preguntas tipo parcial del curso seleccionado con corrección.',

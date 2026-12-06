@@ -29,6 +29,15 @@ function initSubpageSidebarShell() {
   const sidebarUserMeta = document.getElementById('sidebarUserMeta');
   const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
 
+  const isEmbed = new URLSearchParams(window.location.search).get('embed') === '1';
+  if (isEmbed) {
+    document.body.classList.add('ide-embedded');
+    if (publicHdr) publicHdr.style.display = 'none';
+    if (appSidebar) appSidebar.style.display = 'none';
+    if (sidebarMobileBtn) sidebarMobileBtn.style.display = 'none';
+    return;
+  }
+
   if (!user) {
     if (publicHdr) publicHdr.style.display = 'block';
     if (appSidebar) appSidebar.style.display = 'none';
@@ -219,34 +228,170 @@ function initSchedulePage() {
     if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
   }
 
+  let currentIdeAppFile = null;
+
+  function openIdeApp(app) {
+    const welcomePane = document.getElementById('ideWelcomePane');
+    const frameWrap = document.getElementById('ideAppFrameWrap');
+    const frame = document.getElementById('ideAppFrame');
+    const welcomeTab = document.getElementById('ideWelcomeTabBtn');
+    const activeTab = document.getElementById('ideActiveAppTab');
+    const activeIcon = document.getElementById('ideActiveAppIcon');
+    const activeName = document.getElementById('ideActiveAppName');
+    const extLink = document.getElementById('ideExternalLink');
+
+    if (!frame || !frameWrap || !welcomePane) return;
+
+    currentIdeAppFile = app.file;
+    const sep = app.href.includes('?') ? '&' : '?';
+    frame.src = `${app.href}${sep}embed=1`;
+
+    welcomePane.style.display = 'none';
+    frameWrap.style.display = 'block';
+    if (welcomeTab) welcomeTab.classList.remove('active');
+    if (activeTab) activeTab.style.display = 'inline-flex';
+    if (activeTab) activeTab.classList.add('active');
+    if (activeIcon) activeIcon.textContent = app.icon;
+    if (activeName) activeName.textContent = app.file;
+    if (extLink) {
+      extLink.href = app.href;
+      extLink.style.display = 'inline-flex';
+    }
+
+    document.querySelectorAll('.ide-tree-file').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.appFile === app.file);
+    });
+
+    switchWorkspaceView('overview');
+  }
+
+  function closeIdeApp(resetIframe = true) {
+    const welcomePane = document.getElementById('ideWelcomePane');
+    const frameWrap = document.getElementById('ideAppFrameWrap');
+    const frame = document.getElementById('ideAppFrame');
+    const welcomeTab = document.getElementById('ideWelcomeTabBtn');
+    const activeTab = document.getElementById('ideActiveAppTab');
+    const extLink = document.getElementById('ideExternalLink');
+
+    currentIdeAppFile = null;
+    if (welcomePane) welcomePane.style.display = 'block';
+    if (frameWrap) frameWrap.style.display = 'none';
+    if (resetIframe && frame) frame.src = 'about:blank';
+    if (welcomeTab) welcomeTab.classList.add('active');
+    if (activeTab) {
+      activeTab.style.display = 'none';
+      activeTab.classList.remove('active');
+    }
+    if (extLink) extLink.style.display = 'none';
+    document.querySelectorAll('.ide-tree-file').forEach(btn => btn.classList.remove('active'));
+  }
+
+  function showWelcomeTabOnly() {
+    const welcomePane = document.getElementById('ideWelcomePane');
+    const frameWrap = document.getElementById('ideAppFrameWrap');
+    const welcomeTab = document.getElementById('ideWelcomeTabBtn');
+    const activeTab = document.getElementById('ideActiveAppTab');
+    if (welcomePane) welcomePane.style.display = 'block';
+    if (frameWrap) frameWrap.style.display = 'none';
+    if (welcomeTab) welcomeTab.classList.add('active');
+    if (activeTab) activeTab.classList.remove('active');
+  }
+
   function bindDynamicSidebarActions() {
     document.querySelectorAll('[data-ws-view]').forEach(btn => {
-      btn.addEventListener('click', () => switchWorkspaceView(btn.dataset.wsView));
+      btn.onclick = () => switchWorkspaceView(btn.dataset.wsView);
     });
     const editProfileBtn = document.getElementById('editAcademicProfileBtn');
     if (editProfileBtn) {
-      editProfileBtn.addEventListener('click', () => {
+      editProfileBtn.onclick = () => {
         const current = getCurrentUser();
         if (current) openOnboardingModal(current);
-      });
+      };
+    }
+    const welcomeTabBtn = document.getElementById('ideWelcomeTabBtn');
+    if (welcomeTabBtn) welcomeTabBtn.onclick = showWelcomeTabOnly;
+
+    const activeAppTab = document.getElementById('ideActiveAppTab');
+    if (activeAppTab) {
+      activeAppTab.onclick = (e) => {
+        if (e.target && e.target.id === 'ideCloseAppTab') {
+          e.stopPropagation();
+          closeIdeApp(true);
+          return;
+        }
+        const welcomePane = document.getElementById('ideWelcomePane');
+        const frameWrap = document.getElementById('ideAppFrameWrap');
+        const welcomeTab = document.getElementById('ideWelcomeTabBtn');
+        if (welcomePane) welcomePane.style.display = 'none';
+        if (frameWrap) frameWrap.style.display = 'block';
+        if (welcomeTab) welcomeTab.classList.remove('active');
+        activeAppTab.classList.add('active');
+      };
+    }
+
+    const explorerToggle = document.getElementById('ideExplorerToggle');
+    if (explorerToggle && appSidebar && sidebarBackdrop) {
+      explorerToggle.onclick = () => {
+        appSidebar.classList.add('open');
+        sidebarBackdrop.classList.add('open');
+      };
     }
   }
 
   function renderWorkspaceApps(user) {
     const wsAppsGrid = document.getElementById('wsAppsGrid');
-    if (!wsAppsGrid || typeof STUDENT_APPS_CATALOG === 'undefined') return;
+    const ideFileTree = document.getElementById('ideFileTree');
+    if (typeof STUDENT_APPS_CATALOG === 'undefined') return;
 
     const allowedCourses = getUserAllowedCourseIds(user) || [];
     const matchingApps = STUDENT_APPS_CATALOG.filter(app =>
       app.courses.some(c => allowedCourses.includes(c))
     );
 
+    if (ideFileTree) {
+      if (matchingApps.length === 0) {
+        ideFileTree.innerHTML = `
+          <div class="ide-tree-empty">
+            Sin archivos para mostrar.<br/>Elige tus materias arriba.
+          </div>
+        `;
+      } else {
+        const folders = {};
+        matchingApps.forEach(app => {
+          const f = app.folder || 'Aplicaciones';
+          if (!folders[f]) folders[f] = [];
+          folders[f].push(app);
+        });
+
+        ideFileTree.innerHTML = Object.entries(folders).map(([folderName, apps]) => `
+          <div class="ide-tree-folder">
+            <div class="ide-tree-folder-label">▾ 📁 ${folderName}</div>
+            <div class="ide-tree-files">
+              ${apps.map(app => `
+                <button type="button" class="ide-tree-file ${currentIdeAppFile === app.file ? 'active' : ''}" data-app-file="${app.file}">
+                  <span class="ide-tree-icon">${app.icon}</span>
+                  <span class="ide-tree-name">${app.file}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        ideFileTree.querySelectorAll('.ide-tree-file').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const app = matchingApps.find(a => a.file === btn.dataset.appFile);
+            if (app) openIdeApp(app);
+          });
+        });
+      }
+    }
+
+    if (!wsAppsGrid) return;
+
     if (matchingApps.length === 0) {
       wsAppsGrid.innerHTML = `
-        <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 26px;">
-          <p style="margin: 0 0 12px; color: var(--text-secondary);">
-            Todavía no hay aplicaciones asociadas a tus materias seleccionadas.
-          </p>
+        <div class="ide-empty-state">
+          <p>Todavía no hay aplicaciones asociadas a tus materias seleccionadas.</p>
           <button type="button" class="btn btn-primary btn-sm" id="wsEmptyEditSubjectsBtn">Elegir materias</button>
         </div>
       `;
@@ -256,15 +401,24 @@ function initSchedulePage() {
     }
 
     wsAppsGrid.innerHTML = matchingApps.map(app => `
-      <a href="${app.href}" class="app-tile" style="display: block;">
-        <div class="app-tile-head">
-          <div class="app-tile-icon">${app.icon}</div>
-          <span class="tag">${app.tag}</span>
+      <button type="button" class="ide-quick-row" data-app-file="${app.file}">
+        <div class="ide-quick-left">
+          <span class="ide-quick-icon">${app.icon}</span>
+          <div>
+            <div class="ide-quick-title">${app.title} <span class="ide-quick-filename">${app.file}</span></div>
+            <div class="ide-quick-desc">${app.desc}</div>
+          </div>
         </div>
-        <h4>${app.title}</h4>
-        <p>${app.desc}</p>
-      </a>
+        <span class="ide-quick-tag">${app.tag}</span>
+      </button>
     `).join('');
+
+    wsAppsGrid.querySelectorAll('.ide-quick-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const app = matchingApps.find(a => a.file === btn.dataset.appFile);
+        if (app) openIdeApp(app);
+      });
+    });
   }
 
   function syncLoggedInView() {
@@ -287,14 +441,21 @@ function initSchedulePage() {
         wsAcademicSummary.textContent = `Estudiando ${user.career} en ${user.institute}.`;
       } else {
         sidebarUserMeta.textContent = 'Completa tu perfil académico';
-        wsAcademicSummary.textContent = 'Configura tu instituto, carrera y materias para personalizar tu panel.';
+        wsAcademicSummary.textContent = 'Configura tu instituto, carrera y materias para personalizar tu laboratorio.';
       }
-      wsWelcomeHeading.textContent = `¡Hola, ${user.name.split(' ')[0]}!`;
+      wsWelcomeHeading.textContent = `Hola, ${user.name.split(' ')[0]}`;
 
       const subs = Array.isArray(user.subjects) ? user.subjects : [];
       wsSubjectsTags.innerHTML = subs.length
-        ? subs.map(s => `<span class="tag">${s}</span>`).join('')
-        : `<span class="tag">Sin materias seleccionadas</span>`;
+        ? subs.map(s => `<span class="ide-subject-pill">${s}</span>`).join('')
+        : `<span class="ide-subject-pill">Sin materias seleccionadas</span>`;
+
+      const ideStatusSubjects = document.getElementById('ideStatusSubjects');
+      if (ideStatusSubjects) {
+        ideStatusSubjects.textContent = subs.length
+          ? `${subs.length} ${subs.length === 1 ? 'materia activa' : 'materias activas'}`
+          : 'Sin materias';
+      }
 
       renderWorkspaceApps(user);
 
@@ -302,6 +463,7 @@ function initSchedulePage() {
         openOnboardingModal(user);
       }
     } else {
+      closeIdeApp(true);
       publicLanding.style.display = 'block';
       studentWorkspace.style.display = 'none';
       if (publicCalendarMount && calendarModule && calendarModule.parentElement !== publicCalendarMount) {
