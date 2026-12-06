@@ -516,12 +516,12 @@ const STUDENT_APPS_CATALOG = [
     courses: ['prog1', 'eda']
   },
   {
-    title: 'PSeInt Online',
-    file: 'pseint_ide.psc',
+    title: 'PseudoUY',
+    file: 'pseudouy.psc',
     folder: 'Lenguaje & Práctica',
-    tag: 'IDE Español',
+    tag: 'Pseudocódigo',
     icon: '🧩',
-    desc: 'Escribe y ejecuta pseudocódigo (Algoritmo, Leer, Escribir, Si, Para).',
+    desc: 'Escribe y ejecuta pseudocódigo compatible con PSeInt (Algoritmo, Leer, Escribir, Si, Para).',
     href: 'pages/pseint.html',
     courses: ['prog1']
   },
@@ -573,7 +573,7 @@ const MENU_CONFIG = {
     { id: 'campus', label: 'Aula Virtual (Moodle)', icon: '📚', href: 'pages/campus.html', page: 'campus.html' },
     { id: 'algoritmos', label: 'Algoritmos', icon: '🌳', href: 'pages/algoritmos.html', page: 'algoritmos.html', courses: ['eda'] },
     { id: 'tabla_tad', label: 'Tabla TADs', icon: '📊', href: 'pages/tabla-tad.html', page: 'tabla-tad.html', courses: ['eda'] },
-    { id: 'pseint', label: 'PSeInt Online', icon: '🧩', href: 'pages/pseint.html', page: 'pseint.html', courses: ['prog1'] },
+    { id: 'pseint', label: 'PseudoUY', icon: '🧩', href: 'pages/pseint.html', page: 'pseint.html', courses: ['prog1'] },
     { id: 'profile', label: 'Mi Perfil Académico', icon: '🎓', action: 'edit-profile', href: 'index.html#perfil' }
   ]
 };
