@@ -411,6 +411,126 @@ function getWeekMonday(weekOffset = 0) {
   return monday;
 }
 
+const SUBJECT_TO_COURSE_ID = {
+  'Programación 1': 'prog1',
+  'Estructuras de Datos y Algoritmos': 'eda',
+  'Desarrollo Web (HTML/CSS/JS)': 'web',
+  'Bases de Datos (SQL)': 'sql'
+};
+
+function getUserAllowedCourseIds(user = getCurrentUser()) {
+  if (!user) return null;
+  if (!Array.isArray(user.subjects) || user.subjects.length === 0) return [];
+  return user.subjects.map(s => SUBJECT_TO_COURSE_ID[s]).filter(Boolean);
+}
+
+const STUDENT_APPS_CATALOG = [
+  {
+    title: 'Árbol Binario de Búsqueda (ABB)',
+    tag: 'TAD Completo',
+    icon: '🌳',
+    desc: 'Insertar, Pertenece, Eliminar, Mín/Máx y recorridos Pre, In y PostOrden.',
+    href: 'pages/algoritmos.html?tab=bst',
+    courses: ['eda']
+  },
+  {
+    title: 'Lista Enlazada (TAD)',
+    tag: 'struct nodoLista',
+    icon: '🔗',
+    desc: 'Nodos, punteros y procedimientos void por referencia.',
+    href: 'pages/algoritmos.html?tab=list',
+    courses: ['eda']
+  },
+  {
+    title: 'Lista Ordenada',
+    tag: 'Ordenada',
+    icon: '📑',
+    desc: 'Inserción y búsqueda ordenada paso a paso.',
+    href: 'pages/tad-lista-ordenada.html',
+    courses: ['eda']
+  },
+  {
+    title: 'HashTable (Cubetas)',
+    tag: 'O(1) Promedio',
+    icon: '#️⃣',
+    desc: 'Función hash h(x) = |x| % M y resolución de colisiones.',
+    href: 'pages/tad-hashtable.html',
+    courses: ['eda']
+  },
+  {
+    title: 'Cola (Queue)',
+    tag: 'FIFO',
+    icon: '🚶',
+    desc: 'Encolar por fondo y desencolar por frente.',
+    href: 'pages/tad-cola.html',
+    courses: ['eda']
+  },
+  {
+    title: 'Pila (Stack)',
+    tag: 'LIFO',
+    icon: '📚',
+    desc: 'Apilar y desapilar siempre desde el tope.',
+    href: 'pages/tad-pila.html',
+    courses: ['eda']
+  },
+  {
+    title: 'Tabla de TADs',
+    tag: 'Comparativa',
+    icon: '📊',
+    desc: 'Caso promedio vs peor caso de todos los TADs.',
+    href: 'pages/tabla-tad.html',
+    courses: ['eda']
+  },
+  {
+    title: 'Ordenamiento con Cartas',
+    tag: 'Tutorial + Debugger',
+    icon: '🃏',
+    desc: 'Burbuja, Selección, Inserción, QuickSort y Merge Sort paso a paso.',
+    href: 'pages/ordenamiento-cartas.html',
+    courses: ['prog1', 'eda']
+  },
+  {
+    title: 'Búsqueda Binaria con Cartas',
+    tag: 'O(log n) Visual',
+    icon: '🔍',
+    desc: 'Visualiza izq, medio y der paso a paso con cartas españolas.',
+    href: 'pages/busqueda-binaria-cartas.html',
+    courses: ['prog1', 'eda']
+  },
+  {
+    title: 'PSeInt Online',
+    tag: 'IDE Español',
+    icon: '🧩',
+    desc: 'Escribe y ejecuta pseudocódigo (Algoritmo, Leer, Escribir, Si, Para).',
+    href: 'pages/pseint.html',
+    courses: ['prog1']
+  },
+  {
+    title: 'Sandbox de Algoritmos (JS)',
+    tag: 'En vivo',
+    icon: '💻',
+    desc: 'Escribe y ejecuta código JavaScript con consola integrada.',
+    href: 'pages/campus.html?tab=apps',
+    courses: ['prog1', 'eda', 'web']
+  },
+  {
+    title: 'Conversor Numérico',
+    tag: 'Base 2/10/16',
+    icon: '🔢',
+    desc: 'Convierte entre Decimal, Binario y Hexadecimal al instante.',
+    href: 'pages/campus.html?tab=apps',
+    courses: ['prog1', 'eda']
+  },
+  {
+    title: 'Autoevaluación Rápida',
+    tag: 'Práctica',
+    icon: '✅',
+    desc: 'Preguntas tipo parcial del curso seleccionado con corrección.',
+    href: 'pages/campus.html?tab=apps',
+    courses: ['prog1', 'eda', 'web', 'sql']
+  }
+];
+
 /* ==========================================================================
    Configuración centralizada de Menús Dinámicos (para todas las páginas)
    ========================================================================== */
@@ -425,10 +545,10 @@ const MENU_CONFIG = {
     { id: 'overview', label: 'Mi Resumen', icon: '🏠', wsView: 'overview', href: 'index.html' },
     { id: 'calendar', label: 'Horarios y Zoom', icon: '📅', wsView: 'calendar', href: 'index.html#horarios' },
     { id: 'campus', label: 'Aula Virtual (Moodle)', icon: '📚', href: 'pages/campus.html', page: 'campus.html' },
-    { id: 'algoritmos', label: 'Algoritmos', icon: '🌳', href: 'pages/algoritmos.html', page: 'algoritmos.html' },
-    { id: 'tabla_tad', label: 'Tabla TADs', icon: '📊', href: 'pages/tabla-tad.html', page: 'tabla-tad.html' },
-    { id: 'pseint', label: 'PSeInt Online', icon: '🧩', href: 'pages/pseint.html', page: 'pseint.html' },
-    { id: 'profile', label: 'Mi Perfil Académico', icon: '🎓', action: 'edit-profile', href: 'index.html' }
+    { id: 'algoritmos', label: 'Algoritmos', icon: '🌳', href: 'pages/algoritmos.html', page: 'algoritmos.html', courses: ['eda'] },
+    { id: 'tabla_tad', label: 'Tabla TADs', icon: '📊', href: 'pages/tabla-tad.html', page: 'tabla-tad.html', courses: ['eda'] },
+    { id: 'pseint', label: 'PSeInt Online', icon: '🧩', href: 'pages/pseint.html', page: 'pseint.html', courses: ['prog1'] },
+    { id: 'profile', label: 'Mi Perfil Académico', icon: '🎓', action: 'edit-profile', href: 'index.html#perfil' }
   ]
 };
 

@@ -81,7 +81,13 @@ function renderDynamicMenus() {
 
   const sidebarNav = document.getElementById('sidebarNav');
   if (sidebarNav) {
-    sidebarNav.innerHTML = MENU_CONFIG.sidebarNav.map(item => {
+    const allowedCourses = typeof getUserAllowedCourseIds === 'function' ? getUserAllowedCourseIds() : null;
+    const visibleItems = MENU_CONFIG.sidebarNav.filter(item => {
+      if (!item.courses || allowedCourses === null) return true;
+      return item.courses.some(c => allowedCourses.includes(c));
+    });
+
+    sidebarNav.innerHTML = visibleItems.map(item => {
       if (item.wsView && !isSubpage) {
         return `
           <button type="button" class="sidebar-item ${item.wsView === 'overview' ? 'active' : ''}" data-ws-view="${item.wsView}">
@@ -90,7 +96,7 @@ function renderDynamicMenus() {
           </button>
         `;
       }
-      if (item.action === 'edit-profile') {
+      if (item.action === 'edit-profile' && !isSubpage) {
         return `
           <button type="button" class="sidebar-item" id="editAcademicProfileBtn">
             <span class="sidebar-icon">${item.icon}</span>
@@ -213,9 +219,60 @@ function initSchedulePage() {
     if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
   }
 
+  function bindDynamicSidebarActions() {
+    document.querySelectorAll('[data-ws-view]').forEach(btn => {
+      btn.addEventListener('click', () => switchWorkspaceView(btn.dataset.wsView));
+    });
+    const editProfileBtn = document.getElementById('editAcademicProfileBtn');
+    if (editProfileBtn) {
+      editProfileBtn.addEventListener('click', () => {
+        const current = getCurrentUser();
+        if (current) openOnboardingModal(current);
+      });
+    }
+  }
+
+  function renderWorkspaceApps(user) {
+    const wsAppsGrid = document.getElementById('wsAppsGrid');
+    if (!wsAppsGrid || typeof STUDENT_APPS_CATALOG === 'undefined') return;
+
+    const allowedCourses = getUserAllowedCourseIds(user) || [];
+    const matchingApps = STUDENT_APPS_CATALOG.filter(app =>
+      app.courses.some(c => allowedCourses.includes(c))
+    );
+
+    if (matchingApps.length === 0) {
+      wsAppsGrid.innerHTML = `
+        <div class="card" style="grid-column: 1 / -1; text-align: center; padding: 26px;">
+          <p style="margin: 0 0 12px; color: var(--text-secondary);">
+            Todavía no hay aplicaciones asociadas a tus materias seleccionadas.
+          </p>
+          <button type="button" class="btn btn-primary btn-sm" id="wsEmptyEditSubjectsBtn">Elegir materias</button>
+        </div>
+      `;
+      const emptyBtn = document.getElementById('wsEmptyEditSubjectsBtn');
+      if (emptyBtn) emptyBtn.addEventListener('click', () => openOnboardingModal(user));
+      return;
+    }
+
+    wsAppsGrid.innerHTML = matchingApps.map(app => `
+      <a href="${app.href}" class="app-tile" style="display: block;">
+        <div class="app-tile-head">
+          <div class="app-tile-icon">${app.icon}</div>
+          <span class="tag">${app.tag}</span>
+        </div>
+        <h4>${app.title}</h4>
+        <p>${app.desc}</p>
+      </a>
+    `).join('');
+  }
+
   function syncLoggedInView() {
     const user = getCurrentUser();
     if (!publicLanding || !studentWorkspace) return;
+
+    renderDynamicMenus();
+    bindDynamicSidebarActions();
 
     if (user) {
       publicLanding.style.display = 'none';
@@ -239,7 +296,9 @@ function initSchedulePage() {
         ? subs.map(s => `<span class="tag">${s}</span>`).join('')
         : `<span class="tag">Sin materias seleccionadas</span>`;
 
-      if (!user.onboardingDone) {
+      renderWorkspaceApps(user);
+
+      if (!user.onboardingDone || window.location.hash === '#perfil') {
         openOnboardingModal(user);
       }
     } else {
@@ -724,11 +783,6 @@ function initSchedulePage() {
     renderBookings();
   });
 
-  // Sidebar & Workspace events
-  document.querySelectorAll('[data-ws-view]').forEach(btn => {
-    btn.addEventListener('click', () => switchWorkspaceView(btn.dataset.wsView));
-  });
-
   if (sidebarMobileBtn && appSidebar && sidebarBackdrop) {
     sidebarMobileBtn.addEventListener('click', () => {
       appSidebar.classList.add('open');
@@ -746,9 +800,9 @@ function initSchedulePage() {
   const wsGoCalendarBtn = document.getElementById('wsGoCalendarBtn');
   if (wsGoCalendarBtn) wsGoCalendarBtn.addEventListener('click', () => switchWorkspaceView('calendar'));
 
-  const editAcademicProfileBtn = document.getElementById('editAcademicProfileBtn');
-  if (editAcademicProfileBtn) {
-    editAcademicProfileBtn.addEventListener('click', () => {
+  const wsEditSubjectsBtn = document.getElementById('wsEditSubjectsBtn');
+  if (wsEditSubjectsBtn) {
+    wsEditSubjectsBtn.addEventListener('click', () => {
       const user = getCurrentUser();
       if (user) openOnboardingModal(user);
     });
@@ -784,6 +838,9 @@ function initSchedulePage() {
         subjects
       });
       onboardingModal.classList.remove('open');
+      if (window.location.hash === '#perfil') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
       syncLoggedInView();
     });
   }
@@ -800,8 +857,13 @@ function initSchedulePage() {
 
 function initCampusPage() {
   let courses = loadState(STORAGE_KEYS.COURSES, DEFAULT_COURSES);
+  const allowedCourses = typeof getUserAllowedCourseIds === 'function' ? getUserAllowedCourseIds() : null;
+  if (allowedCourses !== null) {
+    courses = courses.filter(c => allowedCourses.includes(c.id));
+  }
+
   let completed = loadState(STORAGE_KEYS.COMPLETED, {});
-  let activeCourseId = courses[0].id;
+  let activeCourseId = courses.length > 0 ? courses[0].id : null;
 
   const courseNavList = document.getElementById('courseNavList');
   const courseLevel = document.getElementById('courseLevel');
@@ -859,6 +921,25 @@ function initCampusPage() {
 
   function renderActiveCourse() {
     const course = getActiveCourse();
+    if (!course) {
+      courseLevel.textContent = 'Sin materias asignadas';
+      courseTitle.textContent = 'Configura tus materias';
+      courseDescription.textContent = 'Selecciona las materias que estás estudiando en Mi Perfil Académico para ver sus materiales y aplicaciones.';
+      if (materialsCountBadge) materialsCountBadge.textContent = '0';
+      courseProgressText.textContent = '0%';
+      courseProgressFill.style.width = '0%';
+      document.querySelectorAll('.app-tile[data-courses]').forEach(tile => { tile.style.display = 'none'; });
+      const appsBadge = document.querySelector('.segmented-btn[data-tab="apps"] .badge-pill');
+      if (appsBadge) appsBadge.textContent = '0';
+      modulesContainer.innerHTML = `
+        <div class="card" style="text-align: center; padding: 28px;">
+          <p style="margin: 0 0 14px; color: var(--text-secondary);">No tienes materias configuradas con materiales en el Aula Virtual.</p>
+          <a href="../index.html#perfil" class="btn btn-primary btn-sm">Elegir mis materias</a>
+        </div>
+      `;
+      return;
+    }
+
     courseLevel.textContent = course.level;
     courseTitle.textContent = course.title;
     courseDescription.textContent = course.description;
@@ -1120,4 +1201,9 @@ function initCampusPage() {
 
   renderCourseSidebar();
   renderActiveCourse();
+
+  const urlTab = new URLSearchParams(window.location.search).get('tab');
+  if (urlTab && ['materials', 'apps', 'teacher'].includes(urlTab)) {
+    switchCampusTab(urlTab);
+  }
 }

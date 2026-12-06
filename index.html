@@ -294,7 +294,7 @@
           <div class="tag-list" id="wsSubjectsTags"></div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
           <article class="card">
             <div class="card-icon">📅</div>
             <h3>Reservar por Zoom</h3>
@@ -308,13 +308,17 @@
             <p>Accede a guías en PDF, prácticos, consola JS y autoevaluaciones de tus materias.</p>
             <a href="pages/campus.html" class="btn btn-secondary btn-sm" style="margin-top: 14px;">Abrir Campus</a>
           </article>
+        </div>
 
-          <article class="card">
-            <div class="card-icon">🌳</div>
-            <h3>Visualizador de Algoritmos</h3>
-            <p>Practica inserción en Árbol Binario de Búsqueda (ABB), ordenamiento y búsqueda binaria.</p>
-            <a href="pages/algoritmos.html" class="btn btn-secondary btn-sm" style="margin-top: 14px;">Abrir Algoritmos</a>
-          </article>
+        <div style="margin-top: 26px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;">
+            <div>
+              <span class="section-kicker" style="margin-bottom: 2px;">Tus Aplicaciones</span>
+              <h2 style="font-size: 1.2rem; font-weight: 800;">Accesibles según tus materias</h2>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="wsEditSubjectsBtn">Editar materias</button>
+          </div>
+          <div class="app-launcher-grid" id="wsAppsGrid"></div>
         </div>
       </section>
 
