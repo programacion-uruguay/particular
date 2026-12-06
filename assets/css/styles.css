@@ -3090,4 +3090,26 @@ h1, h2, h3, h4 {
   }
 }
 
+body.launcher-subpage-mode {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+}
+
+body.launcher-subpage-mode .app-shell {
+  display: block;
+  min-height: auto;
+}
+
+body.launcher-subpage-mode .app-main {
+  margin-left: 0 !important;
+  max-width: 1160px;
+  margin: 0 auto !important;
+  padding: 26px 24px 60px !important;
+}
+
+body.launcher-subpage-mode .launcher-nav-pills {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+
 

@@ -21,13 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function initSubpageSidebarShell() {
   const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const subpageShell = document.getElementById('subpageShell');
   const publicHdr = document.getElementById('publicSubpageHeader');
   const appSidebar = document.getElementById('appSidebar');
   const sidebarBackdrop = document.getElementById('sidebarBackdrop');
   const sidebarMobileBtn = document.getElementById('sidebarMobileBtn');
-  const sidebarUserName = document.getElementById('sidebarUserName');
-  const sidebarUserMeta = document.getElementById('sidebarUserMeta');
-  const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
 
   const isEmbed = new URLSearchParams(window.location.search).get('embed') === '1';
   if (isEmbed) {
@@ -46,30 +44,57 @@ function initSubpageSidebarShell() {
   }
 
   if (publicHdr) publicHdr.style.display = 'none';
-  if (appSidebar) appSidebar.style.display = 'flex';
-  if (sidebarUserName) sidebarUserName.textContent = user.name;
-  if (sidebarUserMeta) {
-    sidebarUserMeta.textContent = (user.institute && user.career)
-      ? `${user.institute} · ${user.career}`
-      : user.email;
-  }
+  if (appSidebar) appSidebar.style.display = 'none';
+  if (sidebarBackdrop) sidebarBackdrop.style.display = 'none';
+  if (sidebarMobileBtn) sidebarMobileBtn.style.display = 'none';
 
-  if (sidebarMobileBtn && appSidebar && sidebarBackdrop) {
-    sidebarMobileBtn.addEventListener('click', () => {
-      appSidebar.classList.add('open');
-      sidebarBackdrop.classList.add('open');
-    });
-    sidebarBackdrop.addEventListener('click', () => {
-      appSidebar.classList.remove('open');
-      sidebarBackdrop.classList.remove('open');
-    });
-  }
+  document.body.classList.add('launcher-subpage-mode');
 
-  if (sidebarLogoutBtn) {
-    sidebarLogoutBtn.addEventListener('click', () => {
-      logoutUser();
-      window.location.href = '../index.html';
+  if (subpageShell && !document.getElementById('launcherSubpageTopbar') && typeof MENU_CONFIG !== 'undefined') {
+    const currentFile = window.location.pathname.split('/').pop() || '';
+    const allowedCourses = typeof getUserAllowedCourseIds === 'function' ? getUserAllowedCourseIds(user) : null;
+    const navItems = MENU_CONFIG.sidebarNav.filter(item => {
+      if (item.action === 'edit-profile') return false;
+      if (!item.courses || allowedCourses === null) return true;
+      return item.courses.some(c => allowedCourses.includes(c));
     });
+
+    const topbar = document.createElement('header');
+    topbar.id = 'launcherSubpageTopbar';
+    topbar.className = 'launcher-topbar';
+    topbar.innerHTML = `
+      <div class="launcher-topbar-inner">
+        <div class="launcher-brand-group">
+          <a href="../index.html" class="brand">
+            <span class="brand-mark">&lt;/&gt;</span>
+            <span>Profe.dev</span>
+          </a>
+          <span class="launcher-user-badge">${user.name}</span>
+        </div>
+
+        <nav class="launcher-nav-pills">
+          ${navItems.map(item => {
+            const isActive = item.page === currentFile;
+            return `<a href="../${item.href}" class="launcher-pill ${isActive ? 'active' : ''}">${item.icon} ${item.label}</a>`;
+          }).join('')}
+        </nav>
+
+        <div class="launcher-actions">
+          <a href="../index.html#perfil" class="btn btn-secondary btn-sm">🎓 Materias</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="launcherSubpageLogoutBtn" style="color: var(--danger);">Salir</button>
+        </div>
+      </div>
+    `;
+
+    subpageShell.insertAdjacentElement('beforebegin', topbar);
+
+    const logoutBtn = document.getElementById('launcherSubpageLogoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        logoutUser();
+        window.location.href = '../index.html';
+      });
+    }
   }
 }
 
@@ -277,11 +302,32 @@ function initSchedulePage() {
     `).join('');
   }
 
+  function renderLauncherTopNav(user) {
+    const navEl = document.getElementById('launcherNavPills');
+    if (!navEl || typeof MENU_CONFIG === 'undefined') return;
+    const allowedCourses = typeof getUserAllowedCourseIds === 'function' ? getUserAllowedCourseIds(user) : null;
+    const navItems = MENU_CONFIG.sidebarNav.filter(item => {
+      if (item.action === 'edit-profile') return false;
+      if (!item.courses || allowedCourses === null) return true;
+      return item.courses.some(c => allowedCourses.includes(c));
+    });
+
+    navEl.innerHTML = navItems.map(item => {
+      if (item.wsView) {
+        return `<button type="button" class="launcher-pill ${item.wsView === 'overview' ? 'active' : ''}" data-ws-view="${item.wsView}">${item.icon} ${item.label}</button>`;
+      }
+      return `<a href="${item.href}" class="launcher-pill">${item.icon} ${item.label}</a>`;
+    }).join('');
+  }
+
   function syncLoggedInView() {
     const user = getCurrentUser();
     if (!publicLanding || !studentWorkspace) return;
 
     renderDynamicMenus();
+    if (user) {
+      renderLauncherTopNav(user);
+    }
     bindDynamicSidebarActions();
 
     if (user) {
@@ -308,7 +354,9 @@ function initSchedulePage() {
 
       renderWorkspaceApps(user);
 
-      if (!user.onboardingDone || window.location.hash === '#perfil') {
+      if (window.location.hash === '#horarios') {
+        switchWorkspaceView('calendar');
+      } else if (!user.onboardingDone || window.location.hash === '#perfil') {
         openOnboardingModal(user);
       }
     } else {
