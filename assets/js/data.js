@@ -234,7 +234,7 @@ function formatICSDate(date) {
 }
 
 // Pega aquí la URL de tu Google Apps Script (/exec) para crear reuniones reales de Zoom Pro y enviar emails:
-const ZOOM_APPS_SCRIPT_URL = '';
+const ZOOM_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz1MUDXhXVK17l4zb9txw6dzeV59digHGEoK5TvsPbvshIBGaY8RDHdL8zxWdG9lFDBnw/exec';
 
 function generateZoomMeetingLocal(slot, studentName, subject) {
   const rand9 = Math.floor(100000000 + Math.random() * 900000000);
