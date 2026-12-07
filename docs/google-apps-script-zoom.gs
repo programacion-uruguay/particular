@@ -39,6 +39,8 @@ function handleCreate(data) {
 
   const startDate = new Date(data.startTime);
   const endDate = new Date(startDate.getTime() + durationMinutes * 60 * 1000);
+  // Zoom con timezone 'America/Montevideo' espera hora local sin 'Z' (ej. 2026-12-08T07:00:00)
+  const zoomStartTime = data.localStartNoTz || Utilities.formatDate(startDate, 'America/Montevideo', "yyyy-MM-dd'T'HH:mm:ss");
 
   let zoomResult = {
     joinUrl: '',
@@ -50,7 +52,7 @@ function handleCreate(data) {
   if (modality.indexOf('Zoom') !== -1) {
     zoomResult = createZoomMeeting({
       topic: `Clase Particular: ${subject} (${studentName})`,
-      startTimeIso: startDate.toISOString(),
+      startTimeLocal: zoomStartTime,
       durationMinutes: durationMinutes
     });
   }
@@ -134,18 +136,23 @@ function handleCancel(data) {
   const parentEmail = data.parentEmail || '';
   const subject = data.subject || 'Programación';
   const modality = data.modality || '';
-  const meetingNumericId = data.meetingNumericId || '';
+  const meetingNumericId = String(data.meetingNumericId || '').replace(/\s+/g, '');
   const calendarEventId = data.calendarEventId || '';
 
-  // 1. Borrar reunión en Zoom si existe
-  if (meetingNumericId) {
+  let zoomDeleted = false;
+  let zoomDeleteStatus = 0;
+
+  // 1. Borrar reunión en Zoom si existe (requiere scope meeting:delete:meeting en Zoom Marketplace)
+  if (meetingNumericId && meetingNumericId !== 'Presencial') {
     try {
       const token = getZoomAccessToken();
-      UrlFetchApp.fetch(`https://api.zoom.us/v2/meetings/${encodeURIComponent(meetingNumericId)}`, {
+      const delResp = UrlFetchApp.fetch(`https://api.zoom.us/v2/meetings/${encodeURIComponent(meetingNumericId)}`, {
         method: 'delete',
         headers: { Authorization: `Bearer ${token}` },
         muteHttpExceptions: true
       });
+      zoomDeleteStatus = delResp.getResponseCode();
+      zoomDeleted = zoomDeleteStatus === 204 || zoomDeleteStatus === 200;
     } catch (e) {
       // Ignorar si ya fue eliminada en Zoom
     }
@@ -201,7 +208,7 @@ function handleCancel(data) {
   }
 
   return ContentService
-    .createTextOutput(JSON.stringify({ ok: true, cancelled: true }))
+    .createTextOutput(JSON.stringify({ ok: true, cancelled: true, zoomDeleted, zoomDeleteStatus }))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -232,7 +239,7 @@ function getZoomAccessToken() {
   return json.access_token;
 }
 
-function createZoomMeeting({ topic, startTimeIso, durationMinutes }) {
+function createZoomMeeting({ topic, startTimeLocal, durationMinutes }) {
   const token = getZoomAccessToken();
   const resp = UrlFetchApp.fetch('https://api.zoom.us/v2/users/me/meetings', {
     method: 'post',
@@ -241,7 +248,7 @@ function createZoomMeeting({ topic, startTimeIso, durationMinutes }) {
     payload: JSON.stringify({
       topic: topic,
       type: 2, // Reunión programada
-      start_time: startTimeIso,
+      start_time: startTimeLocal,
       duration: durationMinutes,
       timezone: 'America/Montevideo',
       settings: {

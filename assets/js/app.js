@@ -786,13 +786,14 @@ function initSchedulePage() {
 
         if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
           try {
+            const numericId = b.zoom?.numericId || String(b.zoom?.meetingId || '').replace(/\s+/g, '');
             await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({
                 action: 'cancel',
                 calendarEventId: b.calendarEventId || '',
-                meetingNumericId: b.zoom?.numericId || '',
+                meetingNumericId: numericId,
                 studentName: b.studentName,
                 studentEmail: b.studentEmail,
                 parentEmail: b.parentEmail || '',
@@ -1108,6 +1109,11 @@ function initSchedulePage() {
 
     let zoomData = null;
 
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const localDatePart = `${startDate.getFullYear()}-${pad2(startDate.getMonth() + 1)}-${pad2(startDate.getDate())}`;
+    const localStartNoTz = `${localDatePart}T${activeSlot.start}:00`;
+    const startTimeUy = `${localStartNoTz}-03:00`;
+
     const payload = {
       studentName,
       studentEmail,
@@ -1120,7 +1126,8 @@ function initSchedulePage() {
       start: activeSlot.start,
       end: computedEnd,
       topic: `Clase Particular (${modality}): ${subject} (${studentName})`,
-      startTime: startDate.toISOString(),
+      startTime: startTimeUy,
+      localStartNoTz,
       durationMinutes
     };
 
