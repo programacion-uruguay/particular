@@ -918,6 +918,16 @@ function initSchedulePage() {
       contactWrap.style.display = (!hasEmail || !hasPhone) ? 'grid' : 'none';
     }
 
+    const subjectSelect = document.getElementById('studentSubject');
+    if (subjectSelect) {
+      const userSubs = user && Array.isArray(user.subjects) ? user.subjects.filter(Boolean) : [];
+      if (userSubs.length > 0) {
+        subjectSelect.innerHTML = userSubs.map(s => `<option value="${s}">${s}</option>`).join('');
+      } else {
+        subjectSelect.innerHTML = `<option value="Sin materia registrada">Sin materia registrada (configura en Materias)</option>`;
+      }
+    }
+
     const modalitySelect = document.getElementById('studentModality');
     const durationSelect = document.getElementById('studentDuration');
     const modalityNote = document.getElementById('modalityScheduleNote');
