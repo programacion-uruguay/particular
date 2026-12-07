@@ -915,6 +915,11 @@ function initSchedulePage() {
 
 function initCampusPage() {
   let courses = loadState(STORAGE_KEYS.COURSES, DEFAULT_COURSES);
+  DEFAULT_COURSES.forEach(defCourse => {
+    if (!courses.some(c => c.id === defCourse.id)) {
+      courses.push(defCourse);
+    }
+  });
   const allowedCourses = typeof getUserAllowedCourseIds === 'function' ? getUserAllowedCourseIds() : null;
   if (allowedCourses !== null) {
     courses = courses.filter(c => allowedCourses.includes(c.id));

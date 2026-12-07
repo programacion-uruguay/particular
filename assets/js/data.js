@@ -174,6 +174,93 @@ const DEFAULT_COURSES = [
         explanation: '`WHERE` filtra filas antes de agrupar; `HAVING` filtra grupos después de aplicar `GROUP BY`.'
       }
     ]
+  },
+  {
+    id: 'prog_av',
+    title: 'Programación Avanzada / POO (.NET, Java, C++)',
+    level: 'FING / Tecnólogo / ORT / UCU / UDE',
+    description: 'Programación Orientada a Objetos, UML, patrones, SOLID, APIs REST, Java EE / .NET (C#) y PHP.',
+    modules: [
+      {
+        id: 'm5-poo',
+        title: 'Módulo 1: POO, Herencia, Polimorfismo y SOLID',
+        subtitle: 'Diseño modular y buenas prácticas',
+        materials: [
+          {
+            id: 'mat-poo-1',
+            type: 'Guía PDF',
+            title: 'Resumen de principios SOLID y patrones frecuentes',
+            content: 'S — Single Responsibility: una clase, una única razón de cambio.\nO — Open/Closed: abierto a extensión, cerrado a modificación.\nL — Liskov Substitution.\nI — Interface Segregation.\nD — Dependency Inversion.'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: '¿Qué principio SOLID indica que debemos depender de abstracciones (interfaces) y no de implementaciones concretas?',
+        options: ['Single Responsibility', 'Open/Closed', 'Dependency Inversion', 'Interface Segregation'],
+        correct: 2,
+        explanation: 'Dependency Inversion (D) promueve acoplarse a interfaces o clases abstractas.'
+      }
+    ]
+  },
+  {
+    id: 'discreta',
+    title: 'Matemática Discreta y Lógica',
+    level: 'FING / Tecnólogo / UCU / UDE',
+    description: 'Lógica proposicional y de predicados, inducción completa, conjuntos, relaciones, combinatoria y grafos.',
+    modules: [
+      {
+        id: 'm6-disc',
+        title: 'Módulo 1: Lógica, Inducción y Grafos',
+        subtitle: 'Bases matemáticas para computación',
+        materials: [
+          {
+            id: 'mat-disc-1',
+            type: 'Guía PDF',
+            title: 'Pasos para demostrar por Inducción Completa',
+            content: '1. Caso base: verificar P(n0).\n2. Hipótesis inductiva (HI): suponer válido P(k).\n3. Tesis inductiva: demostrar P(k+1) usando la HI.'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: 'En un grafo no dirigido con V vértices de grado 3 cada uno, si tiene 6 aristas, ¿cuántos vértices tiene?',
+        options: ['3', '4', '6', '12'],
+        correct: 1,
+        explanation: 'Por el lema del apretón de manos: suma de grados = 2 * E = 12. Como cada vértice tiene grado 3, V = 12 / 3 = 4.'
+      }
+    ]
+  },
+  {
+    id: 'sistemas',
+    title: 'Arquitectura, Sistemas Operativos y Redes',
+    level: 'FING / Tecnólogo / UTU CTT / ORT / UCU / UDE',
+    description: 'Representación binaria y hexadecimal, arquitectura de computadoras, procesos, memoria, redes TCP/IP y seguridad.',
+    modules: [
+      {
+        id: 'm7-sist',
+        title: 'Módulo 1: Binario, Hexadecimal y Redes',
+        subtitle: 'Sistemas numéricos y capa de red',
+        materials: [
+          {
+            id: 'mat-sist-1',
+            type: 'Guía PDF',
+            title: 'Conversión rápida Binario ↔ Hexadecimal',
+            content: 'Cada dígito hexadecimal equivale exactamente a 4 bits (un nibble).\nEjemplo: 1010 1111 (bin) = A F (hex) = 175 (dec).'
+          }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        question: '¿Cuántos bits representa un dígito hexadecimal?',
+        options: ['2 bits', '4 bits', '8 bits', '16 bits'],
+        correct: 1,
+        explanation: 'Como 2^4 = 16, cada símbolo hexadecimal (0-9, A-F) codifica exactamente 4 bits.'
+      }
+    ]
   }
 ];
 
@@ -364,21 +451,42 @@ function loginWithGoogleProfile({ name, email, picture }) {
 }
 
 const INSTITUTES_DATA = {
-  'UTU': ['Programación (Bachillerato / EMT)', 'Tecnólogo en Informática'],
-  'FING (UdelaR)': ['Ingeniería en Computación', 'Tecnólogo en Informática', 'Licenciatura en Computación'],
-  'ORT': ['Ingeniería en Sistemas', 'Licenciatura en Sistemas', 'Analista en Tecnologías de la Información'],
-  'UCU': ['Ingeniería en Informática', 'Licenciatura en Informática', 'Analista en Informática'],
-  'UM': ['Ingeniería en Informática', 'Licenciatura en Informática'],
-  'BIOS': ['Analista Programador', 'Técnico en Desarrollo Web / Software']
+  'Udelar — FING': [
+    'Ingeniería en Computación (5 años)',
+    'Analista en Computación (3 años)'
+  ],
+  'Udelar / UTU — Tecnólogo en Informática': [
+    'Tecnólogo en Informática (3 años / 6 semestres)'
+  ],
+  'UTU — Cursos Técnicos Terciarios (CTT)': [
+    'CTT Redes y Software',
+    'Programación (Bachillerato / EMT)'
+  ],
+  'Universidad ORT Uruguay': [
+    'Analista Programador / AI Software Developer',
+    'Analista en Tecnologías de la Información',
+    'Ingeniería en Sistemas',
+    'Licenciatura en Sistemas'
+  ],
+  'Universidad Católica (UCU)': [
+    'Tecnicatura en Desarrollador de Software (2 años)',
+    'Analista en Informática (3 años)',
+    'Ingeniería en Informática'
+  ],
+  'Universidad de la Empresa (UDE)': [
+    'Analista en Tecnología Informática (2 años)',
+    'Analista en Ingeniería Informática (3 años)'
+  ]
 };
 
 const SUBJECTS_LIST = [
-  'Programación 1',
-  'Estructuras de Datos y Algoritmos',
-  'Desarrollo Web (HTML/CSS/JS)',
-  'Bases de Datos (SQL)',
-  'Matemática / Discreta',
-  'Arquitectura de Computadoras'
+  'Programación 1 / Principios (Pseudocódigo, Python, C)',
+  'Programación 2 / EDA / Algoritmos (C/C++, Java, C#)',
+  'Programación 3 y 4 / POO / Avanzada (.NET, Java, PHP)',
+  'Desarrollo Web (HTML, CSS, JS, React, Node)',
+  'Bases de Datos (SQL, T-SQL, NoSQL)',
+  'Matemática Discreta y Lógica',
+  'Arquitectura, Sistemas Operativos y Redes'
 ];
 
 function updateUserAcademicProfile(email, { institute, career, subjects }) {
@@ -412,16 +520,27 @@ function getWeekMonday(weekOffset = 0) {
 }
 
 const SUBJECT_TO_COURSE_ID = {
+  // Nombres actuales
+  'Programación 1 / Principios (Pseudocódigo, Python, C)': 'prog1',
+  'Programación 2 / EDA / Algoritmos (C/C++, Java, C#)': 'eda',
+  'Programación 3 y 4 / POO / Avanzada (.NET, Java, PHP)': 'prog_av',
+  'Desarrollo Web (HTML, CSS, JS, React, Node)': 'web',
+  'Bases de Datos (SQL, T-SQL, NoSQL)': 'sql',
+  'Matemática Discreta y Lógica': 'discreta',
+  'Arquitectura, Sistemas Operativos y Redes': 'sistemas',
+  // Compatibilidad con perfiles guardados anteriormente
   'Programación 1': 'prog1',
   'Estructuras de Datos y Algoritmos': 'eda',
   'Desarrollo Web (HTML/CSS/JS)': 'web',
-  'Bases de Datos (SQL)': 'sql'
+  'Bases de Datos (SQL)': 'sql',
+  'Matemática / Discreta': 'discreta',
+  'Arquitectura de Computadoras': 'sistemas'
 };
 
 function getUserAllowedCourseIds(user = getCurrentUser()) {
   if (!user) return null;
   if (!Array.isArray(user.subjects) || user.subjects.length === 0) return [];
-  return user.subjects.map(s => SUBJECT_TO_COURSE_ID[s]).filter(Boolean);
+  return [...new Set(user.subjects.map(s => SUBJECT_TO_COURSE_ID[s]).filter(Boolean))];
 }
 
 const STUDENT_APPS_CATALOG = [
@@ -533,7 +652,7 @@ const STUDENT_APPS_CATALOG = [
     icon: '💻',
     desc: 'Escribe y ejecuta código JavaScript con consola integrada.',
     href: 'pages/campus.html?tab=apps',
-    courses: ['prog1', 'eda', 'web']
+    courses: ['prog1', 'eda', 'prog_av', 'web']
   },
   {
     title: 'Conversor Numérico',
@@ -543,7 +662,7 @@ const STUDENT_APPS_CATALOG = [
     icon: '🔢',
     desc: 'Convierte entre Decimal, Binario y Hexadecimal al instante.',
     href: 'pages/campus.html?tab=apps',
-    courses: ['prog1', 'eda']
+    courses: ['prog1', 'eda', 'sistemas']
   },
   {
     title: 'Autoevaluación Rápida',
@@ -553,7 +672,7 @@ const STUDENT_APPS_CATALOG = [
     icon: '✅',
     desc: 'Preguntas tipo parcial del curso seleccionado con corrección.',
     href: 'pages/campus.html?tab=apps',
-    courses: ['prog1', 'eda', 'web', 'sql']
+    courses: ['prog1', 'eda', 'prog_av', 'web', 'sql', 'discreta', 'sistemas']
   }
 ];
 
