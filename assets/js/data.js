@@ -4,7 +4,7 @@
  */
 
 const STORAGE_KEYS = {
-  SLOTS: 'profe_particular_slots_v2',
+  SLOTS: 'profe_particular_slots_v3',
   BOOKINGS: 'profe_particular_bookings_v2',
   COMPLETED: 'profe_particular_completed_v1',
   COURSES: 'profe_particular_courses_v1',
@@ -12,13 +12,7 @@ const STORAGE_KEYS = {
   CURRENT_USER: 'profe_particular_current_user_v1'
 };
 
-const DEFAULT_SLOTS = [
-  { id: 'lun-1900', day: 'Lunes', dateOffset: 1, start: '19:00', end: '20:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
-  { id: 'mar-1000', day: 'Martes', dateOffset: 2, start: '10:00', end: '11:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
-  { id: 'mie-1800', day: 'Miércoles', dateOffset: 3, start: '18:00', end: '19:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
-  { id: 'jue-0900', day: 'Jueves', dateOffset: 4, start: '09:00', end: '10:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' },
-  { id: 'vie-1600', day: 'Viernes', dateOffset: 5, start: '16:00', end: '17:00', modality: 'Zoom 1 a 1', focus: 'Ocupado', status: 'booked' }
-];
+const DEFAULT_SLOTS = [];
 
 const DEFAULT_COURSES = [
   {

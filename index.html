@@ -350,6 +350,7 @@
                 </div>
 
                 <div class="cal-legend">
+                  <span><span class="legend-dot" style="background: var(--accent-teal);"></span>Disponible</span>
                   <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
                   <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
                   <span class="tz-badge">GMT-3 · UY</span>
@@ -442,12 +443,18 @@
           <input type="email" id="studentEmail" class="form-control" placeholder="camila@ejemplo.com" required />
         </div>
         <div class="form-group">
+          <label for="studentModality">Modalidad de clase</label>
+          <select id="studentModality" class="form-control" required></select>
+          <p id="modalityScheduleNote" style="margin: 5px 0 0; font-size: 0.8rem; color: var(--text-secondary);"></p>
+        </div>
+        <div class="form-group">
           <label for="studentSubject">Materia / Lenguaje</label>
           <select id="studentSubject" class="form-control">
-            <option value="Programación 1 (Python)">Programación 1 (Python)</option>
-            <option value="Estructuras de Datos (Java / C++)">Estructuras de Datos (Java / C++)</option>
-            <option value="Desarrollo Web (HTML / CSS / JS)">Desarrollo Web (HTML / CSS / JS)</option>
-            <option value="Bases de Datos (SQL)">Bases de Datos (SQL)</option>
+            <option value="Programación 1 (Pascal / Python / C / Pseudocódigo)">Programación 1 (Pascal / Python / C / Pseudocódigo)</option>
+            <option value="Programación 2 / EDA / Algoritmos (C++ / Java / C#)">Programación 2 / EDA / Algoritmos (C++ / Java / C#)</option>
+            <option value="Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)">Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)</option>
+            <option value="Desarrollo Web (HTML / CSS / JS / React / Node)">Desarrollo Web (HTML / CSS / JS / React / Node)</option>
+            <option value="Bases de Datos (SQL / T-SQL / NoSQL)">Bases de Datos (SQL / T-SQL / NoSQL)</option>
             <option value="Otro / Consulta de Obligatorio">Otro / Consulta de Obligatorio</option>
           </select>
         </div>
@@ -455,7 +462,7 @@
           <label for="studentNotes">Tema o dudas puntuales (opcional)</label>
           <textarea id="studentNotes" class="form-control" rows="2" placeholder="Ej. Repasar recursión y punteros para el parcial del viernes"></textarea>
         </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Generar sala Zoom y confirmar</button>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Confirmar reserva</button>
       </form>
 
       <!-- Resultado de Confirmación -->
