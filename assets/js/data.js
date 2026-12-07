@@ -203,64 +203,6 @@ const DEFAULT_COURSES = [
         explanation: 'Dependency Inversion (D) promueve acoplarse a interfaces o clases abstractas.'
       }
     ]
-  },
-  {
-    id: 'discreta',
-    title: 'Matemática Discreta y Lógica',
-    level: 'FING / Tecnólogo / UCU / UDE',
-    description: 'Lógica proposicional y de predicados, inducción completa, conjuntos, relaciones, combinatoria y grafos.',
-    modules: [
-      {
-        id: 'm6-disc',
-        title: 'Módulo 1: Lógica, Inducción y Grafos',
-        subtitle: 'Bases matemáticas para computación',
-        materials: [
-          {
-            id: 'mat-disc-1',
-            type: 'Guía PDF',
-            title: 'Pasos para demostrar por Inducción Completa',
-            content: '1. Caso base: verificar P(n0).\n2. Hipótesis inductiva (HI): suponer válido P(k).\n3. Tesis inductiva: demostrar P(k+1) usando la HI.'
-          }
-        ]
-      }
-    ],
-    quiz: [
-      {
-        question: 'En un grafo no dirigido con V vértices de grado 3 cada uno, si tiene 6 aristas, ¿cuántos vértices tiene?',
-        options: ['3', '4', '6', '12'],
-        correct: 1,
-        explanation: 'Por el lema del apretón de manos: suma de grados = 2 * E = 12. Como cada vértice tiene grado 3, V = 12 / 3 = 4.'
-      }
-    ]
-  },
-  {
-    id: 'sistemas',
-    title: 'Arquitectura, Sistemas Operativos y Redes',
-    level: 'FING / Tecnólogo / UTU CTT / ORT / UCU / UDE',
-    description: 'Representación binaria y hexadecimal, arquitectura de computadoras, procesos, memoria, redes TCP/IP y seguridad.',
-    modules: [
-      {
-        id: 'm7-sist',
-        title: 'Módulo 1: Binario, Hexadecimal y Redes',
-        subtitle: 'Sistemas numéricos y capa de red',
-        materials: [
-          {
-            id: 'mat-sist-1',
-            type: 'Guía PDF',
-            title: 'Conversión rápida Binario ↔ Hexadecimal',
-            content: 'Cada dígito hexadecimal equivale exactamente a 4 bits (un nibble).\nEjemplo: 1010 1111 (bin) = A F (hex) = 175 (dec).'
-          }
-        ]
-      }
-    ],
-    quiz: [
-      {
-        question: '¿Cuántos bits representa un dígito hexadecimal?',
-        options: ['2 bits', '4 bits', '8 bits', '16 bits'],
-        correct: 1,
-        explanation: 'Como 2^4 = 16, cada símbolo hexadecimal (0-9, A-F) codifica exactamente 4 bits.'
-      }
-    ]
   }
 ];
 
@@ -484,9 +426,7 @@ const SUBJECTS_LIST = [
   'Programación 2 / EDA / Algoritmos (C/C++, Java, C#)',
   'Programación 3 y 4 / POO / Avanzada (.NET, Java, PHP)',
   'Desarrollo Web (HTML, CSS, JS, React, Node)',
-  'Bases de Datos (SQL, T-SQL, NoSQL)',
-  'Matemática Discreta y Lógica',
-  'Arquitectura, Sistemas Operativos y Redes'
+  'Bases de Datos (SQL, T-SQL, NoSQL)'
 ];
 
 function updateUserAcademicProfile(email, { institute, career, subjects }) {
@@ -526,15 +466,11 @@ const SUBJECT_TO_COURSE_ID = {
   'Programación 3 y 4 / POO / Avanzada (.NET, Java, PHP)': 'prog_av',
   'Desarrollo Web (HTML, CSS, JS, React, Node)': 'web',
   'Bases de Datos (SQL, T-SQL, NoSQL)': 'sql',
-  'Matemática Discreta y Lógica': 'discreta',
-  'Arquitectura, Sistemas Operativos y Redes': 'sistemas',
   // Compatibilidad con perfiles guardados anteriormente
   'Programación 1': 'prog1',
   'Estructuras de Datos y Algoritmos': 'eda',
   'Desarrollo Web (HTML/CSS/JS)': 'web',
-  'Bases de Datos (SQL)': 'sql',
-  'Matemática / Discreta': 'discreta',
-  'Arquitectura de Computadoras': 'sistemas'
+  'Bases de Datos (SQL)': 'sql'
 };
 
 function getUserAllowedCourseIds(user = getCurrentUser()) {
@@ -662,7 +598,7 @@ const STUDENT_APPS_CATALOG = [
     icon: '🔢',
     desc: 'Convierte entre Decimal, Binario y Hexadecimal al instante.',
     href: 'pages/campus.html?tab=apps',
-    courses: ['prog1', 'eda', 'sistemas']
+    courses: ['prog1', 'eda']
   },
   {
     title: 'Autoevaluación Rápida',
@@ -672,7 +608,7 @@ const STUDENT_APPS_CATALOG = [
     icon: '✅',
     desc: 'Preguntas tipo parcial del curso seleccionado con corrección.',
     href: 'pages/campus.html?tab=apps',
-    courses: ['prog1', 'eda', 'prog_av', 'web', 'sql', 'discreta', 'sistemas']
+    courses: ['prog1', 'eda', 'prog_av', 'web', 'sql']
   }
 ];
 
