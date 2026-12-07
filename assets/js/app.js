@@ -574,7 +574,8 @@ function initSchedulePage() {
         `;
       }
 
-      // Bloques disponibles según horario y temporada
+      // Bloques disponibles según horario, temporada y anticipación (1 hora)
+      const nowMs = Date.now();
       const dayTemplates = getScheduleSlotsForDay(d, dateObj);
       dayTemplates.forEach(tpl => {
         const sStart = timeToMinutes(tpl.start);
@@ -586,11 +587,51 @@ function initSchedulePage() {
         });
         if (overlapsBooked || tpl.allowedModalities.length === 0) return;
 
+        const topPx = ((sStart - START_HOUR * 60) / 60) * HOUR_HEIGHT + 2;
+        const heightPx = Math.max(((sEnd - sStart) / 60) * HOUR_HEIGHT - 4, 22);
+
+        const slotStartDate = new Date(dateObj);
+        slotStartDate.setHours(Math.floor(sStart / 60), sStart % 60, 0, 0);
+        const diffMs = slotStartDate.getTime() - nowMs;
+
+        // 1. Horario ya pasado -> no se puede reservar
+        if (diffMs <= 0) {
+          html += `
+            <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px; opacity: 0.6;" title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Horario pasado">
+              <span class="cal-event-title">Pasado</span>
+            </div>
+          `;
+          return;
+        }
+
+        // 2. Falta menos de 1 hora -> solo "Solicitar por WhatsApp"
+        if (diffMs < 60 * 60 * 1000) {
+          const waText = encodeURIComponent(`Hola! Quisiera solicitar una clase para el ${DAY_NAMES_FULL[d]} ${dateObj.getDate()}/${dateObj.getMonth() + 1} de ${tpl.start} a ${tpl.end}.`);
+          const waUrl = `https://wa.me/59899276901?text=${waText}`;
+          html += `
+            <a
+              href="${waUrl}"
+              target="_blank"
+              rel="noopener"
+              class="cal-event whatsapp-only"
+              style="top: ${topPx}px; height: ${heightPx}px;"
+              title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Falta menos de 1 hora: solicitar por WhatsApp"
+            >
+              <span class="cal-event-title">Solicitar por WhatsApp</span>
+            </a>
+          `;
+          return;
+        }
+
+        // 3. Al menos 1 hora de anticipación -> Disponible para reservar online
         const nextHourEnd = sStart + 120;
         const canExtend2h = dayTemplates.some(nt => {
           const nStart = timeToMinutes(nt.start);
           const nEnd = timeToMinutes(nt.end);
           if (nStart !== sEnd || nEnd < nextHourEnd) return false;
+          const nextStartDate = new Date(dateObj);
+          nextStartDate.setHours(Math.floor(nStart / 60), nStart % 60, 0, 0);
+          if (nextStartDate.getTime() - nowMs < 60 * 60 * 1000) return false;
           return !dayBookedSlots.some(b => {
             const bStart = timeToMinutes(b.start);
             const bEnd = timeToMinutes(b.end);
@@ -598,12 +639,11 @@ function initSchedulePage() {
           });
         }) && getAllowedModalitiesForSlot(d, sEnd, dateObj).length > 0;
 
-        const topPx = ((sStart - START_HOUR * 60) / 60) * HOUR_HEIGHT + 2;
-        const heightPx = Math.max(((sEnd - sStart) / 60) * HOUR_HEIGHT - 4, 22);
         const slotId = `avail-${weekKey}-${d}-${tpl.start.replace(':', '')}`;
         const slotObj = {
           id: slotId,
           weekKey,
+          dateISO: `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`,
           day: DAY_NAMES_FULL[d],
           dateOffset: d,
           start: tpl.start,
@@ -1053,8 +1093,18 @@ function initSchedulePage() {
     const subject = document.getElementById('studentSubject').value;
     const notes = document.getElementById('studentNotes').value.trim();
 
-    const startDate = getNextDateForOffset(activeSlot.dateOffset, activeSlot.start);
-    const endDate = getNextDateForOffset(activeSlot.dateOffset, computedEnd);
+    let startDate;
+    let endDate;
+    if (activeSlot.dateISO) {
+      const [y, mo, da] = activeSlot.dateISO.split('-').map(Number);
+      const [sh, sm] = activeSlot.start.split(':').map(Number);
+      const [eh, em] = computedEnd.split(':').map(Number);
+      startDate = new Date(y, mo - 1, da, sh, sm, 0, 0);
+      endDate = new Date(y, mo - 1, da, eh, em, 0, 0);
+    } else {
+      startDate = getNextDateForOffset(activeSlot.dateOffset, activeSlot.start);
+      endDate = getNextDateForOffset(activeSlot.dateOffset, computedEnd);
+    }
 
     let zoomData = null;
 
