@@ -411,6 +411,11 @@
           </div>
         </div>
 
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label for="onbPhone">Celular / WhatsApp <span style="font-weight: 400; color: var(--text-muted);">(opcional)</span></label>
+          <input type="tel" id="onbPhone" class="form-control" placeholder="Ej. 099 123 456" />
+        </div>
+
         <div class="form-group" style="margin-bottom: 18px;">
           <label>Materias que estás cursando</label>
           <div class="chip-group" id="onboardingSubjectsGroup"></div>
@@ -423,7 +428,7 @@
 
   <!-- Modal de Reserva Automática por Zoom -->
   <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
-    <div class="modal-dialog">
+    <div class="modal-dialog auth-modal-dialog">
       <div class="modal-header">
         <div>
           <span class="section-kicker" style="margin-bottom: 4px;">Reserva Automática Zoom</span>
@@ -433,21 +438,36 @@
         <button class="modal-close" id="closeZoomModal" aria-label="Cerrar">✕</button>
       </div>
 
-      <form id="zoomBookingForm">
-        <div class="form-group">
-          <label for="studentName">Tu nombre completo</label>
-          <input type="text" id="studentName" class="form-control" placeholder="Ej. Camila Rodríguez" required />
+      <form id="zoomBookingForm" style="display: flex; flex-direction: column; gap: 10px;">
+        <div id="bookingUserSummary" style="padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-subtle); font-size: 0.84rem; color: var(--text-secondary);"></div>
+
+        <div id="bookingContactWrap" class="auth-grid-2" style="display: none; gap: 10px;">
+          <div class="form-group" id="bookingEmailGroup" style="margin-bottom: 0; display: none;">
+            <label for="studentEmail">Correo electrónico *</label>
+            <input type="email" id="studentEmail" class="form-control" placeholder="tu@correo.com" />
+          </div>
+          <div class="form-group" id="bookingPhoneGroup" style="margin-bottom: 0; display: none;">
+            <label for="studentPhone">Celular / WhatsApp *</label>
+            <input type="tel" id="studentPhone" class="form-control" placeholder="Ej. 099 123 456" />
+          </div>
         </div>
-        <div class="form-group">
-          <label for="studentEmail">Correo electrónico (para el calendario)</label>
-          <input type="email" id="studentEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+
+        <div class="auth-grid-2" style="gap: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="studentModality">Modalidad</label>
+            <select id="studentModality" class="form-control" required></select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="studentDuration">Duración</label>
+            <select id="studentDuration" class="form-control" required>
+              <option value="60">1 hora</option>
+              <option value="120">2 horas</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="studentModality">Modalidad de clase</label>
-          <select id="studentModality" class="form-control" required></select>
-          <p id="modalityScheduleNote" style="margin: 5px 0 0; font-size: 0.8rem; color: var(--text-secondary);"></p>
-        </div>
-        <div class="form-group">
+        <p id="modalityScheduleNote" style="margin: -4px 0 0; font-size: 0.78rem; color: var(--text-secondary);"></p>
+
+        <div class="form-group" style="margin-bottom: 0;">
           <label for="studentSubject">Materia / Lenguaje</label>
           <select id="studentSubject" class="form-control">
             <option value="Programación 1 (Pascal / Python / C / Pseudocódigo)">Programación 1 (Pascal / Python / C / Pseudocódigo)</option>
@@ -458,11 +478,13 @@
             <option value="Otro / Consulta de Obligatorio">Otro / Consulta de Obligatorio</option>
           </select>
         </div>
-        <div class="form-group">
-          <label for="studentNotes">Tema o dudas puntuales (opcional)</label>
-          <textarea id="studentNotes" class="form-control" rows="2" placeholder="Ej. Repasar recursión y punteros para el parcial del viernes"></textarea>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="studentNotes">Tema o dudas (opcional)</label>
+          <textarea id="studentNotes" class="form-control" rows="2" placeholder="Ej. Repasar recursión y punteros"></textarea>
         </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Confirmar reserva</button>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 2px;">Confirmar reserva</button>
       </form>
 
       <!-- Resultado de Confirmación -->
@@ -541,10 +563,14 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="regEmail">Correo electrónico</label>
-              <input type="email" id="regEmail" class="form-control" placeholder="camila@ejemplo.com" required />
+              <label for="regEmail">Correo electrónico <span style="font-weight: 400; color: var(--text-muted);">(opcional)</span></label>
+              <input type="email" id="regEmail" class="form-control" placeholder="camila@ejemplo.com" />
             </div>
             <div class="form-group">
+              <label for="regPhone">Celular <span style="font-weight: 400; color: var(--text-muted);">(opcional)</span></label>
+              <input type="tel" id="regPhone" class="form-control" placeholder="Ej. 099 123 456" />
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
               <label for="regPassword">Contraseña</label>
               <input type="password" id="regPassword" class="form-control" placeholder="Mínimo 4 caracteres" minlength="4" required />
             </div>

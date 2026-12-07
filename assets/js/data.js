@@ -285,22 +285,24 @@ function getCurrentUser() {
   return loadState(STORAGE_KEYS.CURRENT_USER, null);
 }
 
-function registerUser({ name, email, password, level }) {
+function registerUser({ name, email, password, level, phone }) {
   const users = loadState(STORAGE_KEYS.USERS, []);
-  const cleanEmail = email.trim().toLowerCase();
-  if (users.some(u => u.email === cleanEmail)) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPhone = (phone || '').trim();
+  if (cleanEmail && users.some(u => u.email === cleanEmail)) {
     return { ok: false, error: 'Ya existe un usuario registrado con ese correo.' };
   }
   const newUser = {
     id: `usr-${Date.now()}`,
     name: name.trim(),
     email: cleanEmail,
+    phone: cleanPhone,
     password,
     level: level || 'General'
   };
   users.push(newUser);
   saveState(STORAGE_KEYS.USERS, users);
-  const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, level: newUser.level };
+  const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, phone: newUser.phone, level: newUser.level };
   saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
   return { ok: true, user: sessionUser };
 }
@@ -316,6 +318,7 @@ function loginUser({ email, password }) {
     id: found.id,
     name: found.name,
     email: found.email,
+    phone: found.phone || '',
     level: found.level,
     institute: found.institute || '',
     career: found.career || '',
@@ -358,6 +361,7 @@ function loginWithGoogleProfile({ name, email, picture }) {
       id: `usr-g-${Date.now()}`,
       name: name.trim(),
       email: cleanEmail,
+      phone: '',
       password: '',
       level: 'Google',
       provider: 'google',
@@ -374,6 +378,7 @@ function loginWithGoogleProfile({ name, email, picture }) {
     id: user.id,
     name: user.name,
     email: user.email,
+    phone: user.phone || '',
     level: user.level,
     provider: 'google',
     picture: picture || user.picture || '',
@@ -423,12 +428,20 @@ const SUBJECTS_LIST = [
   'Bases de Datos (SQL, T-SQL, NoSQL)'
 ];
 
-function updateUserAcademicProfile(email, { institute, career, subjects }) {
-  const cleanEmail = email.trim().toLowerCase();
+function updateUserAcademicProfile(email, { institute, career, subjects, phone }) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPhone = typeof phone === 'string' ? phone.trim() : undefined;
   const users = loadState(STORAGE_KEYS.USERS, []);
   const updatedUsers = users.map(u => {
     if (u.email === cleanEmail) {
-      return { ...u, institute, career, subjects, onboardingDone: true };
+      return {
+        ...u,
+        institute,
+        career,
+        subjects,
+        ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
+        onboardingDone: true
+      };
     }
     return u;
   });
@@ -436,7 +449,43 @@ function updateUserAcademicProfile(email, { institute, career, subjects }) {
 
   const curr = getCurrentUser();
   if (curr && curr.email === cleanEmail) {
-    const nextCurr = { ...curr, institute, career, subjects, onboardingDone: true };
+    const nextCurr = {
+      ...curr,
+      institute,
+      career,
+      subjects,
+      ...(cleanPhone !== undefined ? { phone: cleanPhone } : {}),
+      onboardingDone: true
+    };
+    saveState(STORAGE_KEYS.CURRENT_USER, nextCurr);
+    return nextCurr;
+  }
+  return curr;
+}
+
+function updateUserContact(userId, { email, phone }) {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanPhone = (phone || '').trim();
+  const users = loadState(STORAGE_KEYS.USERS, []);
+  const updatedUsers = users.map(u => {
+    if (u.id === userId || (cleanEmail && u.email === cleanEmail)) {
+      return {
+        ...u,
+        email: cleanEmail || u.email,
+        phone: cleanPhone || u.phone || ''
+      };
+    }
+    return u;
+  });
+  saveState(STORAGE_KEYS.USERS, updatedUsers);
+
+  const curr = getCurrentUser();
+  if (curr && (curr.id === userId || (cleanEmail && curr.email === cleanEmail))) {
+    const nextCurr = {
+      ...curr,
+      email: cleanEmail || curr.email,
+      phone: cleanPhone || curr.phone || ''
+    };
     saveState(STORAGE_KEYS.CURRENT_USER, nextCurr);
     return nextCurr;
   }

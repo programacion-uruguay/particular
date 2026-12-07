@@ -1189,9 +1189,11 @@ h1, h2, h3, h4 {
 }
 
 .auth-form-panel {
-  height: 196px;
+  min-height: 196px;
+  height: auto;
   display: flex;
   flex-direction: column;
+  gap: 12px;
   justify-content: space-between;
 }
 

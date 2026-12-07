@@ -586,6 +586,18 @@ function initSchedulePage() {
         });
         if (overlapsBooked || tpl.allowedModalities.length === 0) return;
 
+        const nextHourEnd = sStart + 120;
+        const canExtend2h = dayTemplates.some(nt => {
+          const nStart = timeToMinutes(nt.start);
+          const nEnd = timeToMinutes(nt.end);
+          if (nStart !== sEnd || nEnd < nextHourEnd) return false;
+          return !dayBookedSlots.some(b => {
+            const bStart = timeToMinutes(b.start);
+            const bEnd = timeToMinutes(b.end);
+            return nStart < bEnd && nextHourEnd > bStart;
+          });
+        }) && getAllowedModalitiesForSlot(d, sEnd, dateObj).length > 0;
+
         const topPx = ((sStart - START_HOUR * 60) / 60) * HOUR_HEIGHT + 2;
         const heightPx = Math.max(((sEnd - sStart) / 60) * HOUR_HEIGHT - 4, 22);
         const slotId = `avail-${weekKey}-${d}-${tpl.start.replace(':', '')}`;
@@ -596,6 +608,7 @@ function initSchedulePage() {
           dateOffset: d,
           start: tpl.start,
           end: tpl.end,
+          canExtend2h,
           isSummerSlot: !!tpl.isSummerSlot,
           allowedModalities: tpl.allowedModalities,
           status: 'available'
@@ -611,10 +624,9 @@ function initSchedulePage() {
             class="cal-event available"
             style="top: ${topPx}px; height: ${heightPx}px;"
             data-avail-id="${slotId}"
-            title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Disponible: ${modShort}"
+            title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Opciones: ${modShort}"
           >
-            <span class="cal-event-title">${tpl.isSummerSlot ? 'Verano' : 'Disponible'} · ${modShort}</span>
-            <span class="cal-event-time">${tpl.start}–${tpl.end}</span>
+            <span class="cal-event-title">${tpl.isSummerSlot ? 'Verano · Disponible' : 'Disponible'}</span>
           </div>
         `;
       });
@@ -782,6 +794,7 @@ function initSchedulePage() {
     const res = registerUser({
       name: document.getElementById('regName').value,
       email: document.getElementById('regEmail').value,
+      phone: document.getElementById('regPhone')?.value || '',
       password: document.getElementById('regPassword').value,
       level: document.getElementById('regLevel').value
     });
@@ -867,13 +880,46 @@ function initSchedulePage() {
   }
 
   /* --- Zoom Booking Modal --- */
+  function minutesToTimeStr(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
   function openZoomModal(slot, user) {
     activeSlot = slot;
     lastCreatedBooking = null;
-    zoomSlotSummary.textContent = `${slot.day} · ${slot.start} a ${slot.end}`;
     zoomBookingForm.reset();
 
+    const userSummary = document.getElementById('bookingUserSummary');
+    const contactWrap = document.getElementById('bookingContactWrap');
+    const emailGroup = document.getElementById('bookingEmailGroup');
+    const phoneGroup = document.getElementById('bookingPhoneGroup');
+    const emailInput = document.getElementById('studentEmail');
+    const phoneInput = document.getElementById('studentPhone');
+
+    const hasEmail = !!(user && user.email && user.email.trim());
+    const hasPhone = !!(user && user.phone && user.phone.trim());
+
+    if (userSummary && user) {
+      const parts = [user.name];
+      if (hasEmail) parts.push(user.email);
+      if (hasPhone) parts.push(`📱 ${user.phone}`);
+      userSummary.textContent = `Reservando como: ${parts.join(' · ')}`;
+    }
+
+    if (contactWrap && emailGroup && phoneGroup && emailInput && phoneInput) {
+      emailGroup.style.display = hasEmail ? 'none' : 'block';
+      phoneGroup.style.display = hasPhone ? 'none' : 'block';
+      emailInput.required = !hasEmail;
+      phoneInput.required = !hasPhone;
+      emailInput.value = hasEmail ? user.email : '';
+      phoneInput.value = hasPhone ? user.phone : '';
+      contactWrap.style.display = (!hasEmail || !hasPhone) ? 'grid' : 'none';
+    }
+
     const modalitySelect = document.getElementById('studentModality');
+    const durationSelect = document.getElementById('studentDuration');
     const modalityNote = document.getElementById('modalityScheduleNote');
     const mods = Array.isArray(slot.allowedModalities) && slot.allowedModalities.length
       ? slot.allowedModalities
@@ -882,21 +928,44 @@ function initSchedulePage() {
     if (modalitySelect) {
       modalitySelect.innerHTML = mods.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
     }
-    if (modalityNote) {
-      if (slot.isSummerSlot) {
-        modalityNote.textContent = '☀️ Horario de verano (hasta 1 de marzo): disponible todo menos Presencial en mi domicilio.';
-      } else if (mods.some(m => m.value.includes('domicilio') && !m.value.includes('mi domicilio'))) {
-        modalityNote.textContent = 'Nota: A domicilio tiene un mínimo de 2 horas por encuentro ($1.500).';
-      } else {
-        modalityNote.textContent = '';
-      }
-    }
 
-    if (user) {
-      document.getElementById('studentName').value = user.name;
-      document.getElementById('studentEmail').value = user.email;
-    }
-    zoomBookingForm.style.display = 'block';
+    const syncDurationAndSummary = () => {
+      const mod = modalitySelect ? modalitySelect.value : 'Clases Online (Zoom)';
+      const isDomicilio = mod.includes('domicilio') && !mod.includes('mi domicilio');
+      if (durationSelect) {
+        const opt1h = durationSelect.querySelector('option[value="60"]');
+        const opt2h = durationSelect.querySelector('option[value="120"]');
+        if (opt2h) opt2h.disabled = !slot.canExtend2h;
+        if (opt1h) opt1h.disabled = isDomicilio && slot.canExtend2h;
+        if (isDomicilio && slot.canExtend2h) {
+          durationSelect.value = '120';
+        } else if (!slot.canExtend2h) {
+          durationSelect.value = '60';
+        }
+      }
+      const dur = durationSelect ? Number(durationSelect.value) : 60;
+      const startMin = timeToMinutes(slot.start);
+      const endStr = dur === 120 ? minutesToTimeStr(startMin + 120) : slot.end;
+      zoomSlotSummary.textContent = `${slot.day} · ${slot.start} a ${endStr}`;
+
+      if (modalityNote) {
+        if (slot.isSummerSlot) {
+          modalityNote.textContent = '☀️ Verano (hasta 1 de marzo): disponible Zoom y A domicilio.';
+        } else if (isDomicilio) {
+          modalityNote.textContent = 'A domicilio requiere mínimo 2 horas por encuentro ($1.500).';
+        } else {
+          modalityNote.textContent = slot.canExtend2h
+            ? 'Puedes elegir 1 hora o adjuntar 2 horas seguidas.'
+            : 'Máximo 1 hora disponible en esta franja.';
+        }
+      }
+    };
+
+    if (modalitySelect) modalitySelect.onchange = syncDurationAndSummary;
+    if (durationSelect) durationSelect.onchange = syncDurationAndSummary;
+    syncDurationAndSummary();
+
+    zoomBookingForm.style.display = 'flex';
     zoomConfirmation.style.display = 'none';
     zoomModal.classList.add('open');
   }
@@ -912,18 +981,34 @@ function initSchedulePage() {
 
   zoomBookingForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const user = getCurrentUser();
+    let user = getCurrentUser();
     if (!activeSlot || !user) return;
 
-    const studentName = document.getElementById('studentName').value.trim();
-    const studentEmail = document.getElementById('studentEmail').value.trim();
+    const studentName = user.name;
+    const emailInput = document.getElementById('studentEmail');
+    const phoneInput = document.getElementById('studentPhone');
+    const studentEmail = (user.email || (emailInput ? emailInput.value : '')).trim().toLowerCase();
+    const studentPhone = (user.phone || (phoneInput ? phoneInput.value : '')).trim();
+
+    if (!studentEmail || !studentPhone) return;
+
+    if (typeof updateUserContact === 'function' && (!user.email || !user.phone)) {
+      user = updateUserContact(user.id, { email: studentEmail, phone: studentPhone }) || user;
+    }
+
     const modalityEl = document.getElementById('studentModality');
+    const durationEl = document.getElementById('studentDuration');
     const modality = modalityEl ? modalityEl.value : 'Clases Online (Zoom)';
+    const durationMinutes = durationEl ? Number(durationEl.value) : 60;
+    const computedEnd = durationMinutes === 120
+      ? minutesToTimeStr(timeToMinutes(activeSlot.start) + 120)
+      : activeSlot.end;
+
     const subject = document.getElementById('studentSubject').value;
     const notes = document.getElementById('studentNotes').value.trim();
 
     const startDate = getNextDateForOffset(activeSlot.dateOffset, activeSlot.start);
-    const endDate = getNextDateForOffset(activeSlot.dateOffset, activeSlot.end);
+    const endDate = getNextDateForOffset(activeSlot.dateOffset, computedEnd);
 
     let zoomData = null;
 
@@ -934,7 +1019,7 @@ function initSchedulePage() {
         body: JSON.stringify({
           topic: `Clase Particular (${modality}): ${subject} (${studentName})`,
           startTime: startDate.toISOString(),
-          durationMinutes: 60,
+          durationMinutes,
           studentEmail
         })
       });
@@ -957,23 +1042,26 @@ function initSchedulePage() {
       day: activeSlot.day,
       dateOffset: activeSlot.dateOffset,
       start: activeSlot.start,
-      end: activeSlot.end,
+      end: computedEnd,
+      durationMinutes,
       startISO: startDate.toISOString(),
       endISO: endDate.toISOString(),
       userEmail: user.email,
       studentName,
       studentEmail,
+      studentPhone,
       modality,
       subject,
       notes,
       zoom: zoomData
     };
 
+    const bookedSlot = { ...activeSlot, end: computedEnd, status: 'booked', modality };
     const exists = slots.some(s => s.id === activeSlot.id);
     if (exists) {
-      slots = slots.map(s => s.id === activeSlot.id ? { ...s, status: 'booked', modality } : s);
+      slots = slots.map(s => s.id === activeSlot.id ? bookedSlot : s);
     } else {
-      slots.push({ ...activeSlot, status: 'booked', modality });
+      slots.push(bookedSlot);
     }
     bookings.unshift(newBooking);
     saveState(STORAGE_KEYS.SLOTS, slots);
@@ -1072,6 +1160,7 @@ function initSchedulePage() {
       updateUserAcademicProfile(user.email, {
         institute: onbInstitute.value,
         career: onbCareer.value,
+        phone: document.getElementById('onbPhone')?.value || '',
         subjects
       });
       onboardingModal.classList.remove('open');
