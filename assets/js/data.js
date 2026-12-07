@@ -619,8 +619,7 @@ const STUDENT_APPS_CATALOG = [
 const MENU_CONFIG = {
   publicNav: [
     { id: 'inicio', label: 'Inicio', href: 'index.html#inicio', page: 'index.html' },
-    { id: 'trabajo', label: 'Datos de Trabajo', href: 'index.html#trabajo', page: 'index.html' },
-    { id: 'horarios', label: 'Horarios y Zoom', href: 'index.html#horarios', page: 'index.html' }
+    { id: 'trabajo', label: 'Datos de Trabajo', href: 'index.html#trabajo', page: 'index.html' }
   ],
   sidebarNav: [
     { id: 'overview', label: 'Mi Resumen', icon: '🏠', wsView: 'overview', href: 'index.html' },

@@ -43,7 +43,7 @@
             Elige tu horario disponible, genera tu sala de Zoom al instante y practica en nuestra Aula Virtual.
           </p>
           <div class="hero-cta">
-            <a href="#horarios" class="btn btn-primary">Ver horarios y reservar Zoom</a>
+            <button type="button" class="btn btn-primary" data-open-auth="true">Ver horarios y reservar Zoom</button>
             <a href="pages/campus.html" class="btn btn-secondary">Explorar Aula Virtual (Moodle)</a>
           </div>
           <div class="hero-facts">
@@ -197,7 +197,7 @@
                 <li>Material digital y acceso al Campus</li>
               </ul>
             </div>
-            <a href="#horarios" class="btn btn-primary">Elegir horario</a>
+            <button type="button" class="btn btn-primary" data-open-auth="true">Elegir horario</button>
           </article>
 
           <article class="card pricing-card">
@@ -211,7 +211,7 @@
                 <li>Zona La Blanqueada, Montevideo</li>
               </ul>
             </div>
-            <a href="#horarios" class="btn btn-secondary">Elegir horario</a>
+            <button type="button" class="btn btn-secondary" data-open-auth="true">Elegir horario</button>
           </article>
 
           <article class="card pricing-card">
@@ -228,7 +228,7 @@
                 <li>Ideal para sesiones intensivas</li>
               </ul>
             </div>
-            <a href="#horarios" class="btn btn-secondary">Elegir horario</a>
+            <button type="button" class="btn btn-secondary" data-open-auth="true">Elegir horario</button>
           </article>
         </div>
 
@@ -268,61 +268,6 @@
       </div>
     </section>
 
-    <!-- Horarios y Reserva Automática por Zoom -->
-    <section class="section" id="horarios">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-kicker">Agenda en Tiempo Real</span>
-          <h2 class="section-title">Horarios disponibles y reserva automática por Zoom</h2>
-          <p class="section-subtitle">
-            Selecciona un bloque disponible para generar tu enlace de Zoom al instante y descargar el recordatorio para tu calendario.
-          </p>
-        </div>
-
-        <div id="publicCalendarMount">
-          <div id="calendarModule">
-            <div class="cal-shell">
-              <div class="cal-topbar">
-                <div class="cal-nav-group">
-                  <button class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
-                  <button class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
-                  <button class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
-                  <span class="cal-week-label" id="calWeekLabel">Semana actual</span>
-                </div>
-
-                <div class="cal-legend">
-                  <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
-                  <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
-                  <span class="tz-badge">GMT-3 · UY</span>
-                </div>
-              </div>
-
-              <div class="cal-scroll">
-                <div class="cal-grid" id="weeklyCalendarGrid">
-                  <!-- Renderizado dinámicamente desde app.js -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Panel de Reservas Confirmadas -->
-            <div class="bookings-panel" id="bookingsPanel">
-              <div class="bookings-panel-header">
-                <div>
-                  <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
-                  <p id="bookingsAuthHint" style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
-                    Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.
-                  </p>
-                </div>
-                <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
-              </div>
-              <div id="bookingsList">
-                <!-- Renderizado dinámicamente -->
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- Footer -->
@@ -333,7 +278,6 @@
       </div>
       <div style="display: flex; gap: 18px;">
         <a href="#trabajo">Datos de Trabajo</a>
-        <a href="#horarios">Horarios Zoom</a>
         <a href="pages/campus.html">Aula Virtual (Moodle)</a>
         <a href="pages/algoritmos.html">Algoritmos</a>
       </div>
@@ -398,7 +342,48 @@
 
       <!-- Vista 2: Horarios y Zoom -->
       <section id="ws-calendar" class="ws-panel" style="display: none;">
-        <div id="wsCalendarMount"></div>
+        <div id="wsCalendarMount">
+          <div id="calendarModule">
+            <div class="cal-shell">
+              <div class="cal-topbar">
+                <div class="cal-nav-group">
+                  <button class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
+                  <button class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
+                  <button class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
+                  <span class="cal-week-label" id="calWeekLabel">Semana actual</span>
+                </div>
+
+                <div class="cal-legend">
+                  <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
+                  <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
+                  <span class="tz-badge">GMT-3 · UY</span>
+                </div>
+              </div>
+
+              <div class="cal-scroll">
+                <div class="cal-grid" id="weeklyCalendarGrid">
+                  <!-- Renderizado dinámicamente desde app.js -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel de Reservas Confirmadas -->
+            <div class="bookings-panel" id="bookingsPanel">
+              <div class="bookings-panel-header">
+                <div>
+                  <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
+                  <p id="bookingsAuthHint" style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                    Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.
+                  </p>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
+              </div>
+              <div id="bookingsList">
+                <!-- Renderizado dinámicamente -->
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>

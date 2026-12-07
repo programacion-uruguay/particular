@@ -599,6 +599,10 @@ function initSchedulePage() {
     if (e.target === authModal) closeAuth();
   });
 
+  document.querySelectorAll('[data-open-auth]').forEach(btn => {
+    btn.addEventListener('click', () => openAuthModal(null));
+  });
+
   document.querySelectorAll('[data-auth-tab]').forEach(tab => {
     tab.addEventListener('click', () => {
       const mode = tab.dataset.authTab;
