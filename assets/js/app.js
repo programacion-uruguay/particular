@@ -1014,6 +1014,8 @@ function initSchedulePage() {
       ? minutesToTimeStr(timeToMinutes(activeSlot.start) + 120)
       : activeSlot.end;
 
+    const parentEmailEl = document.getElementById('parentEmail');
+    const parentEmail = parentEmailEl ? parentEmailEl.value.trim().toLowerCase() : '';
     const subject = document.getElementById('studentSubject').value;
     const notes = document.getElementById('studentNotes').value.trim();
 
@@ -1022,23 +1024,60 @@ function initSchedulePage() {
 
     let zoomData = null;
 
-    try {
-      const resp = await fetch('/api/zoom-booking', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: `Clase Particular (${modality}): ${subject} (${studentName})`,
-          startTime: startDate.toISOString(),
-          durationMinutes,
-          studentEmail
-        })
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data && data.joinUrl) zoomData = data;
+    const payload = {
+      studentName,
+      studentEmail,
+      studentPhone,
+      parentEmail,
+      modality,
+      subject,
+      notes,
+      day: activeSlot.day,
+      start: activeSlot.start,
+      end: computedEnd,
+      topic: `Clase Particular (${modality}): ${subject} (${studentName})`,
+      startTime: startDate.toISOString(),
+      durationMinutes
+    };
+
+    if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
+      try {
+        const resp = await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.ok) {
+            zoomData = {
+              joinUrl: data.joinUrl || '',
+              meetingId: data.meetingId || 'Presencial',
+              numericId: data.numericId || '',
+              passcode: data.passcode || '-',
+              topic: payload.topic
+            };
+          }
+        }
+      } catch {
+        // Fallback si hay error de red
       }
-    } catch {
-      // Modo estático GitHub Pages
+    }
+
+    if (!zoomData) {
+      try {
+        const resp = await fetch('/api/zoom-booking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.joinUrl) zoomData = data;
+        }
+      } catch {
+        // Modo estático GitHub Pages
+      }
     }
 
     if (!zoomData) {
@@ -1060,6 +1099,7 @@ function initSchedulePage() {
       studentName,
       studentEmail,
       studentPhone,
+      parentEmail,
       modality,
       subject,
       notes,

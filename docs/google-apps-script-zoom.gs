@@ -1,0 +1,179 @@
+/**
+ * Google Apps Script — Reserva Real de Zoom Pro + Google Calendar + Email al Padre/Alumno y Docente
+ *
+ * Propiedades requeridas en Configuración del proyecto -> Propiedades de la secuencia de comandos:
+ *   ZOOM_ACCOUNT_ID   -> Account ID de tu app Server-to-Server OAuth en Zoom Marketplace
+ *   ZOOM_CLIENT_ID    -> Client ID de Zoom Marketplace
+ *   ZOOM_CLIENT_SECRET-> Client Secret de Zoom Marketplace
+ *   TEACHER_EMAIL     -> Tu correo (ej. tucorreo@gmail.com) para recibir copia de cada reserva
+ */
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const data = JSON.parse(raw);
+
+    const props = PropertiesService.getScriptProperties();
+    const teacherEmail = props.getProperty('TEACHER_EMAIL') || Session.getEffectiveUser().getEmail();
+
+    const studentName = data.studentName || 'Estudiante';
+    const studentEmail = data.studentEmail || '';
+    const studentPhone = data.studentPhone || '';
+    const parentEmail = data.parentEmail || '';
+    const modality = data.modality || 'Clases Online (Zoom)';
+    const subject = data.subject || 'Programación';
+    const notes = data.notes || '';
+    const durationMinutes = Number(data.durationMinutes) || 60;
+
+    const startDate = new Date(data.startTime);
+    const endDate = new Date(startDate.getTime() + durationMinutes * 60 * 1000);
+
+    let zoomResult = {
+      joinUrl: '',
+      meetingId: 'Presencial',
+      numericId: '',
+      passcode: '-'
+    };
+
+    if (modality.indexOf('Zoom') !== -1) {
+      zoomResult = createZoomMeeting({
+        topic: `Clase Particular: ${subject} (${studentName})`,
+        startTimeIso: startDate.toISOString(),
+        durationMinutes: durationMinutes
+      });
+    }
+
+    // 1. Registrar evento en tu Google Calendar
+    const descriptionLines = [
+      `Alumno: ${studentName}`,
+      `Email alumno: ${studentEmail}`,
+      `Celular: ${studentPhone}`,
+      parentEmail ? `Email padre/tutor: ${parentEmail}` : '',
+      `Modalidad: ${modality}`,
+      `Materia: ${subject}`,
+      notes ? `Notas: ${notes}` : '',
+      zoomResult.joinUrl ? `Enlace Zoom: ${zoomResult.joinUrl}` : '',
+      zoomResult.meetingId !== 'Presencial' ? `ID Zoom: ${zoomResult.meetingId} | Código: ${zoomResult.passcode}` : ''
+    ].filter(Boolean).join('\n');
+
+    const guests = [studentEmail, parentEmail].filter(Boolean).join(',');
+    CalendarApp.getDefaultCalendar().createEvent(
+      `Clase ${subject} — ${studentName} (${modality})`,
+      startDate,
+      endDate,
+      {
+        description: descriptionLines,
+        location: zoomResult.joinUrl || modality,
+        guests: guests || undefined,
+        sendInvites: Boolean(guests)
+      }
+    );
+
+    // 2. Enviar correo con los datos de la cita y enlace real de Zoom
+    const dateFormatted = Utilities.formatDate(startDate, 'America/Montevideo', 'dd/MM/yyyy HH:mm');
+    const emailSubject = `Confirmación de clase: ${subject} (${dateFormatted})`;
+    const emailBody = [
+      `Hola,`,
+      ``,
+      `Se confirmó una nueva reserva de clase particular:`,
+      `• Alumno: ${studentName}`,
+      `• Celular: ${studentPhone}`,
+      `• Fecha y hora: ${dateFormatted} (${durationMinutes} min)`,
+      `• Modalidad: ${modality}`,
+      `• Materia: ${subject}`,
+      notes ? `• Tema / dudas: ${notes}` : '',
+      ``,
+      zoomResult.joinUrl ? `Enlace de Zoom: ${zoomResult.joinUrl}` : '',
+      zoomResult.meetingId !== 'Presencial' ? `ID de reunión: ${zoomResult.meetingId}` : '',
+      zoomResult.passcode !== '-' ? `Código de acceso: ${zoomResult.passcode}` : '',
+      ``,
+      `Saludos,`,
+      `Profe.dev`
+    ].filter(Boolean).join('\n');
+
+    const recipients = [teacherEmail, parentEmail, studentEmail].filter(Boolean);
+    const uniqueRecipients = Array.from(new Set(recipients));
+    if (uniqueRecipients.length > 0) {
+      MailApp.sendEmail({
+        to: uniqueRecipients.join(','),
+        subject: emailSubject,
+        body: emailBody
+      });
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, ...zoomResult }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getZoomAccessToken() {
+  const props = PropertiesService.getScriptProperties();
+  const accountId = props.getProperty('ZOOM_ACCOUNT_ID');
+  const clientId = props.getProperty('ZOOM_CLIENT_ID');
+  const clientSecret = props.getProperty('ZOOM_CLIENT_SECRET');
+
+  if (!accountId || !clientId || !clientSecret) {
+    throw new Error('Faltan credenciales de Zoom en Propiedades del script.');
+  }
+
+  const basicAuth = Utilities.base64Encode(`${clientId}:${clientSecret}`);
+  const resp = UrlFetchApp.fetch(
+    `https://zoom.us/oauth/token?grant_type=account_credentials&account_id=${encodeURIComponent(accountId)}`,
+    {
+      method: 'post',
+      headers: { Authorization: `Basic ${basicAuth}` },
+      muteHttpExceptions: true
+    }
+  );
+
+  const json = JSON.parse(resp.getContentText());
+  if (!json.access_token) {
+    throw new Error('No se pudo obtener token de Zoom: ' + resp.getContentText());
+  }
+  return json.access_token;
+}
+
+function createZoomMeeting({ topic, startTimeIso, durationMinutes }) {
+  const token = getZoomAccessToken();
+  const resp = UrlFetchApp.fetch('https://api.zoom.us/v2/users/me/meetings', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: `Bearer ${token}` },
+    payload: JSON.stringify({
+      topic: topic,
+      type: 2, // Reunión programada
+      start_time: startTimeIso,
+      duration: durationMinutes,
+      timezone: 'America/Montevideo',
+      settings: {
+        host_video: true,
+        participant_video: true,
+        join_before_host: false,
+        waiting_room: true
+      }
+    }),
+    muteHttpExceptions: true
+  });
+
+  const meeting = JSON.parse(resp.getContentText());
+  if (!meeting.join_url) {
+    throw new Error('Error creando reunión Zoom: ' + resp.getContentText());
+  }
+
+  const idStr = String(meeting.id);
+  const formattedId = idStr.length >= 9
+    ? `${idStr.slice(0, 3)} ${idStr.slice(3, 6)} ${idStr.slice(6)}`
+    : idStr;
+
+  return {
+    joinUrl: meeting.join_url,
+    meetingId: formattedId,
+    numericId: idStr,
+    passcode: meeting.password || ''
+  };
+}
