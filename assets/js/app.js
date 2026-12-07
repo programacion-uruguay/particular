@@ -728,17 +728,51 @@ function initSchedulePage() {
     });
 
     bookingsList.querySelectorAll('button[data-cancel-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const id = btn.dataset.cancelId;
         const b = bookings.find(item => item.id === id);
-        if (b) {
-          slots = slots.filter(s => s.id !== b.slotId);
-          bookings = bookings.filter(item => item.id !== id);
-          saveState(STORAGE_KEYS.SLOTS, slots);
-          saveState(STORAGE_KEYS.BOOKINGS, bookings);
-          renderCalendar();
-          renderBookings();
+        if (!b) return;
+
+        const diffMs = new Date(b.startISO).getTime() - Date.now();
+        const lateCancel = diffMs < 60 * 60 * 1000;
+        const msg = lateCancel
+          ? 'Falta menos de 1 hora para tu clase. Según la política de suspensión, las cancelaciones dentro de la última hora se computan como clase dictada.\n\n¿Deseas cancelar igualmente?'
+          : `¿Confirmas cancelar la clase del ${b.day} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
+
+        if (!window.confirm(msg)) return;
+
+        btn.disabled = true;
+        btn.textContent = 'Cancelando...';
+
+        if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
+          try {
+            await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'cancel',
+                calendarEventId: b.calendarEventId || '',
+                meetingNumericId: b.zoom?.numericId || '',
+                studentName: b.studentName,
+                studentEmail: b.studentEmail,
+                parentEmail: b.parentEmail || '',
+                modality: b.modality || '',
+                subject: b.subject || '',
+                startTime: b.startISO,
+                lateCancel
+              })
+            });
+          } catch {
+            // Continuar con la cancelación local
+          }
         }
+
+        slots = slots.filter(s => s.id !== b.slotId);
+        bookings = bookings.filter(item => item.id !== id);
+        saveState(STORAGE_KEYS.SLOTS, slots);
+        saveState(STORAGE_KEYS.BOOKINGS, bookings);
+        renderCalendar();
+        renderBookings();
       });
     });
   }
@@ -1040,6 +1074,8 @@ function initSchedulePage() {
       durationMinutes
     };
 
+    let calendarEventId = '';
+
     if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
       try {
         const resp = await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
@@ -1050,6 +1086,7 @@ function initSchedulePage() {
         if (resp.ok) {
           const data = await resp.json();
           if (data && data.ok) {
+            calendarEventId = data.calendarEventId || '';
             zoomData = {
               joinUrl: data.joinUrl || '',
               meetingId: data.meetingId || 'Presencial',
@@ -1087,6 +1124,7 @@ function initSchedulePage() {
     const newBooking = {
       id: `bk-${Date.now()}`,
       slotId: activeSlot.id,
+      calendarEventId,
       weekKey: activeSlot.weekKey || '',
       day: activeSlot.day,
       dateOffset: activeSlot.dateOffset,
