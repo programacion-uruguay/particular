@@ -249,9 +249,9 @@ function initSchedulePage() {
     const summer = isSummerDate(dateObj);
     const mods = [];
 
-    // Sábado (6): Zoom 08:00-22:00, A domicilio 08:00-22:00 (no En mi casa)
+    // Sábado (6): Zoom 07:00-22:00, A domicilio 07:00-22:00 (no En mi casa)
     if (dayOffset === 6) {
-      if (startMin >= 8 * 60 && startMin < 22 * 60) {
+      if (startMin >= 7 * 60 && startMin < 22 * 60) {
         mods.push({ value: 'Clases Online (Zoom)', label: '💻 Clases Online (Zoom · $500/h)' });
         mods.push({ value: 'A domicilio (Montevideo)', label: '🚗 A domicilio ($750/h · mín. 2h)' });
       }
@@ -286,7 +286,7 @@ function initSchedulePage() {
     const list = [];
 
     if (dayOffset === 6) {
-      for (let h = 8; h < 22; h++) {
+      for (let h = 7; h < 22; h++) {
         const start = `${String(h).padStart(2, '0')}:00`;
         const end = `${String(h + 1).padStart(2, '0')}:00`;
         list.push({ start, end, allowedModalities: getAllowedModalitiesForSlot(dayOffset, h * 60, dateObj) });
@@ -324,7 +324,6 @@ function initSchedulePage() {
       { start: '18:30', end: '19:30' },
       { start: '19:30', end: '20:30' },
       { start: '20:30', end: '21:30' },
-      { start: '21:30', end: '22:00' },
       { start: '22:00', end: '23:00' }
     ];
     evening.forEach(s => {
