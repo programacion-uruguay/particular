@@ -594,12 +594,10 @@ function initSchedulePage() {
         slotStartDate.setHours(Math.floor(sStart / 60), sStart % 60, 0, 0);
         const diffMs = slotStartDate.getTime() - nowMs;
 
-        // 1. Horario ya pasado -> no se puede reservar
+        // 1. Horario ya pasado -> solo gris en la grilla, sin texto
         if (diffMs <= 0) {
           html += `
-            <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px; opacity: 0.6;" title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Horario pasado">
-              <span class="cal-event-title">Pasado</span>
-            </div>
+            <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px; background: rgba(148, 163, 184, 0.18); border-color: transparent; pointer-events: none;" title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end}"></div>
           `;
           return;
         }
