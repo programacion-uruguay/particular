@@ -1078,12 +1078,12 @@ function initSchedulePage() {
       }
 
       if (addressWrap) {
-        addressWrap.classList.toggle('hidden', !isDomicilio);
+        addressWrap.style.display = isDomicilio ? 'block' : 'none';
         const hasSaved = Boolean(user.address && user.address.trim());
         const showInput = !hasSaved || editingAddress;
-        if (savedAddressRow) savedAddressRow.classList.toggle('hidden', !isDomicilio || showInput);
+        if (savedAddressRow) savedAddressRow.style.display = (isDomicilio && !showInput) ? 'flex' : 'none';
         if (savedAddressText && hasSaved) savedAddressText.textContent = user.address;
-        if (addressInputGroup) addressInputGroup.classList.toggle('hidden', !isDomicilio || !showInput);
+        if (addressInputGroup) addressInputGroup.style.display = (isDomicilio && showInput) ? 'block' : 'none';
         if (addressInput) {
           addressInput.required = isDomicilio && showInput;
           if (hasSaved && editingAddress && !addressInput.value) {
@@ -1142,7 +1142,7 @@ function initSchedulePage() {
 
     const addressEl = document.getElementById('studentAddress');
     const addressInputGroup = document.getElementById('bookingAddressInputGroup');
-    const isEditingAddress = addressInputGroup && !addressInputGroup.classList.contains('hidden');
+    const isEditingAddress = addressInputGroup && addressInputGroup.style.display !== 'none';
     const typedAddress = addressEl ? addressEl.value.trim() : '';
     const studentAddress = isDomicilio
       ? (isEditingAddress ? typedAddress : ((user.address || typedAddress).trim()))
