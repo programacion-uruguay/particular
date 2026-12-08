@@ -1035,6 +1035,14 @@ function initSchedulePage() {
       modalitySelect.innerHTML = mods.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
     }
 
+    const addressWrap = document.getElementById('bookingAddressWrap');
+    const savedAddressRow = document.getElementById('bookingSavedAddressRow');
+    const savedAddressText = document.getElementById('savedAddressText');
+    const changeAddressBtn = document.getElementById('changeAddressBtn');
+    const addressInputGroup = document.getElementById('bookingAddressInputGroup');
+    const addressInput = document.getElementById('studentAddress');
+    let editingAddress = !user.address;
+
     const syncDurationAndSummary = () => {
       const mod = modalitySelect ? modalitySelect.value : 'Clases Online (Zoom)';
       const isDomicilio = mod.includes('domicilio') && !mod.includes('mi domicilio');
@@ -1068,7 +1076,33 @@ function initSchedulePage() {
             : 'Máximo 1 hora disponible en esta franja.';
         }
       }
+
+      if (addressWrap) {
+        addressWrap.classList.toggle('hidden', !isDomicilio);
+        const hasSaved = Boolean(user.address && user.address.trim());
+        const showInput = !hasSaved || editingAddress;
+        if (savedAddressRow) savedAddressRow.classList.toggle('hidden', !isDomicilio || showInput);
+        if (savedAddressText && hasSaved) savedAddressText.textContent = user.address;
+        if (addressInputGroup) addressInputGroup.classList.toggle('hidden', !isDomicilio || !showInput);
+        if (addressInput) {
+          addressInput.required = isDomicilio && showInput;
+          if (hasSaved && editingAddress && !addressInput.value) {
+            addressInput.value = user.address;
+          }
+        }
+      }
     };
+
+    if (changeAddressBtn) {
+      changeAddressBtn.onclick = () => {
+        editingAddress = true;
+        syncDurationAndSummary();
+        if (addressInput) {
+          addressInput.focus();
+          addressInput.select();
+        }
+      };
+    }
 
     if (modalitySelect) modalitySelect.onchange = syncDurationAndSummary;
     if (durationSelect) durationSelect.onchange = syncDurationAndSummary;
@@ -1101,13 +1135,32 @@ function initSchedulePage() {
 
     if (!studentEmail || !studentPhone) return;
 
-    if (typeof updateUserContact === 'function' && (!user.email || !user.phone)) {
-      user = updateUserContact(user.id, { email: studentEmail, phone: studentPhone }) || user;
-    }
-
     const modalityEl = document.getElementById('studentModality');
     const durationEl = document.getElementById('studentDuration');
     const modality = modalityEl ? modalityEl.value : 'Clases Online (Zoom)';
+    const isDomicilio = modality.includes('domicilio') && !modality.includes('mi domicilio');
+
+    const addressEl = document.getElementById('studentAddress');
+    const addressInputGroup = document.getElementById('bookingAddressInputGroup');
+    const isEditingAddress = addressInputGroup && !addressInputGroup.classList.contains('hidden');
+    const typedAddress = addressEl ? addressEl.value.trim() : '';
+    const studentAddress = isDomicilio
+      ? (isEditingAddress ? typedAddress : ((user.address || typedAddress).trim()))
+      : '';
+
+    if (isDomicilio && !studentAddress) {
+      if (addressEl) addressEl.focus();
+      return;
+    }
+
+    if (typeof updateUserContact === 'function' && (!user.email || !user.phone || (isDomicilio && studentAddress !== (user.address || '')))) {
+      user = updateUserContact(user.id, {
+        email: studentEmail,
+        phone: studentPhone,
+        address: isDomicilio ? studentAddress : undefined
+      }) || user;
+    }
+
     const durationMinutes = durationEl ? Number(durationEl.value) : 60;
     const computedEnd = durationMinutes === 120
       ? minutesToTimeStr(timeToMinutes(activeSlot.start) + 120)
@@ -1142,6 +1195,7 @@ function initSchedulePage() {
       studentName,
       studentEmail,
       studentPhone,
+      studentAddress,
       parentEmail,
       modality,
       subject,
@@ -1218,6 +1272,7 @@ function initSchedulePage() {
       studentName,
       studentEmail,
       studentPhone,
+      studentAddress,
       parentEmail,
       modality,
       subject,

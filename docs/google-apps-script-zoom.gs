@@ -31,6 +31,7 @@ function handleCreate(data) {
   const studentName = data.studentName || 'Estudiante';
   const studentEmail = data.studentEmail || '';
   const studentPhone = data.studentPhone || '';
+  const studentAddress = data.studentAddress || '';
   const parentEmail = data.parentEmail || '';
   const modality = data.modality || 'Clases Online (Zoom)';
   const subject = data.subject || 'Programación';
@@ -62,6 +63,7 @@ function handleCreate(data) {
     `Alumno: ${studentName}`,
     `Email alumno: ${studentEmail}`,
     `Celular: ${studentPhone}`,
+    studentAddress ? `Dirección: ${studentAddress}` : '',
     parentEmail ? `Email padre/tutor: ${parentEmail}` : '',
     `Modalidad: ${modality}`,
     `Materia: ${subject}`,
@@ -78,7 +80,7 @@ function handleCreate(data) {
     endDate,
     {
       description: descriptionLines,
-      location: zoomResult.joinUrl || modality,
+      location: zoomResult.joinUrl || studentAddress || modality,
       guests: guests || undefined,
       sendInvites: Boolean(guests)
     }
@@ -93,6 +95,7 @@ function handleCreate(data) {
     `Se confirmó una nueva reserva de clase particular:`,
     `• Alumno: ${studentName}`,
     `• Celular: ${studentPhone}`,
+    studentAddress ? `• Dirección: ${studentAddress}` : '',
     `• Fecha y hora: ${dateFormatted} (${durationMinutes} min)`,
     `• Modalidad: ${modality}`,
     `• Materia: ${subject}`,

@@ -467,6 +467,17 @@
         </div>
         <p id="modalityScheduleNote" style="margin: -4px 0 0; font-size: 0.78rem; color: var(--text-secondary);"></p>
 
+        <div id="bookingAddressWrap" style="display: none;">
+          <div id="bookingSavedAddressRow" style="display: none; padding: 7px 10px; border-radius: var(--radius-sm); background: var(--bg-subtle); font-size: 0.82rem; align-items: center; justify-content: space-between; gap: 8px;">
+            <span>📍 <strong id="savedAddressText"></strong></span>
+            <button type="button" class="btn btn-secondary btn-sm" id="changeAddressBtn" style="padding: 3px 10px; font-size: 0.76rem;">Cambiar</button>
+          </div>
+          <div class="form-group" id="bookingAddressInputGroup" style="margin-bottom: 0; display: none;">
+            <label for="studentAddress">Dirección (Montevideo) *</label>
+            <input type="text" id="studentAddress" class="form-control" placeholder="Ej. Av. Italia 2540 apto 302" />
+          </div>
+        </div>
+
         <div class="form-group" style="margin-bottom: 0;">
           <label for="studentSubject">Materia / Lenguaje</label>
           <select id="studentSubject" class="form-control">
@@ -607,7 +618,7 @@
     </div>
   </div>
 
-  <script src="assets/js/data.js?v=20261208"></script>
-  <script src="assets/js/app.js?v=20261208c"></script>
+  <script src="assets/js/data.js?v=20261208d"></script>
+  <script src="assets/js/app.js?v=20261208d"></script>
 </body>
 </html>

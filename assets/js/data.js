@@ -322,6 +322,7 @@ function loginUser({ email, password }) {
     name: found.name,
     email: found.email,
     phone: found.phone || '',
+    address: found.address || '',
     level: found.level,
     institute: found.institute || '',
     career: found.career || '',
@@ -382,6 +383,7 @@ function loginWithGoogleProfile({ name, email, picture }) {
     name: user.name,
     email: user.email,
     phone: user.phone || '',
+    address: user.address || '',
     level: user.level,
     provider: 'google',
     picture: picture || user.picture || '',
@@ -466,16 +468,18 @@ function updateUserAcademicProfile(email, { institute, career, subjects, phone }
   return curr;
 }
 
-function updateUserContact(userId, { email, phone }) {
+function updateUserContact(userId, { email, phone, address }) {
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanPhone = (phone || '').trim();
+  const cleanAddress = typeof address === 'string' ? address.trim() : '';
   const users = loadState(STORAGE_KEYS.USERS, []);
   const updatedUsers = users.map(u => {
     if (u.id === userId || (cleanEmail && u.email === cleanEmail)) {
       return {
         ...u,
         email: cleanEmail || u.email,
-        phone: cleanPhone || u.phone || ''
+        phone: cleanPhone || u.phone || '',
+        address: cleanAddress || u.address || ''
       };
     }
     return u;
@@ -487,7 +491,8 @@ function updateUserContact(userId, { email, phone }) {
     const nextCurr = {
       ...curr,
       email: cleanEmail || curr.email,
-      phone: cleanPhone || curr.phone || ''
+      phone: cleanPhone || curr.phone || '',
+      address: cleanAddress || curr.address || ''
     };
     saveState(STORAGE_KEYS.CURRENT_USER, nextCurr);
     return nextCurr;
