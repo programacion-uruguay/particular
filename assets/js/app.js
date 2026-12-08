@@ -259,22 +259,22 @@ function initSchedulePage() {
     }
 
     // Lunes a Viernes (1..5)
-    // Zoom: 07:00-10:00 y 17:30-23:00 (y en verano 10:00-17:30 libre también)
-    if ((startMin >= 7 * 60 && startMin < 10 * 60) || (startMin >= 17 * 60 + 30 && startMin < 23 * 60)) {
+    // Zoom: 07:00-10:00 y 18:00-23:00 (y en verano 10:00-18:00 libre también)
+    if ((startMin >= 7 * 60 && startMin < 10 * 60) || (startMin >= 18 * 60 && startMin < 23 * 60)) {
       mods.push({ value: 'Clases Online (Zoom)', label: '💻 Clases Online (Zoom · $500/h)' });
-    } else if (summer && startMin >= 10 * 60 && startMin < 17 * 60 + 30) {
+    } else if (summer && startMin >= 10 * 60 && startMin < 18 * 60) {
       mods.push({ value: 'Clases Online (Zoom)', label: '💻 Clases Online (Zoom · $500/h)' });
     }
 
-    // Presencial en mi casa: L-V 08:00-10:00 (en verano 10:00-17:30 NO se permite en mi casa)
+    // Presencial en mi casa: L-V 08:00-10:00 (en verano 10:00-18:00 NO se permite en mi casa)
     if (startMin >= 8 * 60 && startMin < 10 * 60) {
       mods.push({ value: 'Presencial en mi domicilio', label: '🏠 Presencial en mi domicilio ($600/h)' });
     }
 
-    // A domicilio: L-V 17:30-22:00 (y en verano 10:00-17:30 también)
-    if (startMin >= 17 * 60 + 30 && startMin < 22 * 60) {
+    // A domicilio: L-V 18:00-22:00 (y en verano 10:00-18:00 también)
+    if (startMin >= 18 * 60 && startMin < 22 * 60) {
       mods.push({ value: 'A domicilio (Montevideo)', label: '🚗 A domicilio ($750/h · mín. 2h)' });
-    } else if (summer && startMin >= 10 * 60 && startMin < 17 * 60 + 30) {
+    } else if (summer && startMin >= 10 * 60 && startMin < 18 * 60) {
       mods.push({ value: 'A domicilio (Montevideo)', label: '🚗 A domicilio ($750/h · mín. 2h)' });
     }
 
@@ -312,7 +312,8 @@ function initSchedulePage() {
         { start: '13:00', end: '14:00' },
         { start: '14:00', end: '15:00' },
         { start: '15:00', end: '16:00' },
-        { start: '16:00', end: '17:30' }
+        { start: '16:00', end: '17:00' },
+        { start: '17:00', end: '18:00' }
       ];
       summerMid.forEach(s => {
         list.push({ ...s, isSummerSlot: true, allowedModalities: getAllowedModalitiesForSlot(dayOffset, timeToMinutes(s.start), dateObj) });
@@ -320,10 +321,10 @@ function initSchedulePage() {
     }
 
     const evening = [
-      { start: '17:30', end: '18:30' },
-      { start: '18:30', end: '19:30' },
-      { start: '19:30', end: '20:30' },
-      { start: '20:30', end: '21:30' },
+      { start: '18:00', end: '19:00' },
+      { start: '19:00', end: '20:00' },
+      { start: '20:00', end: '21:00' },
+      { start: '21:00', end: '22:00' },
       { start: '22:00', end: '23:00' }
     ];
     evening.forEach(s => {
@@ -559,16 +560,16 @@ function initSchedulePage() {
         html += `<div class="cal-hour-cell"></div>`;
       }
 
-      // En período normal (desde 1 de marzo), 11:00 a 17:30 figura ocupado
+      // En período normal (desde 1 de marzo), 11:00 a 18:00 figura ocupado
       if (d <= 5 && !summer) {
         const startMin = 11 * 60 - START_HOUR * 60;
-        const endMin = (17 * 60 + 30) - START_HOUR * 60;
+        const endMin = 18 * 60 - START_HOUR * 60;
         const topPx = (startMin / 60) * HOUR_HEIGHT + 2;
         const heightPx = ((endMin - startMin) / 60) * HOUR_HEIGHT - 4;
         html += `
-          <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px;" title="Horario ocupado (11:00–17:30)">
+          <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px;" title="Horario ocupado (11:00–18:00)">
             <span class="cal-event-title">Ocupado</span>
-            <span class="cal-event-time">11:00–17:30</span>
+            <span class="cal-event-time">11:00–18:00</span>
           </div>
         `;
       }
