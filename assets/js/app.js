@@ -622,6 +622,12 @@ function initSchedulePage() {
         }
 
         // 3. Al menos 1 hora de anticipación -> Disponible para reservar online
+        const isFreeFromBookings = (rStart, rEnd) => !dayBookedSlots.some(b => {
+          const bStart = timeToMinutes(b.start);
+          const bEnd = timeToMinutes(b.end);
+          return rStart < bEnd && rEnd > bStart;
+        });
+
         const nextHourEnd = sStart + 120;
         const canExtend2h = dayTemplates.some(nt => {
           const nStart = timeToMinutes(nt.start);
@@ -630,12 +636,12 @@ function initSchedulePage() {
           const nextStartDate = new Date(dateObj);
           nextStartDate.setHours(Math.floor(nStart / 60), nStart % 60, 0, 0);
           if (nextStartDate.getTime() - nowMs < 60 * 60 * 1000) return false;
-          return !dayBookedSlots.some(b => {
-            const bStart = timeToMinutes(b.start);
-            const bEnd = timeToMinutes(b.end);
-            return nStart < bEnd && nextHourEnd > bStart;
-          });
+          return isFreeFromBookings(nStart, nextHourEnd);
         }) && getAllowedModalitiesForSlot(d, sEnd, dateObj).length > 0;
+
+        const has1hBeforeFree = isFreeFromBookings(sStart - 60, sStart);
+        const has1hAfter1hFree = isFreeFromBookings(sEnd, sEnd + 60);
+        const has1hAfter2hFree = isFreeFromBookings(sStart + 120, sStart + 180);
 
         const slotId = `avail-${weekKey}-${d}-${tpl.start.replace(':', '')}`;
         const slotObj = {
@@ -647,6 +653,9 @@ function initSchedulePage() {
           start: tpl.start,
           end: tpl.end,
           canExtend2h,
+          has1hBeforeFree,
+          has1hAfter1hFree,
+          has1hAfter2hFree,
           isSummerSlot: !!tpl.isSummerSlot,
           allowedModalities: tpl.allowedModalities,
           status: 'available'
@@ -1004,9 +1013,23 @@ function initSchedulePage() {
     const modalitySelect = document.getElementById('studentModality');
     const durationSelect = document.getElementById('studentDuration');
     const modalityNote = document.getElementById('modalityScheduleNote');
-    const mods = Array.isArray(slot.allowedModalities) && slot.allowedModalities.length
+    const rawMods = Array.isArray(slot.allowedModalities) && slot.allowedModalities.length
       ? slot.allowedModalities
       : [{ value: 'Clases Online (Zoom)', label: '💻 Clases Online (Zoom · $500/h)' }];
+
+    const canDomicilio2h = slot.has1hBeforeFree !== false && slot.canExtend2h && slot.has1hAfter2hFree !== false;
+    const canDomicilio1h = slot.has1hBeforeFree !== false && slot.has1hAfter1hFree !== false;
+    const canDomicilio = canDomicilio2h || canDomicilio1h;
+
+    let domicilioBlockedReason = '';
+    const mods = rawMods.filter(m => {
+      const isDom = m.value.includes('domicilio') && !m.value.includes('mi domicilio');
+      if (isDom && !canDomicilio) {
+        domicilioBlockedReason = '🚗 A domicilio no disponible aquí: requiere 1 hora libre antes y 1 hora libre después.';
+        return false;
+      }
+      return true;
+    });
 
     if (modalitySelect) {
       modalitySelect.innerHTML = mods.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
@@ -1018,11 +1041,12 @@ function initSchedulePage() {
       if (durationSelect) {
         const opt1h = durationSelect.querySelector('option[value="60"]');
         const opt2h = durationSelect.querySelector('option[value="120"]');
-        if (opt2h) opt2h.disabled = !slot.canExtend2h;
-        if (opt1h) opt1h.disabled = isDomicilio && slot.canExtend2h;
-        if (isDomicilio && slot.canExtend2h) {
+        const allow2h = isDomicilio ? canDomicilio2h : slot.canExtend2h;
+        if (opt2h) opt2h.disabled = !allow2h;
+        if (opt1h) opt1h.disabled = isDomicilio && canDomicilio2h;
+        if (isDomicilio && canDomicilio2h) {
           durationSelect.value = '120';
-        } else if (!slot.canExtend2h) {
+        } else if (!allow2h) {
           durationSelect.value = '60';
         }
       }
@@ -1032,10 +1056,12 @@ function initSchedulePage() {
       zoomSlotSummary.textContent = `${slot.day} · ${slot.start} a ${endStr}`;
 
       if (modalityNote) {
-        if (slot.isSummerSlot) {
+        if (domicilioBlockedReason) {
+          modalityNote.textContent = domicilioBlockedReason;
+        } else if (slot.isSummerSlot) {
           modalityNote.textContent = '☀️ Verano (hasta 1 de marzo): disponible Zoom y A domicilio.';
         } else if (isDomicilio) {
-          modalityNote.textContent = 'A domicilio requiere mínimo 2 horas por encuentro ($1.500).';
+          modalityNote.textContent = 'A domicilio requiere mínimo 2 horas por encuentro ($1.500) y 1h libre antes/después.';
         } else {
           modalityNote.textContent = slot.canExtend2h
             ? 'Puedes elegir 1 hora o adjuntar 2 horas seguidas.'
