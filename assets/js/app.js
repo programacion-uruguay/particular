@@ -170,6 +170,7 @@ function initMobileMenu() {
 function initSchedulePage() {
   let slots = loadState(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS);
   let bookings = loadState(STORAGE_KEYS.BOOKINGS, []);
+  pruneExpiredBookings();
   let weekOffset = 0;
   let activeSlot = null;
   let pendingSlotAfterAuth = null;
@@ -237,6 +238,90 @@ function initSchedulePage() {
   function timeToMinutes(t) {
     const [h, m] = t.split(':').map(Number);
     return h * 60 + m;
+  }
+
+  // --- Fecha real de una reserva (no solo el día de la semana) ---
+  function parseLocalDateTime(datePart, timeStr) {
+    if (!datePart) return null;
+    const d = new Date(`${datePart}T${timeStr || '00:00'}:00`);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function getBookingStartDate(b) {
+    if (b.startISO) {
+      const d = new Date(b.startISO);
+      if (!isNaN(d.getTime())) return d;
+    }
+    if (b.dateISO) {
+      const d = parseLocalDateTime(b.dateISO, b.start);
+      if (d) return d;
+    }
+    const slot = slots.find(s => s.id === b.slotId);
+    if (slot && slot.dateISO) {
+      const d = parseLocalDateTime(slot.dateISO, b.start || slot.start);
+      if (d) return d;
+    }
+    if (b.weekKey && b.dateOffset) {
+      const monday = parseLocalDateTime(b.weekKey, '00:00');
+      if (monday) {
+        monday.setDate(monday.getDate() + b.dateOffset - 1);
+        const [h, m] = (b.start || '00:00').split(':').map(Number);
+        monday.setHours(h || 0, m || 0, 0, 0);
+        return monday;
+      }
+    }
+    return null;
+  }
+
+  function getBookingEndDate(b) {
+    if (b.endISO) {
+      const d = new Date(b.endISO);
+      if (!isNaN(d.getTime())) return d;
+    }
+    const start = getBookingStartDate(b);
+    if (!start) return null;
+    return new Date(start.getTime() + (b.durationMinutes || 60) * 60 * 1000);
+  }
+
+  function formatBookingDate(b) {
+    const d = getBookingStartDate(b);
+    if (!d) return b.day || '';
+    const pad2 = n => String(n).padStart(2, '0');
+    const weekday = d.toLocaleDateString('es-UY', { weekday: 'long' });
+    const capitalized = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    return `${capitalized} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  function getRelativeDayLabel(startDate, now = new Date()) {
+    if (!startDate) return '';
+    const startDay = new Date(startDate);
+    startDay.setHours(0, 0, 0, 0);
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((startDay - today) / 86400000);
+    if (diff === 0) return 'Hoy';
+    if (diff === 1) return 'Mañana';
+    if (diff > 1) return `En ${diff} días`;
+    return '';
+  }
+
+  // Al comenzar el día siguiente a la clase, la reserva se elimina
+  // (se haya conectado a Zoom o no), junto con su bloque en el calendario.
+  function pruneExpiredBookings() {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const expired = bookings.filter(b => {
+      const end = getBookingEndDate(b);
+      return end && end.getTime() <= startOfToday.getTime();
+    });
+    if (expired.length === 0) return false;
+    const expiredIds = new Set(expired.map(b => b.id));
+    const expiredSlotIds = new Set(expired.map(b => b.slotId).filter(Boolean));
+    bookings = bookings.filter(b => !expiredIds.has(b.id));
+    slots = slots.filter(s => !expiredSlotIds.has(s.id));
+    saveState(STORAGE_KEYS.BOOKINGS, bookings);
+    saveState(STORAGE_KEYS.SLOTS, slots);
+    return true;
   }
 
   function isSummerDate(dateObj) {
@@ -744,17 +829,39 @@ function initSchedulePage() {
     }
 
     bookingsAuthHint.textContent = `Sesión iniciada como ${user.name} (${user.email}).`;
-    const userBookings = bookings.filter(b => b.userEmail === user.email);
+    const now = new Date();
+    // Ordenadas por fecha/hora real: la más próxima primero.
+    const userBookings = bookings
+      .filter(b => b.userEmail === user.email)
+      .sort((a, b) => {
+        const ta = getBookingStartDate(a)?.getTime() ?? Infinity;
+        const tb = getBookingStartDate(b)?.getTime() ?? Infinity;
+        return ta - tb;
+      });
+    // Próxima clase: la primera que todavía no terminó.
+    const nextBooking = userBookings.find(b => {
+      const end = getBookingEndDate(b);
+      return end && end.getTime() > now.getTime();
+    });
 
     if (userBookings.length === 0) {
       bookingsList.innerHTML = `<p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Aún no tienes reservas confirmadas. Haz clic en cualquier bloque verde <strong>Disponible</strong> del calendario.</p>`;
       return;
     }
 
-    bookingsList.innerHTML = userBookings.map(b => `
-      <div class="booking-item">
+    bookingsList.innerHTML = userBookings.map(b => {
+      const isNext = nextBooking && b.id === nextBooking.id;
+      const startDate = getBookingStartDate(b);
+      const inProgress = isNext && startDate && startDate.getTime() <= now.getTime();
+      const relative = getRelativeDayLabel(startDate, now);
+      const badge = isNext
+        ? `<span class="booking-next-badge">${inProgress ? 'En curso ahora' : 'Próxima clase'}${relative ? ` · ${relative}` : ''}</span>`
+        : '';
+      return `
+      <div class="booking-item ${isNext ? 'is-next' : ''}">
         <div>
-          <strong style="display: block;">${b.day} ${b.start}–${b.end} · ${b.modality || 'Clases Online (Zoom)'} · ${b.subject}</strong>
+          ${badge}
+          <strong style="display: block;">${formatBookingDate(b)} ${b.start}–${b.end} · ${b.modality || 'Clases Online (Zoom)'} · ${b.subject}</strong>
           <span class="mono" style="font-size: 0.82rem; color: var(--text-secondary);">
             Zoom ID: ${b.zoom.meetingId} · Código: ${b.zoom.passcode}
           </span>
@@ -765,7 +872,8 @@ function initSchedulePage() {
           <button class="btn btn-ghost btn-sm" data-cancel-id="${b.id}" style="color: var(--danger);">Cancelar</button>
         </div>
       </div>
-    `).join('');
+      `;
+    }).join('');
 
     bookingsList.querySelectorAll('button[data-ics-id]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -784,7 +892,7 @@ function initSchedulePage() {
         const lateCancel = diffMs < 60 * 60 * 1000;
         const msg = lateCancel
           ? 'Falta menos de 1 hora para tu clase. Según la política de suspensión, las cancelaciones dentro de la última hora se computan como clase dictada.\n\n¿Deseas cancelar igualmente?'
-          : `¿Confirmas cancelar la clase del ${b.day} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
+          : `¿Confirmas cancelar la clase del ${formatBookingDate(b)} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
 
         if (!window.confirm(msg)) return;
 
@@ -1061,7 +1169,7 @@ function initSchedulePage() {
       const dur = durationSelect ? Number(durationSelect.value) : 60;
       const startMin = timeToMinutes(slot.start);
       const endStr = dur === 120 ? minutesToTimeStr(startMin + 120) : slot.end;
-      zoomSlotSummary.textContent = `${slot.day} · ${slot.start} a ${endStr}`;
+      zoomSlotSummary.textContent = `${formatBookingDate(slot)} · ${slot.start} a ${endStr}`;
 
       if (modalityNote) {
         if (domicilioBlockedReason) {
@@ -1261,6 +1369,7 @@ function initSchedulePage() {
       slotId: activeSlot.id,
       calendarEventId,
       weekKey: activeSlot.weekKey || '',
+      dateISO: activeSlot.dateISO || `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`,
       day: activeSlot.day,
       dateOffset: activeSlot.dateOffset,
       start: activeSlot.start,
@@ -1399,6 +1508,15 @@ function initSchedulePage() {
   syncLoggedInView();
   renderCalendar();
   renderBookings();
+
+  // Si la página queda abierta al cambiar de día, purgar las vencidas a las 00:00.
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  setTimeout(() => {
+    if (pruneExpiredBookings()) renderCalendar();
+    renderBookings();
+  }, Math.max(tomorrow.getTime() - Date.now(), 0) + 1000);
 }
 
 /* ==========================================================================
