@@ -3,289 +3,551 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Profe.dev — Clases Particulares de Programación y Reserva Zoom</title>
-  <meta name="description" content="Clases particulares de programación en Uruguay. Consulta horarios disponibles, reserva tu clase automáticamente por Zoom y accede al Aula Virtual con materiales y aplicaciones." />
-  <link rel="stylesheet" href="assets/css/styles.css" />
+  <title>Profe.dev — Clases Particulares de Programación y Reserva Automática</title>
+  <meta name="description" content="Clases particulares de programación en Montevideo (Zoom, presencial y a domicilio). Visualizá horarios libres en tiempo real, reservá al instante y practicá con simuladores visuales." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E1B4B'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%235EEAD4' font-family='monospace' font-size='14' font-weight='bold'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261211b" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div id="publicLanding">
-  <!-- Header -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="index.html" class="brand">
-        <span class="brand-mark">&lt;/&gt;</span>
-        <span>Profe.dev</span>
-      </a>
+    <!-- Barra Superior Fina -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#inicio" class="brand">
+          <span class="brand-mark">&lt;/&gt;</span>
+          <span>Profe.dev</span>
+        </a>
 
-      <nav class="nav-links" id="mainNav">
-        <a href="#inicio" class="nav-link active">Inicio</a>
-        <a href="#trabajo" class="nav-link">Datos de Trabajo</a>
-        <a href="#horarios" class="nav-link">Horarios y Zoom</a>
-      </nav>
+        <nav class="nav-links" id="mainNav">
+          <a href="#clases" class="nav-link active">Clases</a>
+          <a href="#horarios" class="nav-link">Horarios</a>
+          <a href="#materiales" class="nav-link">Materiales</a>
+          <a href="#precios" class="nav-link">Precios</a>
+        </nav>
 
-      <div class="header-actions">
-        <div id="authHeaderArea"></div>
-        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
-      </div>
-    </div>
-  </header>
-
-  <main>
-    <!-- Hero -->
-    <section class="hero" id="inicio">
-      <div class="container hero-grid">
-        <div>
-          <span class="section-kicker">Clases Particulares · Uruguay (GMT-3)</span>
-          <h1 class="hero-title">Aprende programación con foco práctico y horarios flexibles.</h1>
-          <p class="hero-description">
-            Apoyo personalizado para Secundaria, UTU, Facultad de Ingeniería (FING), ORT, UCU y UTEC.
-            Elige tu horario disponible, genera tu sala de Zoom al instante y practica en nuestra Aula Virtual.
-          </p>
-          <div class="hero-facts">
-            <div class="fact-item">
-              <strong>100% Online / Zoom</strong>
-              <span>Enlace automático al reservar</span>
-            </div>
-            <div class="fact-item">
-              <strong>Aula Virtual 24/7</strong>
-              <span>Guías, prácticos y apps</span>
-            </div>
-            <div class="fact-item">
-              <strong>Todos los niveles</strong>
-              <span>Desde cero hasta parciales, exámenes o cursos paralelos</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-media">
-          <div class="hero-image-card">
-            <img src="assets/img/hero-workspace.jpg" alt="Escritorio de trabajo para clases particulares de programación" />
-            <div class="hero-float-note">
-              <span><span class="status-dot"></span>Agenda semanal abierta</span>
-              <span class="mono">Lun – Sáb · Zoom HD</span>
-            </div>
-          </div>
+        <div class="header-actions">
+          <div id="authHeaderArea"></div>
+          <a href="#horarios" class="btn btn-teal btn-sm header-reserve-btn">Reservar clase</a>
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menú">☰</button>
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- Datos de Trabajo -->
-    <section class="section section-alt" id="trabajo">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-kicker">Datos de Trabajo · Uruguay</span>
-          <h2 class="section-title">Clases particulares para institutos públicos y privados</h2>
-          <p class="section-subtitle">
-            Acompañamiento 100% adaptado al programa real de tu facultad o tecnicatura: obligatorios, parciales, exámenes y proyectos.
-          </p>
-        </div>
-
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 14px; color: var(--accent-primary);">🏛️ Institutos Públicos (Udelar y UTU)</h3>
-        <div class="grid-3" style="margin-bottom: 28px;">
-          <article class="card">
-            <div class="card-icon">FING</div>
-            <h3>Udelar — Facultad de Ingeniería</h3>
-            <p><strong>Ingeniería en Computación</strong> (5 años) y <strong>Analista en Computación</strong> (3 años).</p>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 8px;">
-              Prog. 1 (imperativa en Pascal), Prog. 2 (EDA en C/C++), Prog. 3 (algoritmos y grafos), Prog. 4 (POO) y Fundamentos de Bases de Datos.
+    <main>
+      <!-- Hero -->
+      <section class="hero-redesign" id="inicio">
+        <div class="container hero-redesign-grid">
+          <div>
+            <div class="hero-eyebrow">Montevideo, Uruguay (GMT-3) · FING · ORT · UTU · UCU · UDE</div>
+            <h1 class="hero-headline">Aprendé a programar con alguien que te explica de verdad.</h1>
+            <p class="hero-subcopy">
+              Clases particulares personalizadas para obligatorios, parciales y exámenes. Elegí tu horario disponible al instante, generá tu sala de Zoom o coordiná presencial en Montevideo, y practicá con simuladores visuales propios.
             </p>
-            <div class="tag-list">
-              <span class="tag">Pascal</span>
-              <span class="tag">C / C++</span>
-              <span class="tag">Algoritmos</span>
-              <span class="tag">Bases de Datos</span>
+
+            <div class="hero-mod-strip">
+              <span class="hero-mod-tag">💻 Zoom <strong>$500/h</strong></span>
+              <span class="hero-mod-tag">🏠 Presencial <strong>$600/h</strong></span>
+              <span class="hero-mod-tag">🚗 A domicilio <strong>$750/h</strong></span>
             </div>
-          </article>
 
-          <article class="card">
-            <div class="card-icon">TEC</div>
-            <h3>Udelar / UTU — Tecnólogo en Informática</h3>
-            <p><strong>Carrera terciaria conjunta (3 años)</strong> con fuerte enfoque práctico.</p>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 8px;">
-              Principios de Programación, EDA, BD 1 y 2, Programación Avanzada, Java EE / .NET, PHP y Bases de Datos NoSQL.
-            </p>
-            <div class="tag-list">
-              <span class="tag">Java EE / .NET</span>
-              <span class="tag">PHP / NoSQL</span>
-              <span class="tag">BD 1 &amp; 2</span>
+            <div class="hero-actions-row">
+              <a href="#horarios" class="btn btn-primary">Reservar clase →</a>
+              <a href="#materiales" class="btn btn-secondary">Ver materiales interactivos</a>
             </div>
-          </article>
 
-          <article class="card">
-            <div class="card-icon">UTU</div>
-            <h3>UTU — CTT Redes y Software</h3>
-            <p><strong>Cursos Técnicos Terciarios</strong> y Bachillerato / EMT en Informática.</p>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 8px;">
-              Programación, Diseño Web y Base de Datos.
-            </p>
-            <div class="tag-list">
-              <span class="tag">Programación</span>
-              <span class="tag">Diseño Web</span>
-              <span class="tag">Base de Datos</span>
+            <div class="hero-trust-row">
+              <span>✓ <strong>100% práctico</strong> paso a paso</span>
+              <span>✓ <strong>Agenda en vivo</strong> Lun a Sáb</span>
+              <span>✓ <strong>Sin contratos</strong> ni matrículas</span>
             </div>
-          </article>
-        </div>
+          </div>
 
-        <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 14px; color: var(--accent-teal);">🎓 Universidades Privadas en Montevideo</h3>
-        <div class="grid-3" style="margin-bottom: 36px;">
-          <article class="card">
-            <div class="card-icon">ORT</div>
-            <h3>Universidad ORT Uruguay</h3>
-            <p><strong>Analista Programador / AI Software Developer</strong> y <strong>Analista en TI</strong>.</p>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 8px;">
-              Prog. 1, Diseño Web (HTML/CSS/Bootstrap), Prog. 2 (C#/.NET/Azure), Algoritmos en Java, BD 1 y 2 (T-SQL/NoSQL), Full-Stack React &amp; Node.
-            </p>
-            <div class="tag-list">
-              <span class="tag">JavaScript</span>
-              <span class="tag">C# / .NET</span>
-              <span class="tag">Java / T-SQL</span>
-              <span class="tag">React &amp; Node</span>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-icon">UCU</div>
-            <h3>Universidad Católica (UCU)</h3>
-            <p><strong>Tecnicatura en Desarrollador de Software</strong>, <strong>Analista</strong> e <strong>Ing. en Informática</strong>.</p>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 8px;">
-              Apoyo en enfoque PBL/TBL: Pensamiento Computacional y Programación, Algoritmos y Estructuras de Datos, y Bases de Datos.
-            </p>
-            <div class="tag-list">
-              <span class="tag">Python</span>
-              <span class="tag">Java</span>
-              <span class="tag">C#</span>
-              <span class="tag">Algoritmos</span>
-            </div>
-          </article>
-
-          <article class="card">
-            <div class="card-icon">UDE</div>
-            <h3>Universidad de la Empresa (UDE)</h3>
-            <p><strong>Analista en Tecnología Informática</strong> (2 años) e <strong>Ing. Informática</strong> (3 años).</p>
-            <p style="font-size: 0.88rem; color: var(--text-secondary); margin-top: 8px;">
-              Java Estándar &amp; Enterprise, .NET, PHP, Aplicaciones Distribuidas, Bases de Datos y Análisis de Algoritmos.
-            </p>
-            <div class="tag-list">
-              <span class="tag">C / C++</span>
-              <span class="tag">Java / .NET</span>
-              <span class="tag">PHP / SQL</span>
-              <span class="tag">Algoritmos</span>
-            </div>
-          </article>
-        </div>
-
-        <!-- Modalidades y Valores (Tarifas vigentes todo 2027) -->
-        <div style="margin-bottom: 18px;">
-          <span class="section-kicker">Modalidades y Valores · Tarifas vigentes todo 2027</span>
-          <h3 style="font-size: 1.35rem; font-weight: 800; margin-top: 4px;">Elige la modalidad que mejor se adapte a ti</h3>
-        </div>
-
-        <div class="grid-3" style="margin-bottom: 24px;">
-          <article class="card pricing-card" style="border-color: var(--accent-primary);">
-            <div>
-              <span class="section-kicker">Online · Más elegida</span>
-              <h3>Clases Online (Zoom)</h3>
-              <div class="pricing-price">$500 <span>UYU / hora</span></div>
-              <ul class="check-list">
-                <li>Comodidad desde tu casa</li>
-                <li>Pantalla compartida y código en vivo</li>
-                <li>Material digital y acceso al Campus</li>
-              </ul>
-            </div>
-            <button type="button" class="btn btn-primary" data-open-auth="true">Elegir horario</button>
-          </article>
-
-          <article class="card pricing-card">
-            <div>
-              <span class="section-kicker">La Blanqueada · Montevideo</span>
-              <h3>Presencial en mi domicilio</h3>
-              <div class="pricing-price">$600 <span>UYU / hora</span></div>
-              <ul class="check-list">
-                <li>Espacio equipado, tranquilo y sin distracciones</li>
-                <li>Seguimiento de prácticos y obligatorios</li>
-                <li>Zona La Blanqueada, Montevideo</li>
-              </ul>
-            </div>
-            <button type="button" class="btn btn-secondary" data-open-auth="true">Elegir horario</button>
-          </article>
-
-          <article class="card pricing-card">
-            <div>
-              <span class="section-kicker">Montevideo</span>
-              <h3>A domicilio</h3>
-              <div class="pricing-price">$750 <span>UYU / hora</span></div>
-              <p style="font-size: 0.84rem; color: var(--accent-amber); font-weight: 600; margin: 4px 0 10px;">
-                Mínimo 2 horas por encuentro — Total: $1.500
-              </p>
-              <ul class="check-list">
-                <li>Voy hasta tu casa en Montevideo</li>
-                <li>Con todo lo necesario para trabajar</li>
-                <li>Ideal para sesiones intensivas</li>
-              </ul>
-            </div>
-            <button type="button" class="btn btn-secondary" data-open-auth="true">Elegir horario</button>
-          </article>
-        </div>
-
-        <div style="margin: 0 0 24px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--accent-amber-soft); border: 1px solid #fcd34d; color: #92400e; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
-          <span>⚠️</span>
-          <span><strong>Tarifa de domingos:</strong> Los días domingo se cobra un <strong>50% más</strong> sobre la tarifa habitual de cada modalidad.</span>
-        </div>
-
-        <!-- Beneficios, Cuponera Mensual y WhatsApp -->
-        <div class="grid-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
-          <article class="card" style="border-color: #fde68a; background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);">
-            <span class="section-kicker">Beneficios y Promociones</span>
-            <h3 style="margin-bottom: 10px;">Cuponera Mensual <span style="font-weight: 500; font-size: 0.88rem; color: var(--text-secondary);">(4 clases pagas del 1 al 5 del mes)</span></h3>
-            <ul class="check-list" style="margin-bottom: 0;">
-              <li><strong>Zoom:</strong> $1.800 <span style="color: var(--accent-teal); font-weight: 600;">(Ahorrás $200)</span></li>
-              <li><strong>En mi domicilio:</strong> $2.200 <span style="color: var(--accent-teal); font-weight: 600;">(Ahorrás $200)</span></li>
-              <li><strong>A domicilio (4 encuentros de 2 h):</strong> $5.600 <span style="color: var(--accent-teal); font-weight: 600;">(Ahorrás $400)</span></li>
-            </ul>
-          </article>
-
-          <article class="card" style="border-color: #a7f3d0; background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%); display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
-            <div>
-              <span class="section-kicker" style="color: var(--accent-teal);">Clases Compartidas · 2 alumnos juntos</span>
-              <h3 style="margin-bottom: 6px;">25% de descuento para cada uno</h3>
-              <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">
-                ¿Cursan la misma materia con un compañero? Pueden tomar la clase juntos y ahorrar ambos.
-              </p>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid #d1fae5;">
-              <div style="font-size: 0.9rem;">
-                <strong>📱 WhatsApp:</strong> <a href="https://wa.me/59899276901" target="_blank" rel="noopener" style="color: var(--accent-teal); font-weight: 700;">099 276 901</a> · 📍 La Blanqueada, MVD
+          <div class="hero-visual-stack">
+            <div class="hero-code-card">
+              <div class="hero-code-bar">
+                <span class="hero-code-dots"><i></i><i></i><i></i> busqueda_binaria.py</span>
+                <span class="hero-code-badge">Explicado paso a paso</span>
               </div>
-              <a href="https://wa.me/59899276901" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Escribir por WhatsApp</a>
+              <pre class="hero-code-pre" id="heroCodePreview"></pre>
             </div>
-          </article>
+
+            <div class="hero-heatmap-card">
+              <div class="hero-heatmap-head">
+                <strong>Disponibilidad de esta semana</strong>
+                <span class="tz-badge">GMT-3 · Clic para ir al día</span>
+              </div>
+              <div id="heroWeeklyHeatmap" class="hero-heatmap-grid"></div>
+              <div class="hero-heatmap-foot">
+                <span id="heroHeatmapCaption">Cargando disponibilidad en vivo...</span>
+                <a href="#horarios" style="color: var(--accent-teal); font-weight: 700;">Ver horarios →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Materiales Interactivos (Grilla Bento Visual) -->
+      <section class="section section-alt" id="materiales">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Recursos y Simuladores Propios</span>
+            <h2 class="section-title">Materiales visuales e interactivos</h2>
+            <p class="section-subtitle">
+              Herramientas creadas para entender punteros, algoritmos y pseudocódigo viendo cada paso, no solo leyendo teoría.
+            </p>
+          </div>
+
+          <div class="materials-filter-bar" id="publicMatFilters">
+            <button type="button" class="mat-filter-chip active" data-mat-filter="all">Todos</button>
+            <button type="button" class="mat-filter-chip" data-mat-filter="prog1">Programación 1</button>
+            <button type="button" class="mat-filter-chip" data-mat-filter="eda">Prog. 2 · EDA</button>
+            <button type="button" class="mat-filter-chip" data-mat-filter="prog_av">Prog. 3-4 · POO</button>
+            <button type="button" class="mat-filter-chip" data-mat-filter="web">Desarrollo Web</button>
+            <button type="button" class="mat-filter-chip" data-mat-filter="sql">Bases de Datos</button>
+          </div>
+
+          <div class="materials-bento-grid" id="publicMaterialsBento">
+            <!-- Renderizado dinámicamente desde app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Nuevo Selector de Horarios en 3 Columnas -->
+      <section class="section" id="horarios">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Agenda Semanal en Vivo · Sin Login Previo</span>
+            <h2 class="section-title">Elegí día y hora para tu clase</h2>
+            <p class="section-subtitle">
+              Tocá un día en la izquierda, seleccioná la hora disponible en el centro y confirmá a la derecha. Si todavía no entraste con tu cuenta, te pedimos iniciar sesión recién al confirmar.
+            </p>
+          </div>
+
+          <div id="publicCalendarMount">
+            <div id="calendarModule" class="sched-shell">
+              <div class="sched-topbar">
+                <div class="sched-filter-bar" id="schedModalityFilter" role="group" aria-label="Filtrar por modalidad">
+                  <button type="button" class="sched-filter-btn active" data-mod-filter="all">Todas</button>
+                  <button type="button" class="sched-filter-btn" data-mod-filter="zoom">💻 Zoom</button>
+                  <button type="button" class="sched-filter-btn" data-mod-filter="presencial">🏠 Presencial</button>
+                  <button type="button" class="sched-filter-btn" data-mod-filter="domicilio">🚗 A domicilio</button>
+                </div>
+
+                <div class="sched-week-controls">
+                  <button type="button" class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
+                  <span class="cal-week-label" id="calWeekLabel" style="margin-left: 0; font-size: 0.96rem;">Semana actual</span>
+                  <button type="button" class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
+                  <span class="tz-badge">GMT-3 · UY</span>
+                </div>
+              </div>
+
+              <div class="sched-layout">
+                <!-- Columna 1: Tira de días con barra de ocupación -->
+                <div class="sched-days-panel">
+                  <p class="sched-panel-caption">1 · Elegí el día</p>
+                  <div class="sched-days-list" id="schedDaysList"></div>
+                  <p id="schedDayAvailabilitySummary" style="margin: 12px 0 0; font-size: 0.78rem; color: var(--text-secondary);"></p>
+
+                  <div class="sched-mini-legend">
+                    <div class="sched-mini-legend-row">
+                      <span class="sched-mini-swatch" style="background: var(--accent-teal-tint); border: 1px solid #5EEAD4;"></span>
+                      <span>Disponible online</span>
+                    </div>
+                    <div class="sched-mini-legend-row">
+                      <span class="sched-mini-swatch" style="background: #ECFDF5; border: 1px solid #34D399;"></span>
+                      <span>&lt; 1 h: pedir por WhatsApp</span>
+                    </div>
+                    <div class="sched-mini-legend-row">
+                      <span class="sched-mini-swatch" style="background: repeating-linear-gradient(-45deg,#F3F4F6,#F3F4F6 3px,#E5E7EB 3px,#E5E7EB 6px); border: 1px solid var(--border-light);"></span>
+                      <span>Ocupado / Reservado</span>
+                    </div>
+                    <div class="sched-mini-legend-row">
+                      <span class="sched-mini-swatch" style="background: rgba(148,163,184,0.2);"></span>
+                      <span>Horario pasado</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Columna 2: Línea de tiempo de horas del día -->
+                <div class="sched-timeline-panel">
+                  <div class="sched-timeline-header">
+                    <div>
+                      <h3 id="schedTimelineHeading">Horarios disponibles</h3>
+                      <p id="schedTimelineSub" style="margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted);"></p>
+                    </div>
+                  </div>
+                  <div class="sched-timeline-list" id="schedTimelineList"></div>
+                </div>
+
+                <!-- Columna 3: Panel Fijo Tu Reserva -->
+                <aside class="sched-summary-panel" id="bookingSummaryPanel">
+                  <div class="sched-summary-head">
+                    <span class="sched-summary-kicker">3 · Tu reserva</span>
+                    <p class="sched-summary-slot mono" id="zoomSlotSummary">Seleccioná un horario</p>
+                  </div>
+
+                  <div class="sched-summary-body">
+                    <div id="bookingEmptyState" style="display: none; padding: 14px; border-radius: 12px; background: var(--bg-subtle); font-size: 0.88rem; color: var(--text-secondary);">
+                      No quedan horarios libres para reservar online en este día. Elegí otro día en la columna izquierda o probá la próxima semana.
+                    </div>
+
+                    <div id="bookingPostAuthBanner" style="display: none; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; background: var(--accent-teal-soft); border: 1px solid #5EEAD4; color: #0F766E; font-size: 0.82rem; font-weight: 600;">
+                      ✓ Cuenta lista. Revisá los datos y tocá <strong>Confirmar reserva</strong>.
+                    </div>
+
+                    <form id="zoomBookingForm" style="display: flex; flex-direction: column; gap: 11px;">
+                      <div>
+                        <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px;">Duración</label>
+                        <div class="dur-segmented" id="durationSegmented">
+                          <button type="button" class="dur-seg-btn active" data-dur="60">1 hora</button>
+                          <button type="button" class="dur-seg-btn" data-dur="120">2 horas</button>
+                        </div>
+                        <select id="studentDuration" style="display: none;">
+                          <option value="60">1 hora</option>
+                          <option value="120">2 horas</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style="display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 5px;">Modalidad</label>
+                        <div class="mod-cards-group" id="modalityCardsGroup"></div>
+                        <select id="studentModality" style="display: none;"></select>
+                        <p id="modalityScheduleNote" style="margin: 6px 0 0; font-size: 0.77rem; color: var(--text-secondary);"></p>
+                      </div>
+
+                      <div id="bookingUserSummary" style="display: none; padding: 8px 11px; border-radius: 10px; background: var(--bg-subtle); font-size: 0.8rem; color: var(--text-secondary);"></div>
+
+                      <div id="bookingGuestHint" style="display: none; padding: 8px 11px; border-radius: 10px; background: var(--accent-primary-soft); color: var(--accent-primary); font-size: 0.8rem; font-weight: 500;">
+                        Al confirmar te pedimos iniciar sesión o crear tu usuario en 10 segundos.
+                      </div>
+
+                      <div id="bookingContactWrap" class="auth-grid-2" style="display: none; gap: 8px;">
+                        <div class="form-group" id="bookingEmailGroup" style="margin-bottom: 0; display: none;">
+                          <label for="studentEmail" style="font-size: 0.8rem;">Correo electrónico *</label>
+                          <input type="email" id="studentEmail" class="form-control" placeholder="tu@correo.com" />
+                        </div>
+                        <div class="form-group" id="bookingPhoneGroup" style="margin-bottom: 0; display: none;">
+                          <label for="studentPhone" style="font-size: 0.8rem;">Celular / WhatsApp *</label>
+                          <input type="tel" id="studentPhone" class="form-control" placeholder="Ej. 099 123 456" />
+                        </div>
+                      </div>
+
+                      <div id="bookingAddressWrap" style="display: none;">
+                        <div id="bookingSavedAddressRow" style="display: none; padding: 8px 10px; border-radius: 10px; background: var(--bg-subtle); font-size: 0.82rem; align-items: center; justify-content: space-between; gap: 8px;">
+                          <span>📍 <strong id="savedAddressText"></strong></span>
+                          <button type="button" class="btn btn-secondary btn-sm" id="changeAddressBtn" style="padding: 3px 10px; font-size: 0.75rem;">Cambiar</button>
+                        </div>
+                        <div class="form-group" id="bookingAddressInputGroup" style="margin-bottom: 0; display: none;">
+                          <label for="studentAddress" style="font-size: 0.8rem;">Dirección (Montevideo) *</label>
+                          <input type="text" id="studentAddress" class="form-control" placeholder="Ej. Av. Italia 2540 apto 302" />
+                        </div>
+                      </div>
+
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="studentSubject" style="font-size: 0.82rem;">Materia / Lenguaje</label>
+                        <select id="studentSubject" class="form-control">
+                          <option value="Programación 1 (Pascal / Python / C / Pseudocódigo)">Programación 1 (Pascal / Python / C / Pseudocódigo)</option>
+                          <option value="Programación 2 / EDA / Algoritmos (C++ / Java / C#)">Programación 2 / EDA / Algoritmos (C++ / Java / C#)</option>
+                          <option value="Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)">Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)</option>
+                          <option value="Desarrollo Web (HTML / CSS / JS / React / Node)">Desarrollo Web (HTML / CSS / JS / React / Node)</option>
+                          <option value="Bases de Datos (SQL / T-SQL / NoSQL)">Bases de Datos (SQL / T-SQL / NoSQL)</option>
+                          <option value="Otro / Consulta de Obligatorio">Otro / Consulta de Obligatorio</option>
+                        </select>
+                      </div>
+
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="parentEmail" style="font-size: 0.82rem;">Email del padre / tutor <span style="font-weight: 400; color: var(--text-muted);">(opcional)</span></label>
+                        <input type="email" id="parentEmail" class="form-control" placeholder="padre@ejemplo.com" />
+                      </div>
+
+                      <div class="form-group" style="margin-bottom: 0;">
+                        <label for="studentNotes" style="font-size: 0.82rem;">Tema o dudas <span style="font-weight: 400; color: var(--text-muted);">(opcional)</span></label>
+                        <textarea id="studentNotes" class="form-control" rows="1" placeholder="Ej. Repasar recursión y punteros"></textarea>
+                      </div>
+
+                      <div class="booking-total-box">
+                        <div>
+                          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Total estimado</div>
+                          <div id="bookingPriceLine" style="font-size: 0.8rem; color: var(--text-secondary);">1 h · $500 UYU</div>
+                        </div>
+                        <div class="booking-total-amount" id="bookingTotalAmount">$500</div>
+                      </div>
+
+                      <div style="padding: 7px 10px; border-radius: var(--radius-sm); background: var(--accent-amber-soft); border: 1px solid #fcd34d; color: #92400e; font-size: 0.74rem; line-height: 1.35;">
+                        <strong>Política de suspensión:</strong> Cancelación sin cargo hasta <strong>1 hora antes</strong>. Con menos de 1 hora o inasistencia sin aviso se computa como clase dictada.
+                      </div>
+
+                      <button type="submit" class="btn btn-primary" id="confirmBookingSubmitBtn" style="width: 100%;">Confirmar reserva →</button>
+                    </form>
+
+                    <!-- Resultado de Confirmación -->
+                    <div id="zoomConfirmation" style="display: none;">
+                      <div class="zoom-ticket" style="margin-top: 0;">
+                        <div id="confSuccessHeading" style="font-weight: 800; color: var(--accent-teal); margin-bottom: 10px;">✓ ¡Clase reservada!</div>
+                        <div id="confZoomRows">
+                          <div class="zoom-ticket-row">
+                            <span>Enlace Zoom:</span>
+                            <a id="confZoomUrl" href="#" target="_blank" rel="noopener" class="mono" style="color: var(--accent-primary); font-weight: 600; word-break: break-all;"></a>
+                          </div>
+                          <div class="zoom-ticket-row">
+                            <span>ID de reunión:</span>
+                            <strong id="confMeetingId" class="mono"></strong>
+                          </div>
+                          <div class="zoom-ticket-row">
+                            <span>Código de acceso:</span>
+                            <strong id="confPasscode" class="mono"></strong>
+                          </div>
+                        </div>
+                        <div id="confLocationRow" class="zoom-ticket-row" style="display: none;">
+                          <span>Ubicación:</span>
+                          <strong id="confLocationText"></strong>
+                        </div>
+                      </div>
+                      <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                          <button type="button" class="btn btn-teal btn-sm" id="downloadIcsBtn" style="flex: 1;">Descargar .ics</button>
+                          <button type="button" class="btn btn-secondary btn-sm" id="copyZoomBtn">Copiar enlace</button>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                          <button type="button" class="btn btn-ghost btn-sm" id="goMyClassesBtn" style="flex: 1; display: none;">Ver en Mis clases</button>
+                          <button type="button" class="btn btn-ghost btn-sm" id="bookAnotherBtn" style="flex: 1;">Reservar otro horario</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modalidades y Precios -->
+      <section class="section section-alt" id="precios">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Modalidades y Valores · Tarifas vigentes</span>
+            <h2 class="section-title">Elegí la modalidad que mejor se adapte a vos</h2>
+            <p class="section-subtitle">
+              Sin matrícula ni contratos mensuales obligatorios. Pagás por clase o ahorrás con cuponera mensual.
+            </p>
+          </div>
+
+          <div class="grid-3" style="margin-bottom: 24px;">
+            <article class="card pricing-card featured">
+              <div>
+                <span class="section-kicker">Online · Más elegida</span>
+                <h3>Clases Online (Zoom)</h3>
+                <div class="pricing-price">$500 <span>UYU / hora</span></div>
+                <ul class="check-list">
+                  <li>Enlace automático al instante en tu correo</li>
+                  <li>Pantalla compartida y código en vivo</li>
+                  <li>Acceso completo al Aula Virtual y simuladores</li>
+                </ul>
+              </div>
+              <button type="button" class="btn btn-primary" data-pick-modality="zoom">Reservar Zoom →</button>
+            </article>
+
+            <article class="card pricing-card">
+              <div>
+                <span class="section-kicker">La Blanqueada · Montevideo</span>
+                <h3>Presencial en mi domicilio</h3>
+                <div class="pricing-price">$600 <span>UYU / hora</span></div>
+                <ul class="check-list">
+                  <li>Espacio equipado, tranquilo y sin distracciones</li>
+                  <li>Disponible Lun a Vie de 08:00 a 10:00</li>
+                  <li>Seguimiento directo de obligatorios y parciales</li>
+                </ul>
+              </div>
+              <button type="button" class="btn btn-secondary" data-pick-modality="presencial">Reservar Presencial →</button>
+            </article>
+
+            <article class="card pricing-card">
+              <div>
+                <span class="section-kicker">Montevideo</span>
+                <h3>A domicilio</h3>
+                <div class="pricing-price">$750 <span>UYU / hora</span></div>
+                <p style="font-size: 0.84rem; color: var(--accent-amber); font-weight: 700; margin: 4px 0 8px;">
+                  Mínimo 2 horas por encuentro — Total: $1.500
+                </p>
+                <ul class="check-list">
+                  <li>Voy hasta tu casa en Montevideo</li>
+                  <li>Requiere 1 h libre antes y después</li>
+                  <li>Ideal para sesiones intensivas pre-parcial</li>
+                </ul>
+              </div>
+              <button type="button" class="btn btn-secondary" data-pick-modality="domicilio">Reservar a domicilio →</button>
+            </article>
+          </div>
+
+          <div style="margin: 0 0 22px; padding: 12px 16px; border-radius: var(--radius-md); background: var(--accent-amber-soft); border: 1px solid #fcd34d; color: #92400e; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            <span>⚠️</span>
+            <span><strong>Tarifa de domingos:</strong> Los días domingo se cobra un <strong>50% más</strong> sobre la tarifa habitual de cada modalidad.</span>
+          </div>
+
+          <div class="grid-2">
+            <article class="card" style="border-color: #fde68a; background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);">
+              <span class="section-kicker">Beneficios y Promociones</span>
+              <h3 style="margin-bottom: 8px;">Cuponera Mensual <span style="font-weight: 500; font-size: 0.86rem; color: var(--text-secondary);">(4 clases pagas del 1 al 5 del mes)</span></h3>
+              <ul class="check-list" style="margin-bottom: 0;">
+                <li><strong>Zoom:</strong> $1.800 <span style="color: var(--accent-teal); font-weight: 700;">(Ahorrás $200)</span></li>
+                <li><strong>En mi domicilio:</strong> $2.200 <span style="color: var(--accent-teal); font-weight: 700;">(Ahorrás $200)</span></li>
+                <li><strong>A domicilio (4 encuentros de 2 h):</strong> $5.600 <span style="color: var(--accent-teal); font-weight: 700;">(Ahorrás $400)</span></li>
+              </ul>
+            </article>
+
+            <article class="card" style="border-color: #a7f3d0; background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%); display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+              <div>
+                <span class="section-kicker" style="color: var(--accent-teal);">Clases Compartidas · 2 alumnos juntos</span>
+                <h3 style="margin-bottom: 6px;">25% de descuento para cada uno</h3>
+                <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary);">
+                  ¿Cursan la misma materia con un compañero? Pueden tomar la clase juntos y ahorrar ambos.
+                </p>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid #d1fae5;">
+                <div style="font-size: 0.9rem;">
+                  <strong>📱 WhatsApp:</strong> <a href="https://wa.me/59899276901" target="_blank" rel="noopener" style="color: var(--accent-teal); font-weight: 700;">099 276 901</a> · 📍 La Blanqueada, MVD
+                </div>
+                <a href="https://wa.me/59899276901" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Escribir por WhatsApp</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clases e Institutos -->
+      <section class="section" id="clases">
+        <div class="container">
+          <div class="section-header">
+            <span class="section-kicker">Programas Oficiales · Uruguay</span>
+            <h2 class="section-title">Apoyo adaptado a tu facultad o tecnicatura</h2>
+            <p class="section-subtitle">
+              Trabajamos directamente sobre tus prácticos, obligatorios, laboratorios y exámenes anteriores.
+            </p>
+          </div>
+
+          <div class="institute-filter-tabs" id="instituteFilterTabs">
+            <button type="button" class="mat-filter-chip active" data-inst-filter="all">Todos los institutos (6)</button>
+            <button type="button" class="mat-filter-chip" data-inst-filter="public">🏛️ Públicos (Udelar · UTU)</button>
+            <button type="button" class="mat-filter-chip" data-inst-filter="private">🎓 Privadas (ORT · UCU · UDE)</button>
+          </div>
+
+          <div class="grid-3" id="institutesGrid">
+            <article class="card" data-inst-group="public">
+              <div class="card-icon">FING</div>
+              <h3>Udelar — Facultad de Ingeniería</h3>
+              <p><strong>Ingeniería en Computación</strong> (5 años) y <strong>Analista en Computación</strong> (3 años).</p>
+              <p style="font-size: 0.87rem; margin-top: 8px;">
+                Prog. 1 (Pascal), Prog. 2 (EDA en C/C++), Prog. 3 (algoritmos y grafos), Prog. 4 (POO) y Bases de Datos.
+              </p>
+              <div class="tag-list">
+                <span class="tag">Pascal</span>
+                <span class="tag">C / C++</span>
+                <span class="tag">Algoritmos</span>
+                <span class="tag">SQL</span>
+              </div>
+            </article>
+
+            <article class="card" data-inst-group="public">
+              <div class="card-icon">TEC</div>
+              <h3>Udelar / UTU — Tecnólogo en Informática</h3>
+              <p><strong>Carrera terciaria conjunta (3 años)</strong> con fuerte enfoque práctico.</p>
+              <p style="font-size: 0.87rem; margin-top: 8px;">
+                Principios de Programación, EDA, BD 1 y 2, Programación Avanzada, Java EE / .NET, PHP y NoSQL.
+              </p>
+              <div class="tag-list">
+                <span class="tag">Java EE / .NET</span>
+                <span class="tag">PHP / NoSQL</span>
+                <span class="tag">BD 1 &amp; 2</span>
+              </div>
+            </article>
+
+            <article class="card" data-inst-group="public">
+              <div class="card-icon">UTU</div>
+              <h3>UTU — CTT Redes y Software</h3>
+              <p><strong>Cursos Técnicos Terciarios</strong> y Bachillerato / EMT en Informática.</p>
+              <p style="font-size: 0.87rem; margin-top: 8px;">
+                Lógica, Pseudocódigo (PseudoUY / PSeInt), Programación, Diseño Web y Bases de Datos.
+              </p>
+              <div class="tag-list">
+                <span class="tag">PSeInt</span>
+                <span class="tag">Diseño Web</span>
+                <span class="tag">Base de Datos</span>
+              </div>
+            </article>
+
+            <article class="card" data-inst-group="private">
+              <div class="card-icon">ORT</div>
+              <h3>Universidad ORT Uruguay</h3>
+              <p><strong>Analista Programador / AI Software Developer</strong> y <strong>Analista en TI</strong>.</p>
+              <p style="font-size: 0.87rem; margin-top: 8px;">
+                Prog. 1, Diseño Web (HTML/CSS/Bootstrap), Prog. 2 (C#/.NET/Azure), Algoritmos en Java, T-SQL y React &amp; Node.
+              </p>
+              <div class="tag-list">
+                <span class="tag">JavaScript</span>
+                <span class="tag">C# / .NET</span>
+                <span class="tag">Java / T-SQL</span>
+                <span class="tag">React &amp; Node</span>
+              </div>
+            </article>
+
+            <article class="card" data-inst-group="private">
+              <div class="card-icon">UCU</div>
+              <h3>Universidad Católica (UCU)</h3>
+              <p><strong>Desarrollador de Software</strong>, <strong>Analista</strong> e <strong>Ing. en Informática</strong>.</p>
+              <p style="font-size: 0.87rem; margin-top: 8px;">
+                Enfoque PBL/TBL: Pensamiento Computacional, Algoritmos y Estructuras de Datos, y Bases de Datos.
+              </p>
+              <div class="tag-list">
+                <span class="tag">Python</span>
+                <span class="tag">Java</span>
+                <span class="tag">C#</span>
+                <span class="tag">Algoritmos</span>
+              </div>
+            </article>
+
+            <article class="card" data-inst-group="private">
+              <div class="card-icon">UDE</div>
+              <h3>Universidad de la Empresa (UDE)</h3>
+              <p><strong>Analista en Tecnología Informática</strong> (2 años) e <strong>Ing. Informática</strong> (3 años).</p>
+              <p style="font-size: 0.87rem; margin-top: 8px;">
+                Java Estándar &amp; Enterprise, .NET, PHP, Aplicaciones Distribuidas, Bases de Datos y Análisis de Algoritmos.
+              </p>
+              <div class="tag-list">
+                <span class="tag">C / C++</span>
+                <span class="tag">Java / .NET</span>
+                <span class="tag">PHP / SQL</span>
+                <span class="tag">Algoritmos</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Profe.dev</strong> · Clases Particulares de Programación · La Blanqueada, Montevideo
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 18px;">
+          <a href="#horarios">Horarios</a>
+          <a href="#materiales">Materiales</a>
+          <a href="pages/campus.html">Moodle</a>
+          <a href="pages/pseint.html">PseudoUY</a>
+          <a href="https://wa.me/59899276901" target="_blank" rel="noopener">WhatsApp 099 276 901</a>
         </div>
       </div>
-    </section>
-
-  </main>
-
-  <!-- Footer -->
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <strong>Profe.dev</strong> · Clases Particulares de Programación · Montevideo, Uruguay
-      </div>
-      <div style="display: flex; gap: 18px;">
-        <a href="#trabajo">Datos de Trabajo</a>
-        <a href="pages/campus.html">Aula Virtual (Moodle)</a>
-        <a href="pages/algoritmos.html">Algoritmos</a>
-      </div>
-    </div>
-  </footer>
+    </footer>
   </div><!-- /#publicLanding -->
 
   <!-- ====================================================================
-       WORKSPACE LOGUEADO — APP LAUNCHER / TABLERO VISUAL (OPCIÓN 3)
+       WORKSPACE LOGUEADO — PANEL DEL ESTUDIANTE
        ==================================================================== -->
   <div id="studentWorkspace" class="launcher-shell" style="display: none;">
-    <!-- Barra Superior Minimalista -->
     <header class="launcher-topbar">
       <div class="launcher-topbar-inner">
         <div class="launcher-brand-group">
@@ -297,21 +559,23 @@
         </div>
 
         <nav class="launcher-nav-pills" id="launcherNavPills">
-          <button type="button" class="launcher-pill active" data-ws-view="overview">🏠 Mi Resumen</button>
-          <button type="button" class="launcher-pill" data-ws-view="calendar">📅 Horarios y Zoom</button>
-          <a href="pages/campus.html" class="launcher-pill">📚 Aula Virtual (Moodle)</a>
+          <button type="button" class="launcher-pill active" data-ws-view="overview">🏠 Resumen</button>
+          <button type="button" class="launcher-pill" data-ws-view="calendar">📅 Reservar</button>
+          <button type="button" class="launcher-pill" data-ws-view="classes">🎓 Mis clases</button>
+          <button type="button" class="launcher-pill" data-ws-view="materials">🧩 Materiales</button>
+          <a href="pages/campus.html" class="launcher-pill">📚 Moodle</a>
+          <a href="pages/pseint.html" class="launcher-pill">⚡ PseudoUY</a>
         </nav>
 
         <div class="launcher-actions">
-          <button type="button" class="btn btn-secondary btn-sm" id="editAcademicProfileBtn">🎓 Materias</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="editAcademicProfileBtn">⚙️ Mis Materias</button>
           <button type="button" class="btn btn-ghost btn-sm" id="sidebarLogoutBtn" style="color: var(--danger);">Salir</button>
         </div>
       </div>
     </header>
 
-    <!-- Contenido Principal Centrado -->
     <main class="launcher-main">
-      <!-- Vista 1: App Launcher de la Materia -->
+      <!-- Vista 1: Resumen del Estudiante -->
       <section id="ws-overview" class="ws-panel">
         <div class="launcher-hero">
           <div>
@@ -325,75 +589,68 @@
           </div>
         </div>
 
+        <div class="ws-next-banner" id="wsNextClassBanner"></div>
+
         <div class="launcher-section-head">
-          <h2>Aplicaciones de tus materias</h2>
-          <span id="launcherAppCount" class="launcher-count-badge">0 apps</span>
+          <h2>Aplicaciones para tus materias</h2>
+          <span id="launcherAppCount" class="launcher-count-badge">0 recursos</span>
         </div>
 
-        <!-- Grilla Visual de Iconos tipo App Store / iPadOS -->
-        <div class="launcher-grid" id="wsAppsGrid">
-          <!-- Renderizado dinámicamente desde app.js -->
-        </div>
+        <div class="materials-bento-grid" id="wsAppsGrid"></div>
       </section>
 
-      <!-- Vista 2: Horarios y Zoom -->
+      <!-- Vista 2: Reservar Horario -->
       <section id="ws-calendar" class="ws-panel" style="display: none;">
-        <div id="wsCalendarMount">
-          <div id="calendarModule">
-            <div class="cal-shell">
-              <div class="cal-topbar">
-                <div class="cal-nav-group">
-                  <button class="btn btn-secondary btn-sm" id="calTodayBtn">Hoy</button>
-                  <button class="btn btn-ghost btn-sm" id="calPrevWeekBtn" aria-label="Semana anterior">‹</button>
-                  <button class="btn btn-ghost btn-sm" id="calNextWeekBtn" aria-label="Semana siguiente">›</button>
-                  <span class="cal-week-label" id="calWeekLabel">Semana actual</span>
-                </div>
+        <div id="wsCalendarMount"></div>
+      </section>
 
-                <div class="cal-legend">
-                  <span><span class="legend-dot" style="background: var(--accent-teal);"></span>Disponible</span>
-                  <span><span class="legend-dot" style="background: var(--border-medium);"></span>Ocupado</span>
-                  <span><span class="legend-dot" style="background: var(--accent-primary);"></span>Tu reserva</span>
-                  <span class="tz-badge">GMT-3 · UY</span>
-                </div>
-              </div>
-
-              <div class="cal-scroll">
-                <div class="cal-grid" id="weeklyCalendarGrid">
-                  <!-- Renderizado dinámicamente desde app.js -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Panel de Reservas Confirmadas -->
-            <div class="bookings-panel" id="bookingsPanel">
-              <div class="bookings-panel-header">
-                <div>
-                  <h3 style="font-size: 1.1rem;">Mis reservas confirmadas por Zoom</h3>
-                  <p id="bookingsAuthHint" style="margin: 2px 0 0; font-size: 0.88rem; color: var(--text-muted);">
-                    Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.
-                  </p>
-                </div>
-                <button class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Restaurar horarios de demostración">Restaurar agenda</button>
-              </div>
-              <div id="bookingsList">
-                <!-- Renderizado dinámicamente -->
-              </div>
-            </div>
+      <!-- Vista 3: Mis Clases -->
+      <section id="ws-classes" class="ws-panel" style="display: none;">
+        <div class="bookings-panel-header" style="flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <span class="section-kicker" style="margin-bottom: 2px;">Agenda Personal</span>
+            <h2 style="font-size: 1.45rem; font-weight: 800;">Mis clases confirmadas <span id="wsClassesCount" class="launcher-count-badge" style="margin-left: 6px;">0</span></h2>
+            <p id="bookingsAuthHint" style="margin: 4px 0 0; font-size: 0.88rem; color: var(--text-muted);"></p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="wsClassesNewBookingBtn">+ Nueva reserva</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetScheduleBtn" title="Limpiar reservas locales">Restaurar agenda</button>
           </div>
         </div>
+
+        <div id="bookingsList" class="my-classes-grid"></div>
+      </section>
+
+      <!-- Vista 4: Todos los Materiales Visuales -->
+      <section id="ws-materials" class="ws-panel" style="display: none;">
+        <div style="margin-bottom: 18px;">
+          <span class="section-kicker" style="margin-bottom: 2px;">Biblioteca Interactiva</span>
+          <h2 style="font-size: 1.45rem; font-weight: 800;">Todos los materiales y simuladores</h2>
+        </div>
+
+        <div class="materials-filter-bar" id="wsMatFilters">
+          <button type="button" class="mat-filter-chip active" data-mat-filter="all">Todos</button>
+          <button type="button" class="mat-filter-chip" data-mat-filter="prog1">Programación 1</button>
+          <button type="button" class="mat-filter-chip" data-mat-filter="eda">Prog. 2 · EDA</button>
+          <button type="button" class="mat-filter-chip" data-mat-filter="prog_av">Prog. 3-4 · POO</button>
+          <button type="button" class="mat-filter-chip" data-mat-filter="web">Desarrollo Web</button>
+          <button type="button" class="mat-filter-chip" data-mat-filter="sql">Bases de Datos</button>
+        </div>
+
+        <div class="materials-bento-grid" id="wsMaterialsBento"></div>
       </section>
     </main>
   </div>
 
-  <!-- Modal Onboarding (Primera vez: Instituto, Carrera y Materias) -->
+  <!-- Modal Onboarding (Instituto, Carrera y Materias) -->
   <div class="modal-backdrop" id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
     <div class="modal-dialog auth-modal-dialog">
       <div class="modal-header">
         <div>
           <span class="section-kicker" style="margin-bottom: 4px;">Configuración Inicial</span>
-          <h3 id="onboardingTitle">Cuéntanos qué estás estudiando</h3>
+          <h3 id="onboardingTitle">Contanos qué estás estudiando</h3>
           <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);">
-            Personaliza tu panel con tu instituto, carrera y materias.
+            Personalizá tu panel con tu instituto, carrera y materias.
           </p>
         </div>
         <button class="modal-close" id="closeOnboardingModal" aria-label="Cerrar">✕</button>
@@ -426,121 +683,15 @@
     </div>
   </div>
 
-  <!-- Modal de Reserva Automática por Zoom -->
-  <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
-    <div class="modal-dialog auth-modal-dialog">
-      <div class="modal-header">
-        <div>
-          <span class="section-kicker" style="margin-bottom: 4px;">Reserva Automática Zoom</span>
-          <h3 id="zoomModalTitle">Confirmar horario de clase</h3>
-          <p id="zoomSlotSummary" class="mono" style="margin: 4px 0 0; font-size: 0.86rem; color: var(--text-secondary);"></p>
-        </div>
-        <button class="modal-close" id="closeZoomModal" aria-label="Cerrar">✕</button>
-      </div>
-
-      <form id="zoomBookingForm" style="display: flex; flex-direction: column; gap: 10px;">
-        <div id="bookingUserSummary" style="padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-subtle); font-size: 0.84rem; color: var(--text-secondary);"></div>
-
-        <div id="bookingContactWrap" class="auth-grid-2" style="display: none; gap: 10px;">
-          <div class="form-group" id="bookingEmailGroup" style="margin-bottom: 0; display: none;">
-            <label for="studentEmail">Correo electrónico *</label>
-            <input type="email" id="studentEmail" class="form-control" placeholder="tu@correo.com" />
-          </div>
-          <div class="form-group" id="bookingPhoneGroup" style="margin-bottom: 0; display: none;">
-            <label for="studentPhone">Celular / WhatsApp *</label>
-            <input type="tel" id="studentPhone" class="form-control" placeholder="Ej. 099 123 456" />
-          </div>
-        </div>
-
-        <div class="auth-grid-2" style="gap: 10px;">
-          <div class="form-group" style="margin-bottom: 0;">
-            <label for="studentModality">Modalidad</label>
-            <select id="studentModality" class="form-control" required></select>
-          </div>
-          <div class="form-group" style="margin-bottom: 0;">
-            <label for="studentDuration">Duración</label>
-            <select id="studentDuration" class="form-control" required>
-              <option value="60">1 hora</option>
-              <option value="120">2 horas</option>
-            </select>
-          </div>
-        </div>
-        <p id="modalityScheduleNote" style="margin: -4px 0 0; font-size: 0.78rem; color: var(--text-secondary);"></p>
-
-        <div id="bookingAddressWrap" style="display: none;">
-          <div id="bookingSavedAddressRow" style="display: none; padding: 7px 10px; border-radius: var(--radius-sm); background: var(--bg-subtle); font-size: 0.82rem; align-items: center; justify-content: space-between; gap: 8px;">
-            <span>📍 <strong id="savedAddressText"></strong></span>
-            <button type="button" class="btn btn-secondary btn-sm" id="changeAddressBtn" style="padding: 3px 10px; font-size: 0.76rem;">Cambiar</button>
-          </div>
-          <div class="form-group" id="bookingAddressInputGroup" style="margin-bottom: 0; display: none;">
-            <label for="studentAddress">Dirección (Montevideo) *</label>
-            <input type="text" id="studentAddress" class="form-control" placeholder="Ej. Av. Italia 2540 apto 302" />
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 0;">
-          <label for="studentSubject">Materia / Lenguaje</label>
-          <select id="studentSubject" class="form-control">
-            <option value="Programación 1 (Pascal / Python / C / Pseudocódigo)">Programación 1 (Pascal / Python / C / Pseudocódigo)</option>
-            <option value="Programación 2 / EDA / Algoritmos (C++ / Java / C#)">Programación 2 / EDA / Algoritmos (C++ / Java / C#)</option>
-            <option value="Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)">Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)</option>
-            <option value="Desarrollo Web (HTML / CSS / JS / React / Node)">Desarrollo Web (HTML / CSS / JS / React / Node)</option>
-            <option value="Bases de Datos (SQL / T-SQL / NoSQL)">Bases de Datos (SQL / T-SQL / NoSQL)</option>
-            <option value="Otro / Consulta de Obligatorio">Otro / Consulta de Obligatorio</option>
-          </select>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 0;">
-          <label for="parentEmail">Email del padre / tutor <span style="font-weight: 400; color: var(--text-muted);">(opcional, recibe la cita)</span></label>
-          <input type="email" id="parentEmail" class="form-control" placeholder="padre@ejemplo.com" />
-        </div>
-
-        <div class="form-group" style="margin-bottom: 0;">
-          <label for="studentNotes">Tema o dudas (opcional)</label>
-          <textarea id="studentNotes" class="form-control" rows="1" placeholder="Ej. Repasar recursión y punteros"></textarea>
-        </div>
-
-        <div style="padding: 7px 10px; border-radius: var(--radius-sm); background: var(--accent-amber-soft); border: 1px solid #fcd34d; color: #92400e; font-size: 0.76rem; line-height: 1.35;">
-          <strong>Política de suspensión:</strong> Puedes cancelar o reprogramar sin cargo hasta <strong>1 hora antes</strong>. Con menos de 1 hora o inasistencia sin aviso se computa como clase dictada.
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 2px;">Confirmar reserva</button>
-      </form>
-
-      <!-- Resultado de Confirmación -->
-      <div id="zoomConfirmation" style="display: none;">
-        <div class="zoom-ticket">
-          <div style="font-weight: 700; color: var(--accent-teal); margin-bottom: 10px;">✓ ¡Clase reservada y sala Zoom creada!</div>
-          <div class="zoom-ticket-row">
-            <span>Enlace Zoom:</span>
-            <a id="confZoomUrl" href="#" target="_blank" rel="noopener" class="mono" style="color: var(--accent-primary); font-weight: 600; word-break: break-all;"></a>
-          </div>
-          <div class="zoom-ticket-row">
-            <span>ID de reunión:</span>
-            <strong id="confMeetingId" class="mono"></strong>
-          </div>
-          <div class="zoom-ticket-row">
-            <span>Código de acceso:</span>
-            <strong id="confPasscode" class="mono"></strong>
-          </div>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-          <button type="button" class="btn btn-teal" id="downloadIcsBtn" style="flex: 1;">Descargar calendario (.ics)</button>
-          <button type="button" class="btn btn-secondary" id="copyZoomBtn">Copiar enlace</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal de Autenticación (Iniciar Sesión / Crear Usuario) -->
   <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-dialog auth-modal-dialog">
       <div class="modal-header">
         <div>
           <span class="section-kicker" style="margin-bottom: 4px;">Acceso de Estudiantes</span>
-          <h3 id="authModalTitle">Inicia sesión para reservar</h3>
+          <h3 id="authModalTitle">Iniciá sesión para confirmar</h3>
           <p id="authContextNote" style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-secondary);">
-            Genera tu usuario o ingresa con tu cuenta para confirmar horarios por Zoom.
+            Creá tu usuario o ingresá con tu cuenta para confirmar horarios y gestionar tus clases.
           </p>
         </div>
         <button class="modal-close" id="closeAuthModal" aria-label="Cerrar">✕</button>
@@ -618,7 +769,7 @@
     </div>
   </div>
 
-  <script src="assets/js/data.js?v=20261208g"></script>
-  <script src="assets/js/app.js?v=20261208g"></script>
+  <script src="assets/js/data.js?v=20261211a"></script>
+  <script src="assets/js/app.js?v=20261211a"></script>
 </body>
 </html>

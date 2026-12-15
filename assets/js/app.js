@@ -1,5 +1,5 @@
 /**
- * app.js — Lógica interactiva para index.html (Horarios & Zoom) y campus.html (Moodle)
+ * app.js — Lógica interactiva para index.html (Portada, Horarios 3-Col, Panel Alumno) y campus.html (Moodle)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initSubpageSidebarShell();
   }
 
-  if (document.getElementById('weeklyCalendarGrid')) {
+  if (document.getElementById('calendarModule')) {
     initSchedulePage();
   }
 
@@ -80,7 +80,7 @@ function initSubpageSidebarShell() {
         </nav>
 
         <div class="launcher-actions">
-          <a href="../index.html#perfil" class="btn btn-secondary btn-sm">🎓 Materias</a>
+          <a href="../index.html#perfil" class="btn btn-secondary btn-sm">⚙️ Mis Materias</a>
           <button type="button" class="btn btn-ghost btn-sm" id="launcherSubpageLogoutBtn" style="color: var(--danger);">Salir</button>
         </div>
       </div>
@@ -164,62 +164,107 @@ function initMobileMenu() {
 }
 
 /* ==========================================================================
-   1. PÁGINA PRINCIPAL: CALENDARIO SEMANAL + LOGIN/REGISTRO + RESERVA ZOOM
+   1. PÁGINA PRINCIPAL: PORTADA + MATERIALES BENTO + SELECTOR 3-COL + WORKSPACE
    ========================================================================== */
 
 function initSchedulePage() {
   let slots = loadState(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS);
   let bookings = loadState(STORAGE_KEYS.BOOKINGS, []);
   let weekOffset = 0;
+  let selectedDayOffset = (() => {
+    const d = new Date().getDay();
+    return (d >= 1 && d <= 6) ? d : 1;
+  })();
+  let modalityFilter = 'all';
+  let hasUserPickedDay = false;
   let activeSlot = null;
+  let editingAddress = false;
   let pendingSlotAfterAuth = null;
+  let pendingBookingDraft = null;
   let lastCreatedBooking = null;
 
-  const calGrid = document.getElementById('weeklyCalendarGrid');
+  // Scheduler elements
   const calWeekLabel = document.getElementById('calWeekLabel');
   const calTodayBtn = document.getElementById('calTodayBtn');
   const calPrevWeekBtn = document.getElementById('calPrevWeekBtn');
   const calNextWeekBtn = document.getElementById('calNextWeekBtn');
+  const schedModalityFilter = document.getElementById('schedModalityFilter');
+  const schedDaysList = document.getElementById('schedDaysList');
+  const schedDayAvailabilitySummary = document.getElementById('schedDayAvailabilitySummary');
+  const schedTimelineHeading = document.getElementById('schedTimelineHeading');
+  const schedTimelineSub = document.getElementById('schedTimelineSub');
+  const schedTimelineList = document.getElementById('schedTimelineList');
 
-  const authHeaderArea = document.getElementById('authHeaderArea');
-  const bookingsAuthHint = document.getElementById('bookingsAuthHint');
-  const bookingsList = document.getElementById('bookingsList');
-  const resetBtn = document.getElementById('resetScheduleBtn');
-
-  // Zoom modal
-  const zoomModal = document.getElementById('zoomModal');
-  const closeZoomModal = document.getElementById('closeZoomModal');
-  const zoomBookingForm = document.getElementById('zoomBookingForm');
-  const zoomConfirmation = document.getElementById('zoomConfirmation');
+  // Sticky Summary & Form elements
+  const bookingSummaryPanel = document.getElementById('bookingSummaryPanel');
   const zoomSlotSummary = document.getElementById('zoomSlotSummary');
+  const bookingEmptyState = document.getElementById('bookingEmptyState');
+  const bookingPostAuthBanner = document.getElementById('bookingPostAuthBanner');
+  const zoomBookingForm = document.getElementById('zoomBookingForm');
+  const durationSegmented = document.getElementById('durationSegmented');
+  const studentDuration = document.getElementById('studentDuration');
+  const modalityCardsGroup = document.getElementById('modalityCardsGroup');
+  const studentModality = document.getElementById('studentModality');
+  const modalityScheduleNote = document.getElementById('modalityScheduleNote');
+  const bookingUserSummary = document.getElementById('bookingUserSummary');
+  const bookingGuestHint = document.getElementById('bookingGuestHint');
+  const bookingContactWrap = document.getElementById('bookingContactWrap');
+  const bookingEmailGroup = document.getElementById('bookingEmailGroup');
+  const bookingPhoneGroup = document.getElementById('bookingPhoneGroup');
+  const studentEmailInput = document.getElementById('studentEmail');
+  const studentPhoneInput = document.getElementById('studentPhone');
+  const bookingAddressWrap = document.getElementById('bookingAddressWrap');
+  const bookingSavedAddressRow = document.getElementById('bookingSavedAddressRow');
+  const savedAddressText = document.getElementById('savedAddressText');
+  const changeAddressBtn = document.getElementById('changeAddressBtn');
+  const bookingAddressInputGroup = document.getElementById('bookingAddressInputGroup');
+  const studentAddressInput = document.getElementById('studentAddress');
+  const studentSubjectInput = document.getElementById('studentSubject');
+  const parentEmailInput = document.getElementById('parentEmail');
+  const studentNotesInput = document.getElementById('studentNotes');
+  const bookingPriceLine = document.getElementById('bookingPriceLine');
+  const bookingTotalAmount = document.getElementById('bookingTotalAmount');
+  const confirmBookingSubmitBtn = document.getElementById('confirmBookingSubmitBtn');
+
+  // Confirmation card elements
+  const zoomConfirmation = document.getElementById('zoomConfirmation');
+  const confSuccessHeading = document.getElementById('confSuccessHeading');
+  const confZoomRows = document.getElementById('confZoomRows');
   const confZoomUrl = document.getElementById('confZoomUrl');
   const confMeetingId = document.getElementById('confMeetingId');
   const confPasscode = document.getElementById('confPasscode');
+  const confLocationRow = document.getElementById('confLocationRow');
+  const confLocationText = document.getElementById('confLocationText');
   const downloadIcsBtn = document.getElementById('downloadIcsBtn');
   const copyZoomBtn = document.getElementById('copyZoomBtn');
+  const goMyClassesBtn = document.getElementById('goMyClassesBtn');
+  const bookAnotherBtn = document.getElementById('bookAnotherBtn');
 
-  // Auth modal
-  const authModal = document.getElementById('authModal');
-  const closeAuthModal = document.getElementById('closeAuthModal');
-  const authErrorMsg = document.getElementById('authErrorMsg');
-  const registerForm = document.getElementById('registerForm');
-  const loginForm = document.getElementById('loginForm');
-
-  // Workspace & Onboarding
+  // Auth / Workspace / Hero / Materials elements
+  const authHeaderArea = document.getElementById('authHeaderArea');
+  const bookingsAuthHint = document.getElementById('bookingsAuthHint');
+  const bookingsList = document.getElementById('bookingsList');
+  const wsClassesCount = document.getElementById('wsClassesCount');
+  const resetBtn = document.getElementById('resetScheduleBtn');
   const publicLanding = document.getElementById('publicLanding');
   const studentWorkspace = document.getElementById('studentWorkspace');
   const publicCalendarMount = document.getElementById('publicCalendarMount');
   const wsCalendarMount = document.getElementById('wsCalendarMount');
   const calendarModule = document.getElementById('calendarModule');
-  const appSidebar = document.getElementById('appSidebar');
-  const sidebarBackdrop = document.getElementById('sidebarBackdrop');
-  const sidebarMobileBtn = document.getElementById('sidebarMobileBtn');
   const sidebarUserName = document.getElementById('sidebarUserName');
   const sidebarUserMeta = document.getElementById('sidebarUserMeta');
-  const wsPageTitle = document.getElementById('wsPageTitle');
   const wsWelcomeHeading = document.getElementById('wsWelcomeHeading');
   const wsAcademicSummary = document.getElementById('wsAcademicSummary');
   const wsSubjectsTags = document.getElementById('wsSubjectsTags');
+  const wsNextClassBanner = document.getElementById('wsNextClassBanner');
+
+  // Modals
+  const authModal = document.getElementById('authModal');
+  const closeAuthModal = document.getElementById('closeAuthModal');
+  const authContextNote = document.getElementById('authContextNote');
+  const authErrorMsg = document.getElementById('authErrorMsg');
+  const registerForm = document.getElementById('registerForm');
+  const loginForm = document.getElementById('loginForm');
 
   const onboardingModal = document.getElementById('onboardingModal');
   const closeOnboardingModal = document.getElementById('closeOnboardingModal');
@@ -230,13 +275,23 @@ function initSchedulePage() {
 
   const START_HOUR = 7;
   const END_HOUR = 22;
-  const HOUR_HEIGHT = 54;
-  const DAYS = ['LUN', 'MAR', 'MIE', 'JUE', 'VIE', 'SAB'];
+  const DAYS = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
+  const DAY_NAMES_FULL = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
   function timeToMinutes(t) {
     const [h, m] = t.split(':').map(Number);
     return h * 60 + m;
+  }
+
+  function minutesToTimeStr(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function formatUYU(amount) {
+    return '$' + String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 
   function isSummerDate(dateObj) {
@@ -294,7 +349,6 @@ function initSchedulePage() {
       return list;
     }
 
-    // Lunes a Viernes
     const morning = [
       { start: '07:00', end: '08:00' },
       { start: '08:00', end: '09:00' },
@@ -334,6 +388,1143 @@ function initSchedulePage() {
     return list;
   }
 
+  /* ---- Cálculo real de agenda por día ---- */
+  function computeDaySchedule(targetWeekOffset, d) {
+    const monday = getWeekMonday(targetWeekOffset);
+    const dateObj = new Date(monday);
+    dateObj.setDate(monday.getDate() + (d - 1));
+    const weekKey = monday.toISOString().slice(0, 10);
+    const summer = isSummerDate(dateObj);
+    const currentUser = getCurrentUser();
+    const nowMs = Date.now();
+
+    const dayBookedSlots = slots.filter(s =>
+      s.dateOffset === d &&
+      s.status === 'booked' &&
+      (!s.weekKey || s.weekKey === weekKey)
+    );
+
+    const dayTemplates = getScheduleSlotsForDay(d, dateObj);
+    const isFreeFromBookings = (rStart, rEnd) => !dayBookedSlots.some(b => {
+      const bStart = timeToMinutes(b.start);
+      const bEnd = timeToMinutes(b.end);
+      return rStart < bEnd && rEnd > bStart;
+    });
+
+    const timelineItems = [];
+    const availableSlots = [];
+
+    if (d <= 5 && !summer) {
+      timelineItems.push({
+        kind: 'booked',
+        sortMin: 11 * 60,
+        start: '11:00',
+        end: '18:00',
+        title: 'Ocupado (horario regular)'
+      });
+    }
+
+    dayBookedSlots.forEach(slot => {
+      const myBooking = currentUser && bookings.find(b => b.slotId === slot.id && b.userEmail === currentUser.email);
+      timelineItems.push({
+        kind: myBooking ? 'mine' : 'booked',
+        sortMin: timeToMinutes(slot.start),
+        start: slot.start,
+        end: slot.end,
+        title: myBooking ? `Tu clase · ${myBooking.modality || 'Zoom'}` : 'Ocupado',
+        booking: myBooking || null
+      });
+    });
+
+    dayTemplates.forEach(tpl => {
+      const sStart = timeToMinutes(tpl.start);
+      const sEnd = timeToMinutes(tpl.end);
+      const overlapsBooked = !isFreeFromBookings(sStart, sEnd);
+      if (overlapsBooked || tpl.allowedModalities.length === 0) return;
+
+      const slotStartDate = new Date(dateObj);
+      slotStartDate.setHours(Math.floor(sStart / 60), sStart % 60, 0, 0);
+      const diffMs = slotStartDate.getTime() - nowMs;
+
+      if (diffMs <= 0) {
+        timelineItems.push({
+          kind: 'past',
+          sortMin: sStart,
+          start: tpl.start,
+          end: tpl.end
+        });
+        return;
+      }
+
+      if (diffMs < 60 * 60 * 1000) {
+        const waText = encodeURIComponent(`Hola! Quisiera solicitar una clase para el ${DAY_NAMES_FULL[d]} ${dateObj.getDate()}/${dateObj.getMonth() + 1} de ${tpl.start} a ${tpl.end}.`);
+        timelineItems.push({
+          kind: 'whatsapp',
+          sortMin: sStart,
+          start: tpl.start,
+          end: tpl.end,
+          waUrl: `https://wa.me/59899276901?text=${waText}`
+        });
+        return;
+      }
+
+      const nextHourEnd = sStart + 120;
+      const canExtend2h = dayTemplates.some(nt => {
+        const nStart = timeToMinutes(nt.start);
+        const nEnd = timeToMinutes(nt.end);
+        if (nStart !== sEnd || nEnd < nextHourEnd) return false;
+        const nextStartDate = new Date(dateObj);
+        nextStartDate.setHours(Math.floor(nStart / 60), nStart % 60, 0, 0);
+        if (nextStartDate.getTime() - nowMs < 60 * 60 * 1000) return false;
+        return isFreeFromBookings(nStart, nextHourEnd);
+      }) && getAllowedModalitiesForSlot(d, sEnd, dateObj).length > 0;
+
+      const has1hBeforeFree = isFreeFromBookings(sStart - 60, sStart);
+      const has1hAfter1hFree = isFreeFromBookings(sEnd, sEnd + 60);
+      const has1hAfter2hFree = isFreeFromBookings(sStart + 120, sStart + 180);
+
+      const canDomicilio2h = has1hBeforeFree && canExtend2h && has1hAfter2hFree;
+      const canDomicilio1h = has1hBeforeFree && has1hAfter1hFree;
+      const canDomicilio = canDomicilio2h || canDomicilio1h;
+
+      let domicilioBlockedReason = '';
+      const effectiveModalities = tpl.allowedModalities.filter(m => {
+        const isDom = m.value.includes('domicilio') && !m.value.includes('mi domicilio');
+        if (isDom && !canDomicilio) {
+          domicilioBlockedReason = '🚗 A domicilio no disponible aquí: requiere 1 hora libre antes y 1 hora libre después.';
+          return false;
+        }
+        return true;
+      });
+
+      const slotObj = {
+        id: `avail-${weekKey}-${d}-${tpl.start.replace(':', '')}`,
+        weekKey,
+        dateISO: `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`,
+        day: DAY_NAMES_FULL[d],
+        dateNum: dateObj.getDate(),
+        monthLabel: MONTHS_ES[dateObj.getMonth()],
+        dateOffset: d,
+        start: tpl.start,
+        end: tpl.end,
+        canExtend2h,
+        has1hBeforeFree,
+        has1hAfter1hFree,
+        has1hAfter2hFree,
+        canDomicilio2h,
+        canDomicilio1h,
+        canDomicilio,
+        domicilioBlockedReason,
+        isSummerSlot: !!tpl.isSummerSlot,
+        allowedModalities: tpl.allowedModalities,
+        effectiveModalities,
+        status: 'available'
+      };
+
+      availableSlots.push(slotObj);
+      timelineItems.push({
+        kind: 'available',
+        sortMin: sStart,
+        start: tpl.start,
+        end: tpl.end,
+        slot: slotObj
+      });
+    });
+
+    timelineItems.sort((a, b) => a.sortMin - b.sortMin);
+
+    return {
+      dayOffset: d,
+      dayName: DAY_NAMES_FULL[d],
+      shortName: DAYS[d - 1],
+      dateObj,
+      weekKey,
+      summer,
+      totalTemplateCount: dayTemplates.length,
+      availableSlots,
+      timelineItems
+    };
+  }
+
+  function slotMatchesFilter(slot, filterKey) {
+    if (!slot) return false;
+    if (filterKey === 'all') return true;
+    const mods = slot.effectiveModalities || slot.allowedModalities || [];
+    if (filterKey === 'zoom') return mods.some(m => m.value.includes('Zoom'));
+    if (filterKey === 'presencial') return mods.some(m => m.value.includes('mi domicilio'));
+    if (filterKey === 'domicilio') return mods.some(m => m.value.includes('domicilio') && !m.value.includes('mi domicilio'));
+    return true;
+  }
+
+  /* ---- Hero Code Card & Live Heatmap ---- */
+  function renderHeroVisuals() {
+    const codePre = document.getElementById('heroCodePreview');
+    if (codePre) {
+      const sample = [
+        'def buscar_binario(lista, objetivo):',
+        '    izq, der = 0, len(lista) - 1',
+        '    while izq <= der:',
+        '        medio = (izq + der) // 2',
+        '        if lista[medio] == objetivo:',
+        '            return medio  # Encontrado O(log n)',
+        '        elif lista[medio] < objetivo:',
+        '            izq = medio + 1',
+        '        else:',
+        '            der = medio - 1',
+        '    return -1'
+      ].join('\n');
+      codePre.innerHTML = typeof highlightCode === 'function' ? highlightCode(sample) : sample;
+    }
+
+    renderHeroHeatmap();
+  }
+
+  function renderHeroHeatmap() {
+    const heatmapEl = document.getElementById('heroWeeklyHeatmap');
+    const captionEl = document.getElementById('heroHeatmapCaption');
+    if (!heatmapEl) return;
+
+    const weekDays = [1, 2, 3, 4, 5, 6].map(d => computeDaySchedule(0, d));
+    const bands = [
+      { label: '07–10h', minStart: 7 * 60, minEnd: 10 * 60 },
+      { label: '10–14h', minStart: 10 * 60, minEnd: 14 * 60 },
+      { label: '14–18h', minStart: 14 * 60, minEnd: 18 * 60 },
+      { label: '18–23h', minStart: 18 * 60, minEnd: 23 * 60 }
+    ];
+
+    let totalFreeWeek = 0;
+    let html = `<div></div>`;
+    weekDays.forEach(day => {
+      totalFreeWeek += day.availableSlots.length;
+      html += `<div class="hm-head-cell">${day.shortName} ${day.dateObj.getDate()}</div>`;
+    });
+
+    bands.forEach(band => {
+      html += `<div class="hm-row-label">${band.label}</div>`;
+      weekDays.forEach(day => {
+        const count = day.availableSlots.filter(s => {
+          const m = timeToMinutes(s.start);
+          return m >= band.minStart && m < band.minEnd;
+        }).length;
+        const cls = count >= 3 ? 'hm-high' : count === 2 ? 'hm-mid' : count === 1 ? 'hm-low' : 'hm-none';
+        html += `
+          <button
+            type="button"
+            class="hm-cell ${cls}"
+            data-hm-day="${day.dayOffset}"
+            title="${day.dayName}: ${count} ${count === 1 ? 'horario libre' : 'horarios libres'} en ${band.label}"
+          >${count > 0 ? count : '—'}</button>
+        `;
+      });
+    });
+
+    heatmapEl.innerHTML = html;
+
+    if (captionEl) {
+      captionEl.textContent = totalFreeWeek > 0
+        ? `${totalFreeWeek} bloques libres esta semana`
+        : 'Revisá los horarios de la próxima semana';
+    }
+
+    heatmapEl.querySelectorAll('.hm-cell[data-hm-day]').forEach(cell => {
+      if (cell.classList.contains('hm-none')) return;
+      cell.addEventListener('click', () => {
+        weekOffset = 0;
+        selectedDayOffset = Number(cell.dataset.hmDay);
+        hasUserPickedDay = true;
+        activeSlot = null;
+        renderCalendar();
+        document.getElementById('horarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  /* ---- Grilla Bento Visual de Materiales ---- */
+  function buildBentoPreviewHtml(item) {
+    switch (item.previewType) {
+      case 'cards-sort':
+        return `
+          <div class="pv-cards-sort">
+            <img src="assets/img/baraja/07-oros.png" alt="7 de Oros" class="pv-playing-card is-focus" />
+            <div class="pv-swap-arrow">⇄</div>
+            <img src="assets/img/baraja/02-espadas.png" alt="2 de Espadas" class="pv-playing-card is-focus" />
+            <img src="assets/img/baraja/11-copas.png" alt="11 de Copas" class="pv-playing-card" />
+            <img src="assets/img/baraja/01-espadas.png" alt="1 de Espadas" class="pv-playing-card" />
+          </div>
+        `;
+      case 'stack-lifo':
+        return `
+          <div class="pv-stack">
+            <div class="pv-stack-well">
+              <div class="pv-stack-item top">42 ← tope</div>
+              <div class="pv-stack-item">18</div>
+              <div class="pv-stack-item">07</div>
+            </div>
+            <div class="pv-op-badges">
+              <span class="pv-op-push">+ push(42)</span>
+              <span class="pv-op-pop">− pop()</span>
+            </div>
+          </div>
+        `;
+      case 'binary-search':
+        return `
+          <div class="pv-binsearch">
+            <div class="pv-bs-cells">
+              <span class="pv-bs-cell dim">2</span>
+              <span class="pv-bs-cell dim">5</span>
+              <span class="pv-bs-cell mid">10</span>
+              <span class="pv-bs-cell">18</span>
+              <span class="pv-bs-cell">27</span>
+            </div>
+            <div class="pv-bs-ptrs">
+              <span style="color: var(--text-muted);">izq</span>
+              <span style="color: var(--accent-teal);">▲ medio</span>
+              <span style="color: var(--accent-primary);">der</span>
+            </div>
+          </div>
+        `;
+      case 'bst-tree':
+        return `
+          <div class="pv-tree-wrap">
+            <svg width="118" height="92" viewBox="0 0 118 92" aria-hidden="true">
+              <line x1="59" y1="18" x2="30" y2="48" stroke="#94A3B8" stroke-width="2" />
+              <line x1="59" y1="18" x2="88" y2="48" stroke="#94A3B8" stroke-width="2" />
+              <line x1="30" y1="48" x2="16" y2="76" stroke="#94A3B8" stroke-width="1.5" />
+              <line x1="88" y1="48" x2="102" y2="76" stroke="#94A3B8" stroke-width="1.5" />
+              <circle cx="59" cy="18" r="13" fill="#1E1B4B" />
+              <text x="59" y="22" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="monospace">15</text>
+              <circle cx="30" cy="48" r="12" fill="#0D9488" />
+              <text x="30" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="monospace">8</text>
+              <circle cx="88" cy="48" r="12" fill="#0D9488" />
+              <text x="88" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="monospace">24</text>
+              <circle cx="16" cy="76" r="10" fill="#EEF2FF" stroke="#1E1B4B" />
+              <text x="16" y="80" text-anchor="middle" fill="#1E1B4B" font-size="9" font-weight="700" font-family="monospace">4</text>
+              <circle cx="102" cy="76" r="10" fill="#EEF2FF" stroke="#1E1B4B" />
+              <text x="102" y="80" text-anchor="middle" fill="#1E1B4B" font-size="9" font-weight="700" font-family="monospace">30</text>
+            </svg>
+            <div class="pv-ll-row">
+              <div class="pv-ll-node"><span>10</span><span>→</span></div>
+              <div class="pv-ll-node"><span>20</span><span>∅</span></div>
+            </div>
+          </div>
+        `;
+      case 'queue-fifo':
+        return `
+          <div class="pv-queue">
+            <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent-primary);font-weight:700;">sale</span>
+            <span class="pv-queue-box front">A</span>
+            <span class="pv-queue-box">B</span>
+            <span class="pv-queue-box">C</span>
+            <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent-teal);font-weight:700;">← entra</span>
+          </div>
+        `;
+      case 'hash-table':
+        return `
+          <div class="pv-hash">
+            <div class="pv-hash-row"><span class="pv-hash-bucket">0</span><span>→</span><span class="pv-hash-val">14</span></div>
+            <div class="pv-hash-row"><span class="pv-hash-bucket">1</span><span>→</span><span style="color:var(--text-muted);">∅</span></div>
+            <div class="pv-hash-row"><span class="pv-hash-bucket">2</span><span>→</span><span class="pv-hash-val">23</span><span>→</span><span class="pv-hash-val">9</span></div>
+          </div>
+        `;
+      case 'complexity-table':
+        return `
+          <table class="pv-table" aria-hidden="true">
+            <thead><tr><th>TAD</th><th>Prom.</th><th>Peor</th></tr></thead>
+            <tbody>
+              <tr><td>ABB</td><td>O(log n)</td><td>O(n)</td></tr>
+              <tr><td>Hash</td><td>O(1)</td><td>O(n)</td></tr>
+              <tr><td>Pila</td><td>O(1)</td><td>O(1)</td></tr>
+            </tbody>
+          </table>
+        `;
+      case 'pseudocode':
+        return `
+          <div class="pv-pseudo">
+            <div><span class="tok-kw">Algoritmo</span> Promedio</div>
+            <div>&nbsp;&nbsp;<span class="tok-kw">Leer</span> a, b</div>
+            <div>&nbsp;&nbsp;<span class="tok-kw">Escribir</span> (a + b) / <span class="tok-num">2</span></div>
+            <div><span class="tok-kw">FinAlgoritmo</span></div>
+          </div>
+        `;
+      default:
+        return `
+          <div class="pv-moodle">
+            <div class="pv-moodle-bar">
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:700;margin-bottom:5px;">
+                <span>Progreso del curso</span><span style="color:var(--accent-teal);">75%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:75%;"></div></div>
+            </div>
+            <div class="pv-moodle-chips">
+              <span class="pv-moodle-chip">📄 Guía PDF</span>
+              <span class="pv-moodle-chip">📝 Práctico</span>
+              <span class="pv-moodle-chip">💻 Sandbox JS</span>
+              <span class="pv-moodle-chip">🔢 Base 2/16</span>
+            </div>
+          </div>
+        `;
+    }
+  }
+
+  function renderMaterialsBento(containerEl, filterBarEl, userCourseIds = null) {
+    if (!containerEl || typeof VISUAL_MATERIALS_CATALOG === 'undefined') return;
+    let activeFilter = 'all';
+
+    const draw = () => {
+      let items = VISUAL_MATERIALS_CATALOG.filter(item => {
+        if (userCourseIds && userCourseIds.length > 0) {
+          if (!item.courses.some(c => userCourseIds.includes(c))) return false;
+        }
+        if (activeFilter !== 'all') {
+          return item.courses.includes(activeFilter);
+        }
+        return true;
+      });
+
+      const countBadge = document.getElementById('launcherAppCount');
+      if (containerEl.id === 'wsAppsGrid' && countBadge) {
+        countBadge.textContent = `${items.length} ${items.length === 1 ? 'recurso' : 'recursos'}`;
+      }
+
+      if (items.length === 0) {
+        containerEl.innerHTML = `
+          <div class="launcher-empty-state">
+            <p style="margin: 0 0 12px;">Todavía no hay recursos asignados a esta combinación.</p>
+            ${userCourseIds ? '<button type="button" class="btn btn-primary btn-sm" id="wsEmptyEditSubjectsBtn">Elegir materias</button>' : ''}
+          </div>
+        `;
+        const emptyBtn = document.getElementById('wsEmptyEditSubjectsBtn');
+        const user = getCurrentUser();
+        if (emptyBtn && user) emptyBtn.addEventListener('click', () => openOnboardingModal(user));
+        return;
+      }
+
+      containerEl.innerHTML = items.map(item => `
+        <article class="bento-card ${item.bentoSpan === 'wide' ? 'bento-wide' : ''}">
+          <div>
+            <div class="bento-preview">${buildBentoPreviewHtml(item)}</div>
+            <div style="margin-top: 12px;">
+              <div class="bento-card-meta">
+                <span class="bento-level-pill tone-${item.levelTone || 'all'}">${item.levelLabel}</span>
+                <span class="bento-tag-mono">${item.tag}</span>
+              </div>
+              <h3>${item.title}</h3>
+              <p>${item.subtitle}</p>
+            </div>
+          </div>
+          <div class="bento-card-actions">
+            <a href="${item.href}" class="btn btn-secondary btn-sm">Abrir herramienta →</a>
+            ${item.secondaryHref ? `<a href="${item.secondaryHref}" class="bento-secondary-link">${item.secondaryLabel}</a>` : ''}
+          </div>
+        </article>
+      `).join('');
+    };
+
+    if (filterBarEl) {
+      filterBarEl.querySelectorAll('.mat-filter-chip').forEach(btn => {
+        btn.onclick = () => {
+          activeFilter = btn.dataset.matFilter || 'all';
+          filterBarEl.querySelectorAll('.mat-filter-chip').forEach(b =>
+            b.classList.toggle('active', b === btn)
+          );
+          draw();
+        };
+      });
+    }
+
+    draw();
+  }
+
+  /* ---- Selector de Horarios en 3 Columnas ---- */
+  function syncTimelineSelectionHighlight(selectedSlot, durationMinutes) {
+    if (!schedTimelineList) return;
+    const chips = schedTimelineList.querySelectorAll('.sched-chip.available');
+    const selectedStartMin = selectedSlot ? timeToMinutes(selectedSlot.start) : -1;
+    const secondHourStr = (selectedSlot && durationMinutes === 120)
+      ? minutesToTimeStr(selectedStartMin + 60)
+      : null;
+
+    chips.forEach(chip => {
+      const id = chip.dataset.availId;
+      const chipStart = chip.dataset.startTime;
+      const isPrimary = !!(selectedSlot && id === selectedSlot.id);
+      const isSecondHour = !!(secondHourStr && chipStart === secondHourStr);
+      chip.classList.toggle('selected', isPrimary);
+      chip.classList.toggle('selected-ext', isSecondHour);
+
+      const statusSpan = chip.querySelector('.sched-chip-status');
+      if (statusSpan) {
+        if (isPrimary) {
+          statusSpan.textContent = durationMinutes === 120 ? '✓ 1ª hora' : '✓ Seleccionado';
+        } else if (isSecondHour) {
+          statusSpan.textContent = '✓ 2ª hora incluida';
+        } else {
+          statusSpan.textContent = chip.dataset.defaultLabel || 'Disponible';
+        }
+      }
+    });
+  }
+
+  function populateBookingPanel(slot, draftOverrides = null) {
+    if (!bookingSummaryPanel || !zoomBookingForm) return;
+    activeSlot = slot;
+    lastCreatedBooking = null;
+
+    const user = getCurrentUser();
+
+    if (zoomConfirmation) zoomConfirmation.style.display = 'none';
+    if (!slot) {
+      const monday = getWeekMonday(weekOffset);
+      const dateObj = new Date(monday);
+      dateObj.setDate(monday.getDate() + (selectedDayOffset - 1));
+      if (zoomSlotSummary) {
+        zoomSlotSummary.textContent = `${DAY_NAMES_FULL[selectedDayOffset]} ${dateObj.getDate()} ${MONTHS_ES[dateObj.getMonth()]} · Sin libres`;
+      }
+      zoomBookingForm.style.display = 'none';
+      if (bookingEmptyState) bookingEmptyState.style.display = 'block';
+      syncTimelineSelectionHighlight(null, 60);
+      return;
+    }
+
+    if (bookingEmptyState) bookingEmptyState.style.display = 'none';
+    zoomBookingForm.style.display = 'flex';
+
+    // Reset manual form inputs when switching slots (unless restoring a draft)
+    if (!draftOverrides) {
+      if (parentEmailInput) parentEmailInput.value = '';
+      if (studentNotesInput) studentNotesInput.value = '';
+      if (studentAddressInput) studentAddressInput.value = '';
+    } else {
+      if (parentEmailInput && draftOverrides.parentEmail) parentEmailInput.value = draftOverrides.parentEmail;
+      if (studentNotesInput && draftOverrides.notes) studentNotesInput.value = draftOverrides.notes;
+    }
+
+    // Materias del alumno
+    if (studentSubjectInput) {
+      const defaultSubjects = [
+        'Programación 1 (Pascal / Python / C / Pseudocódigo)',
+        'Programación 2 / EDA / Algoritmos (C++ / Java / C#)',
+        'Programación 3 y 4 / POO / Avanzada (.NET / Java / PHP)',
+        'Desarrollo Web (HTML / CSS / JS / React / Node)',
+        'Bases de Datos (SQL / T-SQL / NoSQL)',
+        'Otro / Consulta de Obligatorio'
+      ];
+      const userSubs = user && Array.isArray(user.subjects) ? user.subjects.filter(Boolean) : [];
+      const listToUse = userSubs.length > 0 ? userSubs : defaultSubjects;
+      studentSubjectInput.innerHTML = listToUse.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (draftOverrides && draftOverrides.subject && listToUse.includes(draftOverrides.subject)) {
+        studentSubjectInput.value = draftOverrides.subject;
+      }
+    }
+
+    // Modalidades permitidas según reglas reales
+    const rawMods = Array.isArray(slot.allowedModalities) && slot.allowedModalities.length
+      ? slot.allowedModalities
+      : [{ value: 'Clases Online (Zoom)', label: '💻 Clases Online (Zoom · $500/h)' }];
+
+    const canDomicilio2h = slot.canDomicilio2h !== false && slot.has1hBeforeFree !== false && slot.canExtend2h && slot.has1hAfter2hFree !== false;
+    const canDomicilio1h = slot.canDomicilio1h !== false && slot.has1hBeforeFree !== false && slot.has1hAfter1hFree !== false;
+    const canDomicilio = canDomicilio2h || canDomicilio1h;
+
+    let domicilioBlockedReason = slot.domicilioBlockedReason || '';
+    const mods = rawMods.filter(m => {
+      const isDom = m.value.includes('domicilio') && !m.value.includes('mi domicilio');
+      if (isDom && !canDomicilio) {
+        domicilioBlockedReason = '🚗 A domicilio no disponible aquí: requiere 1 hora libre antes y 1 hora libre después.';
+        return false;
+      }
+      return true;
+    });
+
+    if (studentModality) {
+      studentModality.innerHTML = mods.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
+      if (draftOverrides && draftOverrides.modality && mods.some(m => m.value === draftOverrides.modality)) {
+        studentModality.value = draftOverrides.modality;
+      } else if (modalityFilter !== 'all') {
+        const matched = mods.find(m =>
+          modalityFilter === 'zoom' ? m.value.includes('Zoom')
+          : modalityFilter === 'presencial' ? m.value.includes('mi domicilio')
+          : (m.value.includes('domicilio') && !m.value.includes('mi domicilio'))
+        );
+        if (matched) studentModality.value = matched.value;
+      }
+    }
+
+    if (modalityCardsGroup) {
+      const modMeta = (value) => {
+        if (value.includes('Zoom')) return { icon: '💻', title: 'Online por Zoom', sub: 'Enlace automático al instante', price: '$500/h' };
+        if (value.includes('mi domicilio')) return { icon: '🏠', title: 'Presencial en mi domicilio', sub: 'La Blanqueada · Montevideo', price: '$600/h' };
+        return { icon: '🚗', title: 'A domicilio', sub: 'Voy a tu casa · mín. 2 h', price: '$750/h' };
+      };
+      modalityCardsGroup.innerHTML = mods.map(m => {
+        const meta = modMeta(m.value);
+        return `
+          <button type="button" class="mod-choice-card" data-mod-value="${m.value}">
+            <div>
+              <div class="mod-choice-title">${meta.icon} ${meta.title}</div>
+              <div class="mod-choice-sub">${meta.sub}</div>
+            </div>
+            <span class="mod-choice-price">${meta.price}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    editingAddress = !(user && user.address && user.address.trim());
+    if (draftOverrides && draftOverrides.studentAddress && user && draftOverrides.studentAddress !== (user.address || '')) {
+      editingAddress = true;
+    }
+
+    let pendingDurationOverride = draftOverrides ? Number(draftOverrides.durationMinutes) : null;
+
+    const syncPanelState = () => {
+      const mod = studentModality ? studentModality.value : 'Clases Online (Zoom)';
+      const isDomicilio = mod.includes('domicilio') && !mod.includes('mi domicilio');
+
+      if (studentDuration) {
+        const opt1h = studentDuration.querySelector('option[value="60"]');
+        const opt2h = studentDuration.querySelector('option[value="120"]');
+        const allow2h = isDomicilio ? canDomicilio2h : slot.canExtend2h;
+        if (opt2h) opt2h.disabled = !allow2h;
+        if (opt1h) opt1h.disabled = isDomicilio && canDomicilio2h;
+
+        if (pendingDurationOverride) {
+          if (pendingDurationOverride === 120 && allow2h) {
+            studentDuration.value = '120';
+          } else if (pendingDurationOverride === 60 && !(isDomicilio && canDomicilio2h)) {
+            studentDuration.value = '60';
+          }
+          pendingDurationOverride = null;
+        }
+
+        if (isDomicilio && canDomicilio2h) {
+          studentDuration.value = '120';
+        } else if (!allow2h) {
+          studentDuration.value = '60';
+        }
+      }
+
+      const dur = studentDuration ? Number(studentDuration.value) : 60;
+
+      if (durationSegmented && studentDuration) {
+        const opt1h = studentDuration.querySelector('option[value="60"]');
+        const opt2h = studentDuration.querySelector('option[value="120"]');
+        durationSegmented.querySelectorAll('.dur-seg-btn').forEach(btn => {
+          const val = btn.dataset.dur;
+          btn.classList.toggle('active', Number(val) === dur);
+          btn.disabled = val === '60' ? !!(opt1h && opt1h.disabled) : !!(opt2h && opt2h.disabled);
+        });
+      }
+
+      if (modalityCardsGroup) {
+        modalityCardsGroup.querySelectorAll('.mod-choice-card').forEach(card => {
+          card.classList.toggle('active', card.dataset.modValue === mod);
+        });
+      }
+
+      const startMin = timeToMinutes(slot.start);
+      const endStr = dur === 120 ? minutesToTimeStr(startMin + 120) : slot.end;
+      if (zoomSlotSummary) {
+        zoomSlotSummary.textContent = `${slot.day} ${slot.dateNum} ${slot.monthLabel} · ${slot.start} a ${endStr}`;
+      }
+
+      if (modalityScheduleNote) {
+        if (domicilioBlockedReason) {
+          modalityScheduleNote.textContent = domicilioBlockedReason;
+        } else if (slot.isSummerSlot) {
+          modalityScheduleNote.textContent = '☀️ Verano (hasta 1 de marzo): disponible Zoom y A domicilio.';
+        } else if (isDomicilio) {
+          modalityScheduleNote.textContent = 'A domicilio requiere mínimo 2 horas por encuentro ($1.500) y 1h libre antes/después.';
+        } else {
+          modalityScheduleNote.textContent = slot.canExtend2h
+            ? 'Podés elegir 1 hora o extender a 2 horas seguidas.'
+            : 'Máximo 1 hora disponible en esta franja.';
+        }
+      }
+
+      // Total estimado
+      const unitRate = mod.includes('Zoom') ? 500 : mod.includes('mi domicilio') ? 600 : 750;
+      const hoursCount = dur / 60;
+      const totalUyu = unitRate * hoursCount;
+      if (bookingPriceLine) {
+        bookingPriceLine.textContent = `${hoursCount} h × ${formatUYU(unitRate)} UYU`;
+      }
+      if (bookingTotalAmount) {
+        bookingTotalAmount.textContent = formatUYU(totalUyu);
+      }
+
+      // Usuario logueado vs visitante sin sesión (mantener .required siempre alineado a style.display)
+      if (!user) {
+        if (bookingUserSummary) bookingUserSummary.style.display = 'none';
+        if (bookingGuestHint) bookingGuestHint.style.display = 'block';
+        if (bookingContactWrap) bookingContactWrap.style.display = 'none';
+        if (studentEmailInput) studentEmailInput.required = false;
+        if (studentPhoneInput) studentPhoneInput.required = false;
+
+        if (bookingAddressWrap) bookingAddressWrap.style.display = isDomicilio ? 'block' : 'none';
+        if (bookingSavedAddressRow) bookingSavedAddressRow.style.display = 'none';
+        if (bookingAddressInputGroup) bookingAddressInputGroup.style.display = isDomicilio ? 'block' : 'none';
+        if (studentAddressInput) {
+          studentAddressInput.required = isDomicilio;
+          if (draftOverrides && draftOverrides.studentAddress && !studentAddressInput.value) {
+            studentAddressInput.value = draftOverrides.studentAddress;
+          }
+        }
+      } else {
+        if (bookingGuestHint) bookingGuestHint.style.display = 'none';
+        const hasEmail = !!(user.email && user.email.trim());
+        const hasPhone = !!(user.phone && user.phone.trim());
+        if (bookingUserSummary) {
+          const parts = [user.name];
+          if (hasEmail) parts.push(user.email);
+          if (hasPhone) parts.push(`📱 ${user.phone}`);
+          bookingUserSummary.textContent = `Reservando como: ${parts.join(' · ')}`;
+          bookingUserSummary.style.display = 'block';
+        }
+        if (bookingContactWrap && bookingEmailGroup && bookingPhoneGroup && studentEmailInput && studentPhoneInput) {
+          bookingEmailGroup.style.display = hasEmail ? 'none' : 'block';
+          bookingPhoneGroup.style.display = hasPhone ? 'none' : 'block';
+          studentEmailInput.required = !hasEmail;
+          studentPhoneInput.required = !hasPhone;
+          studentEmailInput.value = hasEmail ? user.email : '';
+          studentPhoneInput.value = hasPhone ? user.phone : '';
+          bookingContactWrap.style.display = (!hasEmail || !hasPhone) ? 'grid' : 'none';
+        }
+        if (bookingAddressWrap) {
+          bookingAddressWrap.style.display = isDomicilio ? 'block' : 'none';
+          const hasSaved = Boolean(user.address && user.address.trim());
+          const showInput = !hasSaved || editingAddress;
+          if (bookingSavedAddressRow) bookingSavedAddressRow.style.display = (isDomicilio && !showInput) ? 'flex' : 'none';
+          if (savedAddressText && hasSaved) savedAddressText.textContent = user.address;
+          if (bookingAddressInputGroup) bookingAddressInputGroup.style.display = (isDomicilio && showInput) ? 'block' : 'none';
+          if (studentAddressInput) {
+            studentAddressInput.required = isDomicilio && showInput;
+            if (draftOverrides && draftOverrides.studentAddress && !studentAddressInput.value) {
+              studentAddressInput.value = draftOverrides.studentAddress;
+            } else if (hasSaved && editingAddress && !studentAddressInput.value) {
+              studentAddressInput.value = user.address;
+            }
+          }
+        }
+      }
+
+      syncTimelineSelectionHighlight(slot, dur);
+    };
+
+    if (durationSegmented && studentDuration) {
+      durationSegmented.querySelectorAll('.dur-seg-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (btn.disabled) return;
+          studentDuration.value = btn.dataset.dur;
+          syncPanelState();
+        };
+      });
+    }
+
+    if (modalityCardsGroup && studentModality) {
+      modalityCardsGroup.querySelectorAll('.mod-choice-card').forEach(card => {
+        card.onclick = () => {
+          studentModality.value = card.dataset.modValue;
+          syncPanelState();
+        };
+      });
+    }
+
+    if (changeAddressBtn) {
+      changeAddressBtn.onclick = () => {
+        editingAddress = true;
+        syncPanelState();
+        if (studentAddressInput) {
+          studentAddressInput.focus();
+          studentAddressInput.select();
+        }
+      };
+    }
+
+    if (studentModality) studentModality.onchange = syncPanelState;
+    if (studentDuration) studentDuration.onchange = syncPanelState;
+    syncPanelState();
+  }
+
+  function renderCalendar() {
+    if (!schedDaysList || !schedTimelineList) return;
+
+    const monday = getWeekMonday(weekOffset);
+    const saturday = new Date(monday);
+    saturday.setDate(monday.getDate() + 5);
+
+    if (calWeekLabel) {
+      calWeekLabel.textContent = `${monday.getDate()} ${MONTHS_ES[monday.getMonth()]} – ${saturday.getDate()} ${MONTHS_ES[saturday.getMonth()]} ${saturday.getFullYear()}`;
+    }
+
+    const daySchedules = [1, 2, 3, 4, 5, 6].map(d => computeDaySchedule(weekOffset, d));
+
+    // En la primera carga de semana 0, si el día actual no tiene libres, saltar al próximo día libre de esa semana
+    if (weekOffset === 0 && !hasUserPickedDay) {
+      const currDaySched = daySchedules.find(ds => ds.dayOffset === selectedDayOffset);
+      if (currDaySched && currDaySched.availableSlots.length === 0) {
+        const firstFree = daySchedules.find(ds => ds.dayOffset >= selectedDayOffset && ds.availableSlots.length > 0)
+          || daySchedules.find(ds => ds.availableSlots.length > 0);
+        if (firstFree) selectedDayOffset = firstFree.dayOffset;
+      }
+    }
+
+    const todayStr = new Date().toDateString();
+
+    // Columna 1: Tarjetas de día con barra de disponibilidad
+    schedDaysList.innerHTML = daySchedules.map(ds => {
+      const isToday = ds.dateObj.toDateString() === todayStr;
+      const isActive = ds.dayOffset === selectedDayOffset;
+      const matchingCount = ds.availableSlots.filter(s => slotMatchesFilter(s, modalityFilter)).length;
+      const freeCount = modalityFilter === 'all' ? ds.availableSlots.length : matchingCount;
+      const pct = ds.totalTemplateCount > 0 ? Math.round((freeCount / ds.totalTemplateCount) * 100) : 0;
+
+      return `
+        <button type="button" class="sched-day-card ${isActive ? 'active' : ''}" data-day-offset="${ds.dayOffset}">
+          <div class="sched-day-left">
+            <span class="sched-day-dom">${ds.dateObj.getDate()}</span>
+            <div>
+              <span class="sched-day-name">${ds.dayName}</span>
+              <span class="sched-day-sub">${isToday ? 'Hoy' : MONTHS_ES[ds.dateObj.getMonth()]}</span>
+            </div>
+          </div>
+          <div class="sched-day-right">
+            <span class="sched-day-free-lbl">${freeCount} ${freeCount === 1 ? 'libre' : 'libres'}</span>
+            <div class="sched-occ-track">
+              <div class="sched-occ-fill" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    schedDaysList.querySelectorAll('.sched-day-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedDayOffset = Number(btn.dataset.dayOffset);
+        hasUserPickedDay = true;
+        activeSlot = null;
+        renderCalendar();
+      });
+    });
+
+    const activeDay = daySchedules.find(ds => ds.dayOffset === selectedDayOffset) || daySchedules[0];
+
+    if (schedDayAvailabilitySummary) {
+      const count = activeDay.availableSlots.length;
+      schedDayAvailabilitySummary.textContent = count > 0
+        ? `${activeDay.dayName}: ${count} ${count === 1 ? 'horario libre' : 'horarios libres'} para reservar.`
+        : `${activeDay.dayName}: sin horarios disponibles online.`;
+    }
+
+    if (schedTimelineHeading) {
+      schedTimelineHeading.textContent = `2 · ${activeDay.dayName} ${activeDay.dateObj.getDate()} ${MONTHS_ES[activeDay.dateObj.getMonth()]}`;
+    }
+    if (schedTimelineSub) {
+      schedTimelineSub.textContent = activeDay.summer
+        ? '☀️ Horario extendido de verano (10:00–18:00 habilitado)'
+        : activeDay.dayOffset === 6
+          ? 'Sábados: 07:00 a 22:00 (Zoom y A domicilio)'
+          : 'Lunes a Viernes: 07:00–10:00 y 18:00–23:00';
+    }
+
+    // Columna 2: Línea de tiempo de fichas horarias
+    const availMap = new Map();
+    schedTimelineList.innerHTML = activeDay.timelineItems.map(item => {
+      if (item.kind === 'past') {
+        return `
+          <div class="sched-slot-row">
+            <span class="sched-hour-label">${item.start}</span>
+            <div class="sched-chip past" title="${activeDay.dayName} ${item.start}–${item.end}"></div>
+          </div>
+        `;
+      }
+      if (item.kind === 'booked') {
+        return `
+          <div class="sched-slot-row">
+            <span class="sched-hour-label">${item.start}</span>
+            <div class="sched-chip booked">
+              <span class="sched-chip-main">${item.title}</span>
+              <span class="mono" style="font-size:0.75rem;">${item.start}–${item.end}</span>
+            </div>
+          </div>
+        `;
+      }
+      if (item.kind === 'mine') {
+        return `
+          <div class="sched-slot-row">
+            <span class="sched-hour-label">${item.start}</span>
+            <button type="button" class="sched-chip mine" data-go-classes="true">
+              <span class="sched-chip-main">✓ ${item.title}</span>
+              <span class="mono" style="font-size:0.75rem;">${item.start}–${item.end} · Ver</span>
+            </button>
+          </div>
+        `;
+      }
+      if (item.kind === 'whatsapp') {
+        return `
+          <div class="sched-slot-row">
+            <span class="sched-hour-label">${item.start}</span>
+            <a href="${item.waUrl}" target="_blank" rel="noopener" class="sched-chip whatsapp">
+              <span class="sched-chip-main">💬 Solicitar por WhatsApp (&lt; 1 h)</span>
+              <span class="mono" style="font-size:0.75rem;">${item.start}–${item.end}</span>
+            </a>
+          </div>
+        `;
+      }
+
+      const slot = item.slot;
+      availMap.set(slot.id, slot);
+      const dimmed = !slotMatchesFilter(slot, modalityFilter);
+      const defaultLbl = slot.isSummerSlot ? 'Verano · Disponible' : 'Disponible';
+      const modIcons = slot.effectiveModalities.map(m => {
+        if (m.value.includes('Zoom')) return '<span class="sched-chip-pill">💻 Zoom</span>';
+        if (m.value.includes('mi domicilio')) return '<span class="sched-chip-pill">🏠 Presencial</span>';
+        return '<span class="sched-chip-pill">🚗 Domicilio</span>';
+      }).join('');
+
+      return `
+        <div class="sched-slot-row">
+          <span class="sched-hour-label">${slot.start}</span>
+          <button
+            type="button"
+            class="sched-chip available ${dimmed ? 'dimmed' : ''}"
+            data-avail-id="${slot.id}"
+            data-start-time="${slot.start}"
+            data-default-label="${defaultLbl}"
+          >
+            <span class="sched-chip-main">
+              <span class="sched-chip-status">${defaultLbl}</span>
+              <span class="mono" style="font-size:0.76rem; opacity:0.85;">${slot.start}–${slot.end}</span>
+            </span>
+            <span class="sched-chip-icons">${modIcons}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    schedTimelineList.querySelectorAll('.sched-chip.available').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const chosen = availMap.get(btn.dataset.availId);
+        if (chosen) {
+          populateBookingPanel(chosen);
+          if (window.innerWidth <= 1120 && bookingSummaryPanel) {
+            bookingSummaryPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }
+      });
+    });
+
+    schedTimelineList.querySelectorAll('.sched-chip.mine').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (getCurrentUser()) {
+          switchWorkspaceView('classes');
+        }
+      });
+    });
+
+    // Asegurar que haya un slot seleccionado válido en este día
+    let slotToSelect = activeSlot && availMap.get(activeSlot.id) ? availMap.get(activeSlot.id) : null;
+    if (!slotToSelect) {
+      slotToSelect = activeDay.availableSlots.find(s => slotMatchesFilter(s, modalityFilter))
+        || activeDay.availableSlots[0]
+        || null;
+    }
+
+    if (zoomConfirmation && zoomConfirmation.style.display === 'block') {
+      // Mantener confirmación visible hasta que el usuario cambie de slot/día o pulse "Reservar otro horario"
+    } else {
+      populateBookingPanel(slotToSelect);
+    }
+  }
+
+  /* ---- Mis Clases (Tarjetas con cuenta regresiva) ---- */
+  function formatCountdownBadge(startISO) {
+    const diffMs = new Date(startISO).getTime() - Date.now();
+    if (diffMs <= 0) return { label: 'Finalizada', isPast: true };
+    const totalMin = Math.floor(diffMs / 60000);
+    if (totalMin < 60) return { label: `En ${totalMin} min`, isPast: false };
+    const totalHours = Math.floor(totalMin / 60);
+    if (totalHours < 24) return { label: `Hoy · en ${totalHours} h`, isPast: false };
+    const days = Math.floor(totalHours / 24);
+    return { label: `En ${days} ${days === 1 ? 'día' : 'días'}`, isPast: false };
+  }
+
+  function renderNextClassBanner() {
+    if (!wsNextClassBanner) return;
+    const user = getCurrentUser();
+    if (!user) return;
+    const nowMs = Date.now();
+    const upcoming = bookings
+      .filter(b => b.userEmail === user.email && new Date(b.endISO).getTime() > nowMs)
+      .sort((a, b) => new Date(a.startISO).getTime() - new Date(b.startISO).getTime())[0];
+
+    if (!upcoming) {
+      wsNextClassBanner.innerHTML = `
+        <div>
+          <strong style="display: block; font-size: 1rem; color: var(--accent-primary);">Todavía no tenés clases agendadas</strong>
+          <span style="font-size: 0.86rem; color: var(--text-secondary);">Consultá los horarios disponibles esta semana y reservá en 1 minuto.</span>
+        </div>
+        <button type="button" class="btn btn-teal btn-sm" id="wsBannerReserveBtn">📅 Reservar clase ahora</button>
+      `;
+      document.getElementById('wsBannerReserveBtn')?.addEventListener('click', () => switchWorkspaceView('calendar'));
+      return;
+    }
+
+    const countdown = formatCountdownBadge(upcoming.startISO);
+    const isZoom = (upcoming.modality || '').includes('Zoom') && upcoming.zoom?.joinUrl;
+
+    wsNextClassBanner.innerHTML = `
+      <div>
+        <span class="class-countdown-badge" style="margin-bottom: 6px; display: inline-block;">Próxima clase · ${countdown.label}</span>
+        <strong style="display: block; font-size: 1.02rem; color: var(--accent-primary);">
+          ${upcoming.day} ${upcoming.start}–${upcoming.end} · ${upcoming.subject}
+        </strong>
+        <span style="font-size: 0.84rem; color: var(--text-secondary);">
+          ${upcoming.modality || 'Clases Online (Zoom)'}${upcoming.studentAddress ? ` · 📍 ${upcoming.studentAddress}` : ''}
+        </span>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        ${isZoom ? `<a href="${upcoming.zoom.joinUrl}" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Entrar a Zoom</a>` : ''}
+        <button type="button" class="btn btn-secondary btn-sm" id="wsBannerClassesBtn">Ver Mis clases</button>
+      </div>
+    `;
+    document.getElementById('wsBannerClassesBtn')?.addEventListener('click', () => switchWorkspaceView('classes'));
+  }
+
+  function renderBookings() {
+    renderNextClassBanner();
+    const user = getCurrentUser();
+    if (!bookingsList || !bookingsAuthHint) return;
+
+    if (!user) {
+      if (wsClassesCount) wsClassesCount.textContent = '0';
+      bookingsAuthHint.textContent = 'Iniciá sesión para gestionar tus clases reservadas.';
+      bookingsList.innerHTML = '';
+      return;
+    }
+
+    bookingsAuthHint.textContent = `Sesión activa: ${user.name}${user.email ? ` (${user.email})` : ''}`;
+    const userBookings = bookings.filter(b => b.userEmail === user.email);
+    if (wsClassesCount) wsClassesCount.textContent = String(userBookings.length);
+
+    if (userBookings.length === 0) {
+      bookingsList.innerHTML = `
+        <div class="launcher-empty-state">
+          <p style="margin: 0 0 12px;">Aún no tenés reservas confirmadas.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="emptyBookingsReserveBtn">Elegir un horario</button>
+        </div>
+      `;
+      document.getElementById('emptyBookingsReserveBtn')?.addEventListener('click', () => switchWorkspaceView('calendar'));
+      return;
+    }
+
+    bookingsList.innerHTML = userBookings.map(b => {
+      const countdown = formatCountdownBadge(b.startISO);
+      const isZoom = (b.modality || 'Zoom').includes('Zoom') && b.zoom && b.zoom.joinUrl;
+      return `
+        <article class="class-booking-card">
+          <div>
+            <div class="class-booking-top">
+              <div>
+                <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-teal); font-weight: 700;">
+                  ${b.day} · ${b.start}–${b.end} (${b.durationMinutes || 60} min)
+                </div>
+                <h3 style="font-size: 1.05rem; margin-top: 4px;">${b.subject}</h3>
+              </div>
+              <span class="class-countdown-badge ${countdown.isPast ? 'is-past' : ''}">${countdown.label}</span>
+            </div>
+
+            <div class="class-booking-meta" style="margin-top: 10px;">
+              <div><strong>Modalidad:</strong> ${b.modality || 'Clases Online (Zoom)'}</div>
+              ${b.studentAddress ? `<div><strong>Dirección:</strong> 📍 ${b.studentAddress}</div>` : ''}
+              ${isZoom ? `<div class="mono" style="font-size: 0.78rem;">Zoom ID: ${b.zoom.meetingId} · Código: ${b.zoom.passcode}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="class-booking-actions">
+            ${isZoom ? `<a href="${b.zoom.joinUrl}" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Entrar a Zoom</a>` : ''}
+            ${isZoom ? `<button type="button" class="btn btn-secondary btn-sm" data-copy-booking-id="${b.id}">Copiar enlace</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-ics-id="${b.id}">.ics</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-cancel-id="${b.id}" style="color: var(--danger); margin-left: auto;">Cancelar</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    bookingsList.querySelectorAll('button[data-ics-id]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const b = bookings.find(item => item.id === btn.dataset.icsId);
+        if (b) downloadICSFile(b);
+      });
+    });
+
+    bookingsList.querySelectorAll('button[data-copy-booking-id]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const b = bookings.find(item => item.id === btn.dataset.copyBookingId);
+        if (!b || !b.zoom?.joinUrl) return;
+        try {
+          await navigator.clipboard.writeText(b.zoom.joinUrl);
+          btn.textContent = '¡Copiado!';
+          setTimeout(() => { btn.textContent = 'Copiar enlace'; }, 1600);
+        } catch {
+          btn.textContent = 'Enlace arriba';
+        }
+      });
+    });
+
+    bookingsList.querySelectorAll('button[data-cancel-id]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.cancelId;
+        const b = bookings.find(item => item.id === id);
+        if (!b) return;
+
+        const diffMs = new Date(b.startISO).getTime() - Date.now();
+        const lateCancel = diffMs < 60 * 60 * 1000;
+        const msg = lateCancel
+          ? 'Falta menos de 1 hora para tu clase. Según la política de suspensión, las cancelaciones dentro de la última hora se computan como clase dictada.\n\n¿Deseas cancelar igualmente?'
+          : `¿Confirmás cancelar la clase del ${b.day} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
+
+        if (!window.confirm(msg)) return;
+
+        btn.disabled = true;
+        btn.textContent = 'Cancelando...';
+
+        if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
+          try {
+            const numericId = b.zoom?.numericId || String(b.zoom?.meetingId || '').replace(/\s+/g, '');
+            await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'cancel',
+                calendarEventId: b.calendarEventId || '',
+                meetingNumericId: numericId,
+                studentName: b.studentName,
+                studentEmail: b.studentEmail,
+                parentEmail: b.parentEmail || '',
+                modality: b.modality || '',
+                subject: b.subject || '',
+                startTime: b.startISO,
+                lateCancel
+              })
+            });
+          } catch {
+            // Continuar con cancelación local
+          }
+        }
+
+        slots = slots.filter(s => s.id !== b.slotId);
+        bookings = bookings.filter(item => item.id !== id);
+        saveState(STORAGE_KEYS.SLOTS, slots);
+        saveState(STORAGE_KEYS.BOOKINGS, bookings);
+        renderCalendar();
+        renderHeroHeatmap();
+        renderBookings();
+      });
+    });
+  }
+
+  /* ---- Workspace Switching & Logged-in View ---- */
   function switchWorkspaceView(viewName) {
     document.querySelectorAll('[data-ws-view]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.wsView === viewName);
@@ -341,11 +1532,6 @@ function initSchedulePage() {
     document.querySelectorAll('.ws-panel').forEach(panel => {
       panel.style.display = panel.id === `ws-${viewName}` ? 'block' : 'none';
     });
-    if (wsPageTitle) {
-      wsPageTitle.textContent = viewName === 'calendar' ? 'Horarios y Zoom' : 'Mi Resumen';
-    }
-    if (appSidebar) appSidebar.classList.remove('open');
-    if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
   }
 
   function bindDynamicSidebarActions() {
@@ -359,42 +1545,6 @@ function initSchedulePage() {
         if (current) openOnboardingModal(current);
       };
     }
-  }
-
-  function renderWorkspaceApps(user) {
-    const wsAppsGrid = document.getElementById('wsAppsGrid');
-    const launcherAppCount = document.getElementById('launcherAppCount');
-    if (!wsAppsGrid || typeof STUDENT_APPS_CATALOG === 'undefined') return;
-
-    const allowedCourses = getUserAllowedCourseIds(user) || [];
-    const matchingApps = STUDENT_APPS_CATALOG.filter(app =>
-      app.courses.some(c => allowedCourses.includes(c))
-    );
-
-    if (launcherAppCount) {
-      launcherAppCount.textContent = `${matchingApps.length} ${matchingApps.length === 1 ? 'app' : 'apps'}`;
-    }
-
-    if (matchingApps.length === 0) {
-      wsAppsGrid.innerHTML = `
-        <div class="launcher-empty-state">
-          <p>Todavía no hay aplicaciones asociadas a tus materias seleccionadas.</p>
-          <button type="button" class="btn btn-primary btn-sm" id="wsEmptyEditSubjectsBtn">Elegir materias</button>
-        </div>
-      `;
-      const emptyBtn = document.getElementById('wsEmptyEditSubjectsBtn');
-      if (emptyBtn) emptyBtn.addEventListener('click', () => openOnboardingModal(user));
-      return;
-    }
-
-    const tones = ['tone-blue', 'tone-teal', 'tone-indigo', 'tone-amber', 'tone-rose', 'tone-emerald'];
-    wsAppsGrid.innerHTML = matchingApps.map((app, idx) => `
-      <a href="${app.href}" class="launcher-app-card" title="${app.desc}">
-        <div class="launcher-app-icon ${tones[idx % tones.length]}">${app.icon}</div>
-        <div class="launcher-app-name">${app.title}</div>
-        <span class="launcher-app-tag">${app.tag}</span>
-      </a>
-    `).join('');
   }
 
   function renderLauncherTopNav(user) {
@@ -415,14 +1565,27 @@ function initSchedulePage() {
     }).join('');
   }
 
+  function applyHashToWorkspace(user) {
+    const h = window.location.hash;
+    if (h === '#horarios') {
+      switchWorkspaceView('calendar');
+    } else if (h === '#mis-clases') {
+      switchWorkspaceView('classes');
+    } else if (h === '#materiales-ws' || h === '#materiales') {
+      switchWorkspaceView('materials');
+    } else if (h === '#resumen') {
+      switchWorkspaceView('overview');
+    } else if (h === '#perfil' || !user.onboardingDone) {
+      if (!pendingBookingDraft) openOnboardingModal(user);
+    }
+  }
+
   function syncLoggedInView() {
     const user = getCurrentUser();
     if (!publicLanding || !studentWorkspace) return;
 
     renderDynamicMenus();
-    if (user) {
-      renderLauncherTopNav(user);
-    }
+    if (user) renderLauncherTopNav(user);
     bindDynamicSidebarActions();
 
     if (user) {
@@ -432,28 +1595,30 @@ function initSchedulePage() {
         wsCalendarMount.appendChild(calendarModule);
       }
 
-      sidebarUserName.textContent = user.name;
-      if (user.institute && user.career) {
-        sidebarUserMeta.textContent = `${user.institute} · ${user.career}`;
-        wsAcademicSummary.textContent = `Estudiando ${user.career} en ${user.institute}.`;
-      } else {
-        sidebarUserMeta.textContent = 'Tu espacio de estudio';
-        wsAcademicSummary.textContent = 'Configura tu instituto, carrera y materias para ver tus aplicaciones.';
+      if (sidebarUserName) sidebarUserName.textContent = user.name;
+      if (sidebarUserMeta && wsAcademicSummary) {
+        if (user.institute && user.career) {
+          sidebarUserMeta.textContent = `${user.institute} · ${user.career}`;
+          wsAcademicSummary.textContent = `Estudiando ${user.career} en ${user.institute}.`;
+        } else {
+          sidebarUserMeta.textContent = 'Tu espacio de estudio';
+          wsAcademicSummary.textContent = 'Configurá tu instituto, carrera y materias para personalizar tus recursos.';
+        }
       }
-      wsWelcomeHeading.textContent = `¡Hola, ${user.name.split(' ')[0]}!`;
+      if (wsWelcomeHeading) wsWelcomeHeading.textContent = `¡Hola, ${user.name.split(' ')[0]}!`;
 
       const subs = Array.isArray(user.subjects) ? user.subjects : [];
-      wsSubjectsTags.innerHTML = subs.length
-        ? subs.map(s => `<span class="tag">${s}</span>`).join('')
-        : `<span class="tag">Sin materias seleccionadas</span>`;
-
-      renderWorkspaceApps(user);
-
-      if (window.location.hash === '#horarios') {
-        switchWorkspaceView('calendar');
-      } else if (!user.onboardingDone || window.location.hash === '#perfil') {
-        openOnboardingModal(user);
+      if (wsSubjectsTags) {
+        wsSubjectsTags.innerHTML = subs.length
+          ? subs.map(s => `<span class="tag">${s}</span>`).join('')
+          : `<span class="tag">Sin materias seleccionadas</span>`;
       }
+
+      const allowedCourseIds = getUserAllowedCourseIds(user) || [];
+      renderMaterialsBento(document.getElementById('wsAppsGrid'), null, allowedCourseIds.length ? allowedCourseIds : []);
+      renderMaterialsBento(document.getElementById('wsMaterialsBento'), document.getElementById('wsMatFilters'), null);
+
+      applyHashToWorkspace(user);
     } else {
       publicLanding.style.display = 'block';
       studentWorkspace.style.display = 'none';
@@ -463,13 +1628,15 @@ function initSchedulePage() {
     }
   }
 
+  /* ---- Onboarding Modal ---- */
   function populateCareersForInstitute(inst, selectedCareer = '') {
+    if (!onbCareer) return;
     const careers = INSTITUTES_DATA[inst] || ['General'];
     onbCareer.innerHTML = careers.map(c => `<option value="${c}" ${c === selectedCareer ? 'selected' : ''}>${c}</option>`).join('');
   }
 
   function openOnboardingModal(user) {
-    if (!onboardingModal) return;
+    if (!onboardingModal || !onbInstitute || !onboardingSubjectsGroup) return;
     const institutes = Object.keys(INSTITUTES_DATA);
     const currentInst = user?.institute && INSTITUTES_DATA[user.institute] ? user.institute : institutes[0];
     onbInstitute.innerHTML = institutes.map(inst => `<option value="${inst}" ${inst === currentInst ? 'selected' : ''}>${inst}</option>`).join('');
@@ -497,7 +1664,7 @@ function initSchedulePage() {
           <button type="button" id="logoutBtn" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:0.78rem;padding:0 2px;" title="Cerrar sesión">Salir</button>
         </span>
       `;
-      document.getElementById('logoutBtn').addEventListener('click', () => {
+      document.getElementById('logoutBtn')?.addEventListener('click', () => {
         logoutUser();
         renderAuthHeader();
         syncLoggedInView();
@@ -506,340 +1673,30 @@ function initSchedulePage() {
       });
     } else {
       authHeaderArea.innerHTML = `<button type="button" class="btn btn-ghost btn-sm" id="openAuthBtn">Iniciar sesión</button>`;
-      document.getElementById('openAuthBtn').addEventListener('click', () => openAuthModal(null));
+      document.getElementById('openAuthBtn')?.addEventListener('click', () => openAuthModal(null));
     }
   }
 
-  function renderCalendar() {
-    const monday = getWeekMonday(weekOffset);
-    const saturday = new Date(monday);
-    saturday.setDate(monday.getDate() + 5);
-
-    calWeekLabel.textContent = `${monday.getDate()} ${MONTHS_ES[monday.getMonth()]} – ${saturday.getDate()} ${MONTHS_ES[saturday.getMonth()]} ${saturday.getFullYear()}`;
-
-    const today = new Date();
-    const currentUser = getCurrentUser();
-
-    let html = `<div class="cal-head-corner"></div>`;
-    for (let d = 0; d < 6; d++) {
-      const dateObj = new Date(monday);
-      dateObj.setDate(monday.getDate() + d);
-      const isToday = dateObj.toDateString() === today.toDateString();
-      html += `
-        <div class="cal-day-head ${isToday ? 'today' : ''}">
-          <span class="dow">${DAYS[d]}</span>
-          <span class="dom">${dateObj.getDate()}</span>
-        </div>
-      `;
-    }
-
-    // Columna de horas
-    html += `<div class="cal-time-col">`;
-    for (let h = START_HOUR; h <= END_HOUR; h++) {
-      html += `<div class="cal-time-label">${String(h).padStart(2, '0')}:00</div>`;
-    }
-    html += `</div>`;
-
-    const DAY_NAMES_FULL = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-    const weekKey = monday.toISOString().slice(0, 10);
-    const availableSlotMap = new Map();
-
-    // Columnas de días (1=Lunes .. 6=Sábado)
-    for (let d = 1; d <= 6; d++) {
-      const dateObj = new Date(monday);
-      dateObj.setDate(monday.getDate() + (d - 1));
-      const summer = isSummerDate(dateObj);
-      const dayBookedSlots = slots.filter(s =>
-        s.dateOffset === d &&
-        s.status === 'booked' &&
-        (!s.weekKey || s.weekKey === weekKey)
-      );
-
-      html += `<div class="cal-day-col">`;
-      for (let h = START_HOUR; h <= END_HOUR; h++) {
-        html += `<div class="cal-hour-cell"></div>`;
-      }
-
-      // En período normal (desde 1 de marzo), 11:00 a 18:00 figura ocupado
-      if (d <= 5 && !summer) {
-        const startMin = 11 * 60 - START_HOUR * 60;
-        const endMin = 18 * 60 - START_HOUR * 60;
-        const topPx = (startMin / 60) * HOUR_HEIGHT + 2;
-        const heightPx = ((endMin - startMin) / 60) * HOUR_HEIGHT - 4;
-        html += `
-          <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px;" title="Horario ocupado (11:00–18:00)">
-            <span class="cal-event-title">Ocupado</span>
-            <span class="cal-event-time">11:00–18:00</span>
-          </div>
-        `;
-      }
-
-      // Bloques disponibles según horario, temporada y anticipación (1 hora)
-      const nowMs = Date.now();
-      const dayTemplates = getScheduleSlotsForDay(d, dateObj);
-      dayTemplates.forEach(tpl => {
-        const sStart = timeToMinutes(tpl.start);
-        const sEnd = timeToMinutes(tpl.end);
-        const overlapsBooked = dayBookedSlots.some(b => {
-          const bStart = timeToMinutes(b.start);
-          const bEnd = timeToMinutes(b.end);
-          return sStart < bEnd && sEnd > bStart;
-        });
-        if (overlapsBooked || tpl.allowedModalities.length === 0) return;
-
-        const topPx = ((sStart - START_HOUR * 60) / 60) * HOUR_HEIGHT + 2;
-        const heightPx = Math.max(((sEnd - sStart) / 60) * HOUR_HEIGHT - 4, 22);
-
-        const slotStartDate = new Date(dateObj);
-        slotStartDate.setHours(Math.floor(sStart / 60), sStart % 60, 0, 0);
-        const diffMs = slotStartDate.getTime() - nowMs;
-
-        // 1. Horario ya pasado -> solo gris en la grilla, sin texto
-        if (diffMs <= 0) {
-          html += `
-            <div class="cal-event booked" style="top: ${topPx}px; height: ${heightPx}px; background: rgba(148, 163, 184, 0.18); border-color: transparent; pointer-events: none;" title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end}"></div>
-          `;
-          return;
-        }
-
-        // 2. Falta menos de 1 hora -> solo "Solicitar por WhatsApp"
-        if (diffMs < 60 * 60 * 1000) {
-          const waText = encodeURIComponent(`Hola! Quisiera solicitar una clase para el ${DAY_NAMES_FULL[d]} ${dateObj.getDate()}/${dateObj.getMonth() + 1} de ${tpl.start} a ${tpl.end}.`);
-          const waUrl = `https://wa.me/59899276901?text=${waText}`;
-          html += `
-            <a
-              href="${waUrl}"
-              target="_blank"
-              rel="noopener"
-              class="cal-event whatsapp-only"
-              style="top: ${topPx}px; height: ${heightPx}px;"
-              title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Falta menos de 1 hora: solicitar por WhatsApp"
-            >
-              <span class="cal-event-title">Solicitar por WhatsApp</span>
-            </a>
-          `;
-          return;
-        }
-
-        // 3. Al menos 1 hora de anticipación -> Disponible para reservar online
-        const isFreeFromBookings = (rStart, rEnd) => !dayBookedSlots.some(b => {
-          const bStart = timeToMinutes(b.start);
-          const bEnd = timeToMinutes(b.end);
-          return rStart < bEnd && rEnd > bStart;
-        });
-
-        const nextHourEnd = sStart + 120;
-        const canExtend2h = dayTemplates.some(nt => {
-          const nStart = timeToMinutes(nt.start);
-          const nEnd = timeToMinutes(nt.end);
-          if (nStart !== sEnd || nEnd < nextHourEnd) return false;
-          const nextStartDate = new Date(dateObj);
-          nextStartDate.setHours(Math.floor(nStart / 60), nStart % 60, 0, 0);
-          if (nextStartDate.getTime() - nowMs < 60 * 60 * 1000) return false;
-          return isFreeFromBookings(nStart, nextHourEnd);
-        }) && getAllowedModalitiesForSlot(d, sEnd, dateObj).length > 0;
-
-        const has1hBeforeFree = isFreeFromBookings(sStart - 60, sStart);
-        const has1hAfter1hFree = isFreeFromBookings(sEnd, sEnd + 60);
-        const has1hAfter2hFree = isFreeFromBookings(sStart + 120, sStart + 180);
-
-        const slotId = `avail-${weekKey}-${d}-${tpl.start.replace(':', '')}`;
-        const slotObj = {
-          id: slotId,
-          weekKey,
-          dateISO: `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`,
-          day: DAY_NAMES_FULL[d],
-          dateOffset: d,
-          start: tpl.start,
-          end: tpl.end,
-          canExtend2h,
-          has1hBeforeFree,
-          has1hAfter1hFree,
-          has1hAfter2hFree,
-          isSummerSlot: !!tpl.isSummerSlot,
-          allowedModalities: tpl.allowedModalities,
-          status: 'available'
-        };
-        availableSlotMap.set(slotId, slotObj);
-
-        const modShort = tpl.allowedModalities.map(m =>
-          m.value.includes('Zoom') ? 'Zoom' : m.value.includes('mi domicilio') ? 'Casa' : 'Domicilio'
-        ).join(' / ');
-
-        html += `
-          <div
-            class="cal-event available"
-            style="top: ${topPx}px; height: ${heightPx}px;"
-            data-avail-id="${slotId}"
-            title="${DAY_NAMES_FULL[d]} ${tpl.start}–${tpl.end} · Opciones: ${modShort}"
-          >
-            <span class="cal-event-title">${tpl.isSummerSlot ? 'Verano · Disponible' : 'Disponible'}</span>
-          </div>
-        `;
-      });
-
-      // Bloques ya reservados
-      dayBookedSlots.forEach(slot => {
-        const startMin = timeToMinutes(slot.start) - START_HOUR * 60;
-        const endMin = timeToMinutes(slot.end) - START_HOUR * 60;
-        const topPx = (startMin / 60) * HOUR_HEIGHT + 2;
-        const heightPx = Math.max(((endMin - startMin) / 60) * HOUR_HEIGHT - 4, 24);
-
-        const myBooking = currentUser && bookings.find(b => b.slotId === slot.id && b.userEmail === currentUser.email);
-        const statusClass = myBooking ? 'mine' : 'booked';
-        const titleText = myBooking ? `Tu clase (${myBooking.modality || 'Zoom'})` : 'Ocupado';
-
-        html += `
-          <div
-            class="cal-event ${statusClass}"
-            style="top: ${topPx}px; height: ${heightPx}px;"
-            data-slot-id="${slot.id}"
-            title="${slot.day} ${slot.start}–${slot.end} · ${titleText}"
-          >
-            <span class="cal-event-title">${titleText}</span>
-            <span class="cal-event-time">${slot.start}–${slot.end}</span>
-          </div>
-        `;
-      });
-
-      html += `</div>`;
-    }
-
-    calGrid.innerHTML = html;
-
-    // Clic en bloque disponible -> abrir modal con modalidades permitidas
-    calGrid.querySelectorAll('.cal-event.available').forEach(cell => {
-      cell.addEventListener('click', () => {
-        const slot = availableSlotMap.get(cell.dataset.availId);
-        if (!slot) return;
-        const user = getCurrentUser();
-        if (!user) {
-          openAuthModal(slot);
-          return;
-        }
-        openZoomModal(slot, user);
-      });
-    });
-
-    // Clic en bloque propio -> ir a Mis reservas
-    calGrid.querySelectorAll('.cal-event.mine').forEach(el => {
-      el.addEventListener('click', () => {
-        document.getElementById('bookingsPanel').scrollIntoView({ behavior: 'smooth' });
-      });
-    });
-  }
-
-  function renderBookings() {
-    const user = getCurrentUser();
-    if (!user) {
-      bookingsAuthHint.textContent = 'Inicia sesión o crea tu usuario para reservar horarios disponibles y ver tus enlaces de Zoom.';
-      bookingsList.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-          <p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Debes iniciar sesión para poder reservar un horario en el calendario.</p>
-          <button type="button" class="btn btn-primary btn-sm" id="panelLoginBtn">Iniciar sesión / Crear usuario</button>
-        </div>
-      `;
-      document.getElementById('panelLoginBtn').addEventListener('click', () => openAuthModal(null));
-      return;
-    }
-
-    bookingsAuthHint.textContent = `Sesión iniciada como ${user.name} (${user.email}).`;
-    const userBookings = bookings.filter(b => b.userEmail === user.email);
-
-    if (userBookings.length === 0) {
-      bookingsList.innerHTML = `<p style="margin: 0; font-size: 0.9rem; color: var(--text-muted);">Aún no tienes reservas confirmadas. Haz clic en cualquier bloque verde <strong>Disponible</strong> del calendario.</p>`;
-      return;
-    }
-
-    bookingsList.innerHTML = userBookings.map(b => `
-      <div class="booking-item">
-        <div>
-          <strong style="display: block;">${b.day} ${b.start}–${b.end} · ${b.modality || 'Clases Online (Zoom)'} · ${b.subject}</strong>
-          <span class="mono" style="font-size: 0.82rem; color: var(--text-secondary);">
-            Zoom ID: ${b.zoom.meetingId} · Código: ${b.zoom.passcode}
-          </span>
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <a href="${b.zoom.joinUrl}" target="_blank" rel="noopener" class="btn btn-teal btn-sm">Entrar a Zoom</a>
-          <button class="btn btn-secondary btn-sm" data-ics-id="${b.id}">.ics</button>
-          <button class="btn btn-ghost btn-sm" data-cancel-id="${b.id}" style="color: var(--danger);">Cancelar</button>
-        </div>
-      </div>
-    `).join('');
-
-    bookingsList.querySelectorAll('button[data-ics-id]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const b = bookings.find(item => item.id === btn.dataset.icsId);
-        if (b) downloadICSFile(b);
-      });
-    });
-
-    bookingsList.querySelectorAll('button[data-cancel-id]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.dataset.cancelId;
-        const b = bookings.find(item => item.id === id);
-        if (!b) return;
-
-        const diffMs = new Date(b.startISO).getTime() - Date.now();
-        const lateCancel = diffMs < 60 * 60 * 1000;
-        const msg = lateCancel
-          ? 'Falta menos de 1 hora para tu clase. Según la política de suspensión, las cancelaciones dentro de la última hora se computan como clase dictada.\n\n¿Deseas cancelar igualmente?'
-          : `¿Confirmas cancelar la clase del ${b.day} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
-
-        if (!window.confirm(msg)) return;
-
-        btn.disabled = true;
-        btn.textContent = 'Cancelando...';
-
-        if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
-          try {
-            const numericId = b.zoom?.numericId || String(b.zoom?.meetingId || '').replace(/\s+/g, '');
-            await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({
-                action: 'cancel',
-                calendarEventId: b.calendarEventId || '',
-                meetingNumericId: numericId,
-                studentName: b.studentName,
-                studentEmail: b.studentEmail,
-                parentEmail: b.parentEmail || '',
-                modality: b.modality || '',
-                subject: b.subject || '',
-                startTime: b.startISO,
-                lateCancel
-              })
-            });
-          } catch {
-            // Continuar con la cancelación local
-          }
-        }
-
-        slots = slots.filter(s => s.id !== b.slotId);
-        bookings = bookings.filter(item => item.id !== id);
-        saveState(STORAGE_KEYS.SLOTS, slots);
-        saveState(STORAGE_KEYS.BOOKINGS, bookings);
-        renderCalendar();
-        renderBookings();
-      });
-    });
-  }
-
-  /* --- Auth Modal Logic --- */
+  /* ---- Auth Modal ---- */
   function openAuthModal(slotToBookAfter) {
     pendingSlotAfterAuth = slotToBookAfter;
-    authErrorMsg.style.display = 'none';
-    registerForm.reset();
-    loginForm.reset();
-    authModal.classList.add('open');
+    if (authContextNote) {
+      authContextNote.textContent = slotToBookAfter
+        ? `Iniciá sesión o creá tu usuario para confirmar tu clase del ${slotToBookAfter.day} (${slotToBookAfter.start}).`
+        : 'Creá tu usuario o ingresá con tu cuenta para confirmar horarios y gestionar tus clases.';
+    }
+    if (authErrorMsg) authErrorMsg.style.display = 'none';
+    if (registerForm) registerForm.reset();
+    if (loginForm) loginForm.reset();
+    if (authModal) authModal.classList.add('open');
   }
 
   function closeAuth() {
-    authModal.classList.remove('open');
+    if (authModal) authModal.classList.remove('open');
   }
 
-  closeAuthModal.addEventListener('click', closeAuth);
-  authModal.addEventListener('click', (e) => {
+  closeAuthModal?.addEventListener('click', closeAuth);
+  authModal?.addEventListener('click', (e) => {
     if (e.target === authModal) closeAuth();
   });
 
@@ -851,27 +1708,55 @@ function initSchedulePage() {
     tab.addEventListener('click', () => {
       const mode = tab.dataset.authTab;
       document.querySelectorAll('[data-auth-tab]').forEach(t => t.classList.toggle('active', t.dataset.authTab === mode));
-      registerForm.style.display = mode === 'register' ? 'block' : 'none';
-      loginForm.style.display = mode === 'login' ? 'block' : 'none';
-      authErrorMsg.style.display = 'none';
+      if (registerForm) registerForm.style.display = mode === 'register' ? 'block' : 'none';
+      if (loginForm) loginForm.style.display = mode === 'login' ? 'block' : 'none';
+      if (authErrorMsg) authErrorMsg.style.display = 'none';
     });
   });
 
   function handleAuthSuccess(user) {
     closeAuth();
+    let activeUser = user;
+
+    if (pendingBookingDraft && pendingBookingDraft.studentAddress && !activeUser.address && typeof updateUserContact === 'function') {
+      activeUser = updateUserContact(activeUser.id, {
+        email: activeUser.email,
+        phone: activeUser.phone,
+        address: pendingBookingDraft.studentAddress
+      }) || activeUser;
+    }
+
     renderAuthHeader();
     syncLoggedInView();
-    renderCalendar();
     renderBookings();
-    if (pendingSlotAfterAuth) {
+
+    if (pendingBookingDraft) {
+      const draft = pendingBookingDraft;
+      pendingBookingDraft = null;
+      pendingSlotAfterAuth = null;
+      weekOffset = draft.weekOffset;
+      selectedDayOffset = draft.dayOffset;
+      hasUserPickedDay = true;
+      switchWorkspaceView('calendar');
+      renderCalendar();
+
+      const daySched = computeDaySchedule(weekOffset, selectedDayOffset);
+      const matchedSlot = daySched.availableSlots.find(s => s.id === draft.slotId) || daySched.availableSlots[0] || null;
+      populateBookingPanel(matchedSlot, draft);
+      if (bookingPostAuthBanner) bookingPostAuthBanner.style.display = 'block';
+      bookingSummaryPanel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else if (pendingSlotAfterAuth) {
       const slot = pendingSlotAfterAuth;
       pendingSlotAfterAuth = null;
       switchWorkspaceView('calendar');
-      openZoomModal(slot, user);
+      renderCalendar();
+      populateBookingPanel(slot);
+    } else {
+      renderCalendar();
     }
   }
 
-  registerForm.addEventListener('submit', (e) => {
+  registerForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const res = registerUser({
       name: document.getElementById('regName').value,
@@ -888,7 +1773,7 @@ function initSchedulePage() {
     handleAuthSuccess(res.user);
   });
 
-  loginForm.addEventListener('submit', (e) => {
+  loginForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const res = loginUser({
       email: document.getElementById('loginEmail').value,
@@ -902,7 +1787,7 @@ function initSchedulePage() {
     handleAuthSuccess(res.user);
   });
 
-  // Google Sign-In real (Google Identity Services)
+  // Google Sign-In
   const googleLoginBtn = document.getElementById('googleLoginBtn');
   const gSiContainer = document.getElementById('gSiButtonContainer');
   let googleInitialized = false;
@@ -942,16 +1827,14 @@ function initSchedulePage() {
     return true;
   }
 
-  if (googleLoginBtn) {
-    googleLoginBtn.addEventListener('click', () => {
-      if (initGoogleAuth()) {
-        window.google.accounts.id.prompt();
-      } else {
-        authErrorMsg.textContent = 'Cargando servicio de Google... intenta nuevamente en un segundo.';
-        authErrorMsg.style.display = 'block';
-      }
-    });
-  }
+  googleLoginBtn?.addEventListener('click', () => {
+    if (initGoogleAuth()) {
+      window.google.accounts.id.prompt();
+    } else if (authErrorMsg) {
+      authErrorMsg.textContent = 'Cargando servicio de Google... intentá nuevamente en un segundo.';
+      authErrorMsg.style.display = 'block';
+    }
+  });
 
   if (!initGoogleAuth()) {
     window.addEventListener('load', initGoogleAuth);
@@ -961,195 +1844,56 @@ function initSchedulePage() {
     setTimeout(() => clearInterval(gisPoll), 8000);
   }
 
-  /* --- Zoom Booking Modal --- */
-  function minutesToTimeStr(mins) {
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-  }
-
-  function openZoomModal(slot, user) {
-    activeSlot = slot;
-    lastCreatedBooking = null;
-    zoomBookingForm.reset();
-
-    const userSummary = document.getElementById('bookingUserSummary');
-    const contactWrap = document.getElementById('bookingContactWrap');
-    const emailGroup = document.getElementById('bookingEmailGroup');
-    const phoneGroup = document.getElementById('bookingPhoneGroup');
-    const emailInput = document.getElementById('studentEmail');
-    const phoneInput = document.getElementById('studentPhone');
-
-    const hasEmail = !!(user && user.email && user.email.trim());
-    const hasPhone = !!(user && user.phone && user.phone.trim());
-
-    if (userSummary && user) {
-      const parts = [user.name];
-      if (hasEmail) parts.push(user.email);
-      if (hasPhone) parts.push(`📱 ${user.phone}`);
-      userSummary.textContent = `Reservando como: ${parts.join(' · ')}`;
-    }
-
-    if (contactWrap && emailGroup && phoneGroup && emailInput && phoneInput) {
-      emailGroup.style.display = hasEmail ? 'none' : 'block';
-      phoneGroup.style.display = hasPhone ? 'none' : 'block';
-      emailInput.required = !hasEmail;
-      phoneInput.required = !hasPhone;
-      emailInput.value = hasEmail ? user.email : '';
-      phoneInput.value = hasPhone ? user.phone : '';
-      contactWrap.style.display = (!hasEmail || !hasPhone) ? 'grid' : 'none';
-    }
-
-    const subjectSelect = document.getElementById('studentSubject');
-    if (subjectSelect) {
-      const userSubs = user && Array.isArray(user.subjects) ? user.subjects.filter(Boolean) : [];
-      if (userSubs.length > 0) {
-        subjectSelect.innerHTML = userSubs.map(s => `<option value="${s}">${s}</option>`).join('');
-      } else {
-        subjectSelect.innerHTML = `<option value="Sin materia registrada">Sin materia registrada (configura en Materias)</option>`;
-      }
-    }
-
-    const modalitySelect = document.getElementById('studentModality');
-    const durationSelect = document.getElementById('studentDuration');
-    const modalityNote = document.getElementById('modalityScheduleNote');
-    const rawMods = Array.isArray(slot.allowedModalities) && slot.allowedModalities.length
-      ? slot.allowedModalities
-      : [{ value: 'Clases Online (Zoom)', label: '💻 Clases Online (Zoom · $500/h)' }];
-
-    const canDomicilio2h = slot.has1hBeforeFree !== false && slot.canExtend2h && slot.has1hAfter2hFree !== false;
-    const canDomicilio1h = slot.has1hBeforeFree !== false && slot.has1hAfter1hFree !== false;
-    const canDomicilio = canDomicilio2h || canDomicilio1h;
-
-    let domicilioBlockedReason = '';
-    const mods = rawMods.filter(m => {
-      const isDom = m.value.includes('domicilio') && !m.value.includes('mi domicilio');
-      if (isDom && !canDomicilio) {
-        domicilioBlockedReason = '🚗 A domicilio no disponible aquí: requiere 1 hora libre antes y 1 hora libre después.';
-        return false;
-      }
-      return true;
-    });
-
-    if (modalitySelect) {
-      modalitySelect.innerHTML = mods.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
-    }
-
-    const addressWrap = document.getElementById('bookingAddressWrap');
-    const savedAddressRow = document.getElementById('bookingSavedAddressRow');
-    const savedAddressText = document.getElementById('savedAddressText');
-    const changeAddressBtn = document.getElementById('changeAddressBtn');
-    const addressInputGroup = document.getElementById('bookingAddressInputGroup');
-    const addressInput = document.getElementById('studentAddress');
-    let editingAddress = !user.address;
-
-    const syncDurationAndSummary = () => {
-      const mod = modalitySelect ? modalitySelect.value : 'Clases Online (Zoom)';
-      const isDomicilio = mod.includes('domicilio') && !mod.includes('mi domicilio');
-      if (durationSelect) {
-        const opt1h = durationSelect.querySelector('option[value="60"]');
-        const opt2h = durationSelect.querySelector('option[value="120"]');
-        const allow2h = isDomicilio ? canDomicilio2h : slot.canExtend2h;
-        if (opt2h) opt2h.disabled = !allow2h;
-        if (opt1h) opt1h.disabled = isDomicilio && canDomicilio2h;
-        if (isDomicilio && canDomicilio2h) {
-          durationSelect.value = '120';
-        } else if (!allow2h) {
-          durationSelect.value = '60';
-        }
-      }
-      const dur = durationSelect ? Number(durationSelect.value) : 60;
-      const startMin = timeToMinutes(slot.start);
-      const endStr = dur === 120 ? minutesToTimeStr(startMin + 120) : slot.end;
-      zoomSlotSummary.textContent = `${slot.day} · ${slot.start} a ${endStr}`;
-
-      if (modalityNote) {
-        if (domicilioBlockedReason) {
-          modalityNote.textContent = domicilioBlockedReason;
-        } else if (slot.isSummerSlot) {
-          modalityNote.textContent = '☀️ Verano (hasta 1 de marzo): disponible Zoom y A domicilio.';
-        } else if (isDomicilio) {
-          modalityNote.textContent = 'A domicilio requiere mínimo 2 horas por encuentro ($1.500) y 1h libre antes/después.';
-        } else {
-          modalityNote.textContent = slot.canExtend2h
-            ? 'Puedes elegir 1 hora o adjuntar 2 horas seguidas.'
-            : 'Máximo 1 hora disponible en esta franja.';
-        }
-      }
-
-      if (addressWrap) {
-        addressWrap.style.display = isDomicilio ? 'block' : 'none';
-        const hasSaved = Boolean(user.address && user.address.trim());
-        const showInput = !hasSaved || editingAddress;
-        if (savedAddressRow) savedAddressRow.style.display = (isDomicilio && !showInput) ? 'flex' : 'none';
-        if (savedAddressText && hasSaved) savedAddressText.textContent = user.address;
-        if (addressInputGroup) addressInputGroup.style.display = (isDomicilio && showInput) ? 'block' : 'none';
-        if (addressInput) {
-          addressInput.required = isDomicilio && showInput;
-          if (hasSaved && editingAddress && !addressInput.value) {
-            addressInput.value = user.address;
-          }
-        }
-      }
-    };
-
-    if (changeAddressBtn) {
-      changeAddressBtn.onclick = () => {
-        editingAddress = true;
-        syncDurationAndSummary();
-        if (addressInput) {
-          addressInput.focus();
-          addressInput.select();
-        }
-      };
-    }
-
-    if (modalitySelect) modalitySelect.onchange = syncDurationAndSummary;
-    if (durationSelect) durationSelect.onchange = syncDurationAndSummary;
-    syncDurationAndSummary();
-
-    zoomBookingForm.style.display = 'flex';
-    zoomConfirmation.style.display = 'none';
-    zoomModal.classList.add('open');
-  }
-
-  function closeModal() {
-    zoomModal.classList.remove('open');
-  }
-
-  closeZoomModal.addEventListener('click', closeModal);
-  zoomModal.addEventListener('click', (e) => {
-    if (e.target === zoomModal) closeModal();
-  });
-
-  zoomBookingForm.addEventListener('submit', async (e) => {
+  /* ---- Envío de Reserva en el Panel Fijo ---- */
+  zoomBookingForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!activeSlot) return;
+
+    const modality = studentModality ? studentModality.value : 'Clases Online (Zoom)';
+    const isDomicilio = modality.includes('domicilio') && !modality.includes('mi domicilio');
+    const durationMinutes = studentDuration ? Number(studentDuration.value) : 60;
+    const subject = studentSubjectInput ? studentSubjectInput.value : 'Programación';
+    const parentEmail = parentEmailInput ? parentEmailInput.value.trim().toLowerCase() : '';
+    const notes = studentNotesInput ? studentNotesInput.value.trim() : '';
+
     let user = getCurrentUser();
-    if (!activeSlot || !user) return;
+    const typedAddress = studentAddressInput ? studentAddressInput.value.trim() : '';
+
+    // Si no está logueado: validar dirección (si es A domicilio) y pedir login manteniendo la selección
+    if (!user) {
+      if (isDomicilio && !typedAddress) {
+        studentAddressInput?.focus();
+        return;
+      }
+      pendingBookingDraft = {
+        weekOffset,
+        dayOffset: selectedDayOffset,
+        slotId: activeSlot.id,
+        modality,
+        durationMinutes,
+        subject,
+        parentEmail,
+        notes,
+        studentAddress: isDomicilio ? typedAddress : ''
+      };
+      openAuthModal(activeSlot);
+      return;
+    }
+
+    if (bookingPostAuthBanner) bookingPostAuthBanner.style.display = 'none';
 
     const studentName = user.name;
-    const emailInput = document.getElementById('studentEmail');
-    const phoneInput = document.getElementById('studentPhone');
-    const studentEmail = (user.email || (emailInput ? emailInput.value : '')).trim().toLowerCase();
-    const studentPhone = (user.phone || (phoneInput ? phoneInput.value : '')).trim();
-
+    const studentEmail = (user.email || (studentEmailInput ? studentEmailInput.value : '')).trim().toLowerCase();
+    const studentPhone = (user.phone || (studentPhoneInput ? studentPhoneInput.value : '')).trim();
     if (!studentEmail || !studentPhone) return;
 
-    const modalityEl = document.getElementById('studentModality');
-    const durationEl = document.getElementById('studentDuration');
-    const modality = modalityEl ? modalityEl.value : 'Clases Online (Zoom)';
-    const isDomicilio = modality.includes('domicilio') && !modality.includes('mi domicilio');
-
-    const addressEl = document.getElementById('studentAddress');
-    const addressInputGroup = document.getElementById('bookingAddressInputGroup');
-    const isEditingAddress = addressInputGroup && addressInputGroup.style.display !== 'none';
-    const typedAddress = addressEl ? addressEl.value.trim() : '';
+    const isEditingAddr = bookingAddressInputGroup && bookingAddressInputGroup.style.display !== 'none';
     const studentAddress = isDomicilio
-      ? (isEditingAddress ? typedAddress : ((user.address || typedAddress).trim()))
+      ? (isEditingAddr ? typedAddress : ((user.address || typedAddress).trim()))
       : '';
 
     if (isDomicilio && !studentAddress) {
-      if (addressEl) addressEl.focus();
+      studentAddressInput?.focus();
       return;
     }
 
@@ -1161,15 +1905,9 @@ function initSchedulePage() {
       }) || user;
     }
 
-    const durationMinutes = durationEl ? Number(durationEl.value) : 60;
     const computedEnd = durationMinutes === 120
       ? minutesToTimeStr(timeToMinutes(activeSlot.start) + 120)
       : activeSlot.end;
-
-    const parentEmailEl = document.getElementById('parentEmail');
-    const parentEmail = parentEmailEl ? parentEmailEl.value.trim().toLowerCase() : '';
-    const subject = document.getElementById('studentSubject').value;
-    const notes = document.getElementById('studentNotes').value.trim();
 
     let startDate;
     let endDate;
@@ -1183,8 +1921,6 @@ function initSchedulePage() {
       startDate = getNextDateForOffset(activeSlot.dateOffset, activeSlot.start);
       endDate = getNextDateForOffset(activeSlot.dateOffset, computedEnd);
     }
-
-    let zoomData = null;
 
     const pad2 = (n) => String(n).padStart(2, '0');
     const localDatePart = `${startDate.getFullYear()}-${pad2(startDate.getMonth() + 1)}-${pad2(startDate.getDate())}`;
@@ -1209,7 +1945,13 @@ function initSchedulePage() {
       durationMinutes
     };
 
+    if (confirmBookingSubmitBtn) {
+      confirmBookingSubmitBtn.disabled = true;
+      confirmBookingSubmitBtn.textContent = 'Confirmando reserva...';
+    }
+
     let calendarEventId = '';
+    let zoomData = null;
 
     if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
       try {
@@ -1253,7 +1995,14 @@ function initSchedulePage() {
     }
 
     if (!zoomData) {
-      zoomData = generateZoomMeetingLocal(activeSlot, studentName, subject);
+      zoomData = modality.includes('Zoom')
+        ? generateZoomMeetingLocal(activeSlot, studentName, subject)
+        : { meetingId: 'Presencial', numericId: '', passcode: '-', joinUrl: '', topic: payload.topic };
+    }
+
+    if (confirmBookingSubmitBtn) {
+      confirmBookingSubmitBtn.disabled = false;
+      confirmBookingSubmitBtn.textContent = 'Confirmar reserva →';
     }
 
     const newBooking = {
@@ -1282,34 +2031,47 @@ function initSchedulePage() {
 
     const bookedSlot = { ...activeSlot, end: computedEnd, status: 'booked', modality };
     const exists = slots.some(s => s.id === activeSlot.id);
-    if (exists) {
-      slots = slots.map(s => s.id === activeSlot.id ? bookedSlot : s);
-    } else {
-      slots.push(bookedSlot);
-    }
+    slots = exists ? slots.map(s => s.id === activeSlot.id ? bookedSlot : s) : [...slots, bookedSlot];
+
     bookings.unshift(newBooking);
     saveState(STORAGE_KEYS.SLOTS, slots);
     saveState(STORAGE_KEYS.BOOKINGS, bookings);
     lastCreatedBooking = newBooking;
 
-    confZoomUrl.textContent = zoomData.joinUrl;
-    confZoomUrl.href = zoomData.joinUrl;
-    confMeetingId.textContent = zoomData.meetingId;
-    confPasscode.textContent = zoomData.passcode;
+    const isZoomClass = modality.includes('Zoom') && zoomData.joinUrl;
+    if (confSuccessHeading) {
+      confSuccessHeading.textContent = isZoomClass
+        ? '✓ ¡Clase reservada y sala Zoom creada!'
+        : '✓ ¡Clase confirmada y agendada!';
+    }
+    if (confZoomRows) confZoomRows.style.display = isZoomClass ? 'block' : 'none';
+    if (confZoomUrl) {
+      confZoomUrl.textContent = zoomData.joinUrl || '';
+      confZoomUrl.href = zoomData.joinUrl || '#';
+    }
+    if (confMeetingId) confMeetingId.textContent = zoomData.meetingId || '-';
+    if (confPasscode) confPasscode.textContent = zoomData.passcode || '-';
+    if (confLocationRow && confLocationText) {
+      confLocationRow.style.display = isZoomClass ? 'none' : 'flex';
+      confLocationText.textContent = studentAddress || modality;
+    }
+    if (copyZoomBtn) copyZoomBtn.style.display = isZoomClass ? 'inline-flex' : 'none';
+    if (goMyClassesBtn) goMyClassesBtn.style.display = 'inline-flex';
 
     zoomBookingForm.style.display = 'none';
-    zoomConfirmation.style.display = 'block';
+    if (zoomConfirmation) zoomConfirmation.style.display = 'block';
 
     renderCalendar();
+    renderHeroHeatmap();
     renderBookings();
   });
 
-  downloadIcsBtn.addEventListener('click', () => {
+  downloadIcsBtn?.addEventListener('click', () => {
     if (lastCreatedBooking) downloadICSFile(lastCreatedBooking);
   });
 
-  copyZoomBtn.addEventListener('click', async () => {
-    if (!lastCreatedBooking) return;
+  copyZoomBtn?.addEventListener('click', async () => {
+    if (!lastCreatedBooking?.zoom?.joinUrl) return;
     try {
       await navigator.clipboard.writeText(lastCreatedBooking.zoom.joinUrl);
       copyZoomBtn.textContent = '¡Copiado!';
@@ -1319,83 +2081,132 @@ function initSchedulePage() {
     }
   });
 
-  calTodayBtn.addEventListener('click', () => { weekOffset = 0; renderCalendar(); });
-  calPrevWeekBtn.addEventListener('click', () => { weekOffset -= 1; renderCalendar(); });
-  calNextWeekBtn.addEventListener('click', () => { weekOffset += 1; renderCalendar(); });
+  bookAnotherBtn?.addEventListener('click', () => {
+    if (zoomConfirmation) zoomConfirmation.style.display = 'none';
+    activeSlot = null;
+    renderCalendar();
+  });
 
-  resetBtn.addEventListener('click', () => {
+  goMyClassesBtn?.addEventListener('click', () => {
+    if (getCurrentUser()) switchWorkspaceView('classes');
+  });
+
+  /* ---- Controles del Selector, Precios e Institutos ---- */
+  schedModalityFilter?.querySelectorAll('.sched-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      modalityFilter = btn.dataset.modFilter || 'all';
+      schedModalityFilter.querySelectorAll('.sched-filter-btn').forEach(b =>
+        b.classList.toggle('active', b === btn)
+      );
+      activeSlot = null;
+      renderCalendar();
+    });
+  });
+
+  document.querySelectorAll('[data-pick-modality]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      modalityFilter = btn.dataset.pickModality || 'all';
+      schedModalityFilter?.querySelectorAll('.sched-filter-btn').forEach(b =>
+        b.classList.toggle('active', b.dataset.modFilter === modalityFilter)
+      );
+      activeSlot = null;
+      renderCalendar();
+      document.getElementById('horarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  document.getElementById('instituteFilterTabs')?.querySelectorAll('[data-inst-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.instFilter;
+      document.querySelectorAll('#instituteFilterTabs [data-inst-filter]').forEach(b =>
+        b.classList.toggle('active', b === btn)
+      );
+      document.querySelectorAll('#institutesGrid [data-inst-group]').forEach(card => {
+        card.style.display = (f === 'all' || card.dataset.instGroup === f) ? 'flex' : 'none';
+        if (card.style.display === 'flex' && !card.classList.contains('pricing-card')) {
+          card.style.flexDirection = 'column';
+        }
+      });
+    });
+  });
+
+  calTodayBtn?.addEventListener('click', () => {
+    weekOffset = 0;
+    const d = new Date().getDay();
+    selectedDayOffset = (d >= 1 && d <= 6) ? d : 1;
+    hasUserPickedDay = false;
+    activeSlot = null;
+    renderCalendar();
+  });
+
+  calPrevWeekBtn?.addEventListener('click', () => {
+    weekOffset -= 1;
+    activeSlot = null;
+    renderCalendar();
+  });
+
+  calNextWeekBtn?.addEventListener('click', () => {
+    weekOffset += 1;
+    activeSlot = null;
+    renderCalendar();
+  });
+
+  resetBtn?.addEventListener('click', () => {
     slots = structuredClone(DEFAULT_SLOTS);
     bookings = [];
     saveState(STORAGE_KEYS.SLOTS, slots);
     saveState(STORAGE_KEYS.BOOKINGS, bookings);
+    activeSlot = null;
     renderCalendar();
+    renderHeroHeatmap();
     renderBookings();
   });
 
-  if (sidebarMobileBtn && appSidebar && sidebarBackdrop) {
-    sidebarMobileBtn.addEventListener('click', () => {
-      appSidebar.classList.add('open');
-      sidebarBackdrop.classList.add('open');
-    });
-    sidebarBackdrop.addEventListener('click', () => {
-      appSidebar.classList.remove('open');
-      sidebarBackdrop.classList.remove('open');
-    });
-  }
+  document.getElementById('wsClassesNewBookingBtn')?.addEventListener('click', () => switchWorkspaceView('calendar'));
 
-  const wsQuickBookBtn = document.getElementById('wsQuickBookBtn');
-  if (wsQuickBookBtn) wsQuickBookBtn.addEventListener('click', () => switchWorkspaceView('calendar'));
+  document.getElementById('wsEditSubjectsBtn')?.addEventListener('click', () => {
+    const user = getCurrentUser();
+    if (user) openOnboardingModal(user);
+  });
 
-  const wsGoCalendarBtn = document.getElementById('wsGoCalendarBtn');
-  if (wsGoCalendarBtn) wsGoCalendarBtn.addEventListener('click', () => switchWorkspaceView('calendar'));
-
-  const wsEditSubjectsBtn = document.getElementById('wsEditSubjectsBtn');
-  if (wsEditSubjectsBtn) {
-    wsEditSubjectsBtn.addEventListener('click', () => {
-      const user = getCurrentUser();
-      if (user) openOnboardingModal(user);
-    });
-  }
-
-  const sidebarLogoutBtn = document.getElementById('sidebarLogoutBtn');
-  if (sidebarLogoutBtn) {
-    sidebarLogoutBtn.addEventListener('click', () => {
-      logoutUser();
-      renderAuthHeader();
-      syncLoggedInView();
-      renderCalendar();
-      renderBookings();
-    });
-  }
+  document.getElementById('sidebarLogoutBtn')?.addEventListener('click', () => {
+    logoutUser();
+    renderAuthHeader();
+    syncLoggedInView();
+    renderCalendar();
+    renderHeroHeatmap();
+    renderBookings();
+  });
 
   // Onboarding modal events
-  if (onbInstitute) {
-    onbInstitute.addEventListener('change', () => populateCareersForInstitute(onbInstitute.value));
-  }
-  if (closeOnboardingModal) {
-    closeOnboardingModal.addEventListener('click', () => onboardingModal.classList.remove('open'));
-  }
-  if (onboardingForm) {
-    onboardingForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const user = getCurrentUser();
-      if (!user) return;
-      const subjects = Array.from(onboardingSubjectsGroup.querySelectorAll('input:checked')).map(i => i.value);
-      updateUserAcademicProfile(user.email, {
-        institute: onbInstitute.value,
-        career: onbCareer.value,
-        phone: document.getElementById('onbPhone')?.value || '',
-        subjects
-      });
-      onboardingModal.classList.remove('open');
-      if (window.location.hash === '#perfil') {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-      syncLoggedInView();
+  onbInstitute?.addEventListener('change', () => populateCareersForInstitute(onbInstitute.value));
+  closeOnboardingModal?.addEventListener('click', () => onboardingModal.classList.remove('open'));
+  onboardingForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const user = getCurrentUser();
+    if (!user) return;
+    const subjects = Array.from(onboardingSubjectsGroup.querySelectorAll('input:checked')).map(i => i.value);
+    updateUserAcademicProfile(user.email, {
+      institute: onbInstitute.value,
+      career: onbCareer.value,
+      phone: document.getElementById('onbPhone')?.value || '',
+      subjects
     });
-  }
+    onboardingModal.classList.remove('open');
+    if (window.location.hash === '#perfil') {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    syncLoggedInView();
+  });
+
+  window.addEventListener('hashchange', () => {
+    const user = getCurrentUser();
+    if (user) applyHashToWorkspace(user);
+  });
 
   renderAuthHeader();
+  renderHeroVisuals();
+  renderMaterialsBento(document.getElementById('publicMaterialsBento'), document.getElementById('publicMatFilters'), null);
   syncLoggedInView();
   renderCalendar();
   renderBookings();
@@ -1479,7 +2290,7 @@ function initCampusPage() {
     if (!course) {
       courseLevel.textContent = 'Sin materias asignadas';
       courseTitle.textContent = 'Configura tus materias';
-      courseDescription.textContent = 'Selecciona las materias que estás estudiando en Mi Perfil Académico para ver sus materiales y aplicaciones.';
+      courseDescription.textContent = 'Selecciona las materias que estás estudiando en Mis Materias para ver sus materiales y aplicaciones.';
       if (materialsCountBadge) materialsCountBadge.textContent = '0';
       courseProgressText.textContent = '0%';
       courseProgressFill.style.width = '0%';

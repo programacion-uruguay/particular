@@ -253,6 +253,21 @@ function generateZoomMeetingLocal(slot, studentName, subject) {
 function downloadICSFile(booking) {
   const startDate = new Date(booking.startISO);
   const endDate = new Date(booking.endISO);
+  const isZoom = Boolean(
+    booking.zoom &&
+    booking.zoom.joinUrl &&
+    (!booking.modality || booking.modality.includes('Zoom'))
+  );
+  const summary = (booking.zoom && booking.zoom.topic) || `Clase Particular (${booking.modality || 'Profe.dev'}): ${booking.subject || 'Programación'}`;
+  const locationText = isZoom
+    ? booking.zoom.joinUrl
+    : (booking.studentAddress
+        ? `${booking.modality || 'A domicilio'} — ${booking.studentAddress}`
+        : (booking.modality || 'Montevideo'));
+  const descLines = isZoom
+    ? `Clase particular por Zoom.\\nEnlace: ${booking.zoom.joinUrl}\\nID: ${booking.zoom.meetingId}\\nCódigo: ${booking.zoom.passcode}`
+    : `Modalidad: ${booking.modality || 'Presencial'}${booking.studentAddress ? '\\nDirección: ' + booking.studentAddress : ''}\\nMateria: ${booking.subject || 'Programación'}`;
+
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -262,9 +277,9 @@ function downloadICSFile(booking) {
     `DTSTAMP:${formatICSDate(new Date())}`,
     `DTSTART:${formatICSDate(startDate)}`,
     `DTEND:${formatICSDate(endDate)}`,
-    `SUMMARY:${booking.zoom.topic}`,
-    `DESCRIPTION:Clase particular por Zoom.\\nEnlace: ${booking.zoom.joinUrl}\\nID: ${booking.zoom.meetingId}\\nCódigo: ${booking.zoom.passcode}`,
-    `LOCATION:${booking.zoom.joinUrl}`,
+    `SUMMARY:${summary}`,
+    `DESCRIPTION:${descLines}`,
+    `LOCATION:${locationText}`,
     'END:VEVENT',
     'END:VCALENDAR'
   ].join('\r\n');
@@ -273,7 +288,7 @@ function downloadICSFile(booking) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `clase-zoom-${booking.slotId}.ics`;
+  a.download = `clase-${booking.slotId || booking.id}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -288,10 +303,11 @@ function getCurrentUser() {
   return loadState(STORAGE_KEYS.CURRENT_USER, null);
 }
 
-function registerUser({ name, email, password, level, phone }) {
+function registerUser({ name, email, password, level, phone, address }) {
   const users = loadState(STORAGE_KEYS.USERS, []);
   const cleanEmail = (email || '').trim().toLowerCase();
   const cleanPhone = (phone || '').trim();
+  const cleanAddress = (address || '').trim();
   if (cleanEmail && users.some(u => u.email === cleanEmail)) {
     return { ok: false, error: 'Ya existe un usuario registrado con ese correo.' };
   }
@@ -300,12 +316,20 @@ function registerUser({ name, email, password, level, phone }) {
     name: name.trim(),
     email: cleanEmail,
     phone: cleanPhone,
+    address: cleanAddress,
     password,
     level: level || 'General'
   };
   users.push(newUser);
   saveState(STORAGE_KEYS.USERS, users);
-  const sessionUser = { id: newUser.id, name: newUser.name, email: newUser.email, phone: newUser.phone, level: newUser.level };
+  const sessionUser = {
+    id: newUser.id,
+    name: newUser.name,
+    email: newUser.email,
+    phone: newUser.phone,
+    address: newUser.address,
+    level: newUser.level
+  };
   saveState(STORAGE_KEYS.CURRENT_USER, sessionUser);
   return { ok: true, user: sessionUser };
 }
@@ -663,23 +687,142 @@ const STUDENT_APPS_CATALOG = [
   }
 ];
 
+const VISUAL_MATERIALS_CATALOG = [
+  {
+    id: 'ordenamiento-cartas',
+    title: 'Ordenamiento con Cartas Españolas',
+    subtitle: 'Simulador paso a paso de Burbuja, Selección, Inserción, QuickSort y Merge Sort con código en C++, Java, Python y PSeInt.',
+    tag: 'Debugger paso a paso',
+    levelLabel: 'Programación 1 · EDA',
+    levelTone: 'prog1',
+    bentoSpan: 'wide',
+    previewType: 'cards-sort',
+    href: 'pages/ordenamiento-cartas.html',
+    courses: ['prog1', 'eda']
+  },
+  {
+    id: 'tad-pila',
+    title: 'Visualizador TAD Pila (LIFO)',
+    subtitle: 'Apilar y desapilar elementos desde el tope en tiempo O(1) con traza de punteros.',
+    tag: 'O(1) Tope',
+    levelLabel: 'Prog. 2 · EDA',
+    levelTone: 'eda',
+    bentoSpan: 'normal',
+    previewType: 'stack-lifo',
+    href: 'pages/tad-pila.html',
+    courses: ['eda']
+  },
+  {
+    id: 'busqueda-binaria',
+    title: 'Búsqueda Binaria con Cartas',
+    subtitle: 'Visualizá los índices izq, medio y der reduciendo el rango de búsqueda a la mitad en cada paso.',
+    tag: 'O(log n)',
+    levelLabel: 'Programación 1 · EDA',
+    levelTone: 'prog1',
+    bentoSpan: 'normal',
+    previewType: 'binary-search',
+    href: 'pages/busqueda-binaria-cartas.html',
+    courses: ['prog1', 'eda']
+  },
+  {
+    id: 'abb-listas',
+    title: 'Árbol Binario (ABB) y Lista Enlazada',
+    subtitle: 'Insertar, pertenencia, eliminar con sucesor, recorridos Pre/In/PostOrden y manejo de struct nodoLista.',
+    tag: 'Punteros C/C++',
+    levelLabel: 'Prog. 2 · EDA',
+    levelTone: 'eda',
+    bentoSpan: 'wide',
+    previewType: 'bst-tree',
+    href: 'pages/algoritmos.html?tab=bst',
+    secondaryHref: 'pages/algoritmos.html?tab=list',
+    secondaryLabel: 'Ver Lista Enlazada',
+    courses: ['eda']
+  },
+  {
+    id: 'tad-cola',
+    title: 'Visualizador TAD Cola (FIFO)',
+    subtitle: 'Encolar por el fondo y desencolar por el frente con seguimiento del primer y último nodo.',
+    tag: 'Frente / Fondo',
+    levelLabel: 'Prog. 2 · EDA',
+    levelTone: 'eda',
+    bentoSpan: 'normal',
+    previewType: 'queue-fifo',
+    href: 'pages/tad-cola.html',
+    courses: ['eda']
+  },
+  {
+    id: 'tad-hashtable',
+    title: 'HashTable y Colisiones',
+    subtitle: 'Función hash h(x) = |x| % M y resolución de colisiones por encadenamiento en cubetas.',
+    tag: 'h(x) = |x| % M',
+    levelLabel: 'Prog. 2 · EDA',
+    levelTone: 'eda',
+    bentoSpan: 'normal',
+    previewType: 'hash-table',
+    href: 'pages/tad-hashtable.html',
+    courses: ['eda']
+  },
+  {
+    id: 'tabla-tads',
+    title: 'Tabla Comparativa de TADs y Lista Ordenada',
+    subtitle: 'Caso promedio vs peor caso de todos los TADs junto al simulador de lista ordenada.',
+    tag: 'Complejidad O()',
+    levelLabel: 'Prog. 2 · EDA',
+    levelTone: 'eda',
+    bentoSpan: 'normal',
+    previewType: 'complexity-table',
+    href: 'pages/tabla-tad.html',
+    secondaryHref: 'pages/tad-lista-ordenada.html',
+    secondaryLabel: 'Lista Ordenada',
+    courses: ['eda']
+  },
+  {
+    id: 'pseudouy',
+    title: 'PseudoUY — Intérprete PSeInt',
+    subtitle: 'Escribí y ejecutá pseudocódigo compatible con PSeInt (Algoritmo, Leer, Escribir, Si, Para, Mientras).',
+    tag: 'Pseudocódigo en vivo',
+    levelLabel: 'Programación 1',
+    levelTone: 'prog1',
+    bentoSpan: 'normal',
+    previewType: 'pseudocode',
+    href: 'pages/pseint.html',
+    courses: ['prog1']
+  },
+  {
+    id: 'aula-moodle',
+    title: 'Aula Virtual (Moodle) + Sandbox JS',
+    subtitle: 'Guías teóricas, prácticos tipo parcial, autoevaluaciones corregidas, Sandbox JS y conversor Base 2/10/16.',
+    tag: 'Guías · Prácticos · Quiz',
+    levelLabel: 'Todos los niveles',
+    levelTone: 'all',
+    bentoSpan: 'wide',
+    previewType: 'moodle-suite',
+    href: 'pages/campus.html',
+    secondaryHref: 'pages/campus.html?tab=apps',
+    secondaryLabel: 'Abrir Sandbox & Conversor',
+    courses: ['prog1', 'eda', 'prog_av', 'web', 'sql']
+  }
+];
+
 /* ==========================================================================
    Configuración centralizada de Menús Dinámicos (para todas las páginas)
    ========================================================================== */
 
 const MENU_CONFIG = {
   publicNav: [
-    { id: 'inicio', label: 'Inicio', href: 'index.html#inicio', page: 'index.html' },
-    { id: 'trabajo', label: 'Datos de Trabajo', href: 'index.html#trabajo', page: 'index.html' }
+    { id: 'clases', label: 'Clases', href: 'index.html#clases', page: 'index.html' },
+    { id: 'horarios', label: 'Horarios', href: 'index.html#horarios', page: 'index.html' },
+    { id: 'materiales', label: 'Materiales', href: 'index.html#materiales', page: 'index.html' },
+    { id: 'precios', label: 'Precios', href: 'index.html#precios', page: 'index.html' }
   ],
   sidebarNav: [
-    { id: 'overview', label: 'Mi Resumen', icon: '🏠', wsView: 'overview', href: 'index.html' },
-    { id: 'calendar', label: 'Horarios y Zoom', icon: '📅', wsView: 'calendar', href: 'index.html#horarios' },
-    { id: 'campus', label: 'Aula Virtual (Moodle)', icon: '📚', href: 'pages/campus.html', page: 'campus.html' },
-    { id: 'algoritmos', label: 'Algoritmos', icon: '🌳', href: 'pages/algoritmos.html', page: 'algoritmos.html', courses: ['eda'] },
-    { id: 'tabla_tad', label: 'Tabla TADs', icon: '📊', href: 'pages/tabla-tad.html', page: 'tabla-tad.html', courses: ['eda'] },
-    { id: 'pseint', label: 'PseudoUY', icon: '🧩', href: 'pages/pseint.html', page: 'pseint.html', courses: ['prog1'] },
-    { id: 'profile', label: 'Mi Perfil Académico', icon: '🎓', action: 'edit-profile', href: 'index.html#perfil' }
+    { id: 'overview', label: 'Resumen', icon: '🏠', wsView: 'overview', href: 'index.html#resumen' },
+    { id: 'calendar', label: 'Reservar', icon: '📅', wsView: 'calendar', href: 'index.html#horarios' },
+    { id: 'classes', label: 'Mis clases', icon: '🎓', wsView: 'classes', href: 'index.html#mis-clases' },
+    { id: 'materials', label: 'Materiales', icon: '🧩', wsView: 'materials', href: 'index.html#materiales-ws' },
+    { id: 'campus', label: 'Moodle', icon: '📚', href: 'pages/campus.html', page: 'campus.html' },
+    { id: 'pseint', label: 'PseudoUY', icon: '⚡', href: 'pages/pseint.html', page: 'pseint.html' },
+    { id: 'profile', label: 'Mis Materias', icon: '⚙️', action: 'edit-profile', href: 'index.html#perfil' }
   ]
 };
 
