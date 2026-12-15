@@ -294,6 +294,74 @@ function initSchedulePage() {
     return '$' + String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 
+  function parseLocalDateTime(datePart, timeStr) {
+    if (!datePart) return null;
+    const d = new Date(`${datePart}T${timeStr || '00:00'}:00`);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function getBookingStartDate(b) {
+    if (b.startISO) {
+      const d = new Date(b.startISO);
+      if (!isNaN(d.getTime())) return d;
+    }
+    if (b.dateISO) {
+      const d = parseLocalDateTime(b.dateISO, b.start);
+      if (d) return d;
+    }
+    const slot = slots.find(s => s.id === b.slotId);
+    if (slot && slot.dateISO) {
+      const d = parseLocalDateTime(slot.dateISO, b.start || slot.start);
+      if (d) return d;
+    }
+    if (b.weekKey && b.dateOffset) {
+      const monday = parseLocalDateTime(b.weekKey, '00:00');
+      if (monday) {
+        monday.setDate(monday.getDate() + b.dateOffset - 1);
+        const [h, m] = (b.start || '00:00').split(':').map(Number);
+        monday.setHours(h || 0, m || 0, 0, 0);
+        return monday;
+      }
+    }
+    return null;
+  }
+
+  function getBookingEndDate(b) {
+    if (b.endISO) {
+      const d = new Date(b.endISO);
+      if (!isNaN(d.getTime())) return d;
+    }
+    const start = getBookingStartDate(b);
+    if (!start) return null;
+    return new Date(start.getTime() + (b.durationMinutes || 60) * 60 * 1000);
+  }
+
+  function formatBookingDate(b) {
+    const d = getBookingStartDate(b);
+    if (!d) return b.day || '';
+    const pad2 = n => String(n).padStart(2, '0');
+    const weekday = d.toLocaleDateString('es-UY', { weekday: 'long' });
+    const capitalized = weekday.charAt(0).toUpperCase() + weekday.slice(1);
+    return `${capitalized} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  function pruneExpiredBookings() {
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const expired = bookings.filter(b => {
+      const end = getBookingEndDate(b);
+      return end && end.getTime() <= startOfToday.getTime();
+    });
+    if (expired.length === 0) return false;
+    const expiredIds = new Set(expired.map(b => b.id));
+    const expiredSlotIds = new Set(expired.map(b => b.slotId).filter(Boolean));
+    bookings = bookings.filter(b => !expiredIds.has(b.id));
+    slots = slots.filter(s => !expiredSlotIds.has(s.id));
+    saveState(STORAGE_KEYS.BOOKINGS, bookings);
+    saveState(STORAGE_KEYS.SLOTS, slots);
+    return true;
+  }
+
   function isSummerDate(dateObj) {
     // Verano: hasta el 1 de marzo (diciembre, enero y febrero)
     const m = dateObj.getMonth();
@@ -1377,7 +1445,7 @@ function initSchedulePage() {
       <div>
         <span class="class-countdown-badge" style="margin-bottom: 6px; display: inline-block;">Próxima clase · ${countdown.label}</span>
         <strong style="display: block; font-size: 1.02rem; color: var(--accent-primary);">
-          ${upcoming.day} ${upcoming.start}–${upcoming.end} · ${upcoming.subject}
+          ${formatBookingDate(upcoming)} ${upcoming.start}–${upcoming.end} · ${upcoming.subject}
         </strong>
         <span style="font-size: 0.84rem; color: var(--text-secondary);">
           ${upcoming.modality || 'Clases Online (Zoom)'}${upcoming.studentAddress ? ` · 📍 ${upcoming.studentAddress}` : ''}
@@ -1404,7 +1472,13 @@ function initSchedulePage() {
     }
 
     bookingsAuthHint.textContent = `Sesión activa: ${user.name}${user.email ? ` (${user.email})` : ''}`;
-    const userBookings = bookings.filter(b => b.userEmail === user.email);
+    const userBookings = bookings
+      .filter(b => b.userEmail === user.email)
+      .sort((a, b) => {
+        const ta = getBookingStartDate(a)?.getTime() ?? Infinity;
+        const tb = getBookingStartDate(b)?.getTime() ?? Infinity;
+        return ta - tb;
+      });
     if (wsClassesCount) wsClassesCount.textContent = String(userBookings.length);
 
     if (userBookings.length === 0) {
@@ -1427,7 +1501,7 @@ function initSchedulePage() {
             <div class="class-booking-top">
               <div>
                 <div style="font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent-teal); font-weight: 700;">
-                  ${b.day} · ${b.start}–${b.end} (${b.durationMinutes || 60} min)
+                  ${formatBookingDate(b)} · ${b.start}–${b.end} (${b.durationMinutes || 60} min)
                 </div>
                 <h3 style="font-size: 1.05rem; margin-top: 4px;">${b.subject}</h3>
               </div>
@@ -1482,7 +1556,7 @@ function initSchedulePage() {
         const lateCancel = diffMs < 60 * 60 * 1000;
         const msg = lateCancel
           ? 'Falta menos de 1 hora para tu clase. Según la política de suspensión, las cancelaciones dentro de la última hora se computan como clase dictada.\n\n¿Deseas cancelar igualmente?'
-          : `¿Confirmás cancelar la clase del ${b.day} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
+          : `¿Confirmás cancelar la clase del ${formatBookingDate(b)} ${b.start}–${b.end}? Se liberará el horario y se enviará aviso por correo.`;
 
         if (!window.confirm(msg)) return;
 
@@ -2010,6 +2084,7 @@ function initSchedulePage() {
       slotId: activeSlot.id,
       calendarEventId,
       weekKey: activeSlot.weekKey || '',
+      dateISO: activeSlot.dateISO || `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`,
       day: activeSlot.day,
       dateOffset: activeSlot.dateOffset,
       start: activeSlot.start,
@@ -2204,12 +2279,24 @@ function initSchedulePage() {
     if (user) applyHashToWorkspace(user);
   });
 
+  pruneExpiredBookings();
   renderAuthHeader();
   renderHeroVisuals();
   renderMaterialsBento(document.getElementById('publicMaterialsBento'), document.getElementById('publicMatFilters'), null);
   syncLoggedInView();
   renderCalendar();
   renderBookings();
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+  setTimeout(() => {
+    if (pruneExpiredBookings()) {
+      renderCalendar();
+      renderHeroHeatmap();
+    }
+    renderBookings();
+  }, Math.max(tomorrow.getTime() - Date.now(), 0) + 1000);
 }
 
 /* ==========================================================================
