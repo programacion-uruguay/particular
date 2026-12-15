@@ -1919,9 +1919,10 @@ function initSchedulePage() {
   }
 
   /* ---- Envío de Reserva en el Panel Fijo ---- */
+  let isSubmittingBooking = false;
   zoomBookingForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!activeSlot) return;
+    if (!activeSlot || isSubmittingBooking) return;
 
     const modality = studentModality ? studentModality.value : 'Clases Online (Zoom)';
     const isDomicilio = modality.includes('domicilio') && !modality.includes('mi domicilio');
@@ -1971,6 +1972,33 @@ function initSchedulePage() {
       return;
     }
 
+    const computedEnd = durationMinutes === 120
+      ? minutesToTimeStr(timeToMinutes(activeSlot.start) + 120)
+      : activeSlot.end;
+
+    // Evitar doble reserva si el bloque ya fue marcado como ocupado
+    const reqStartMin = timeToMinutes(activeSlot.start);
+    const reqEndMin = timeToMinutes(computedEnd);
+    const alreadyBooked = slots.some(s =>
+      s.status === 'booked' &&
+      (s.id === activeSlot.id || (
+        s.dateOffset === activeSlot.dateOffset &&
+        (!s.weekKey || s.weekKey === (activeSlot.weekKey || '')) &&
+        reqStartMin < timeToMinutes(s.end) &&
+        reqEndMin > timeToMinutes(s.start)
+      ))
+    );
+    if (alreadyBooked) {
+      renderCalendar();
+      return;
+    }
+
+    isSubmittingBooking = true;
+    if (confirmBookingSubmitBtn) {
+      confirmBookingSubmitBtn.disabled = true;
+      confirmBookingSubmitBtn.textContent = 'Confirmando reserva...';
+    }
+
     if (typeof updateUserContact === 'function' && (!user.email || !user.phone || (isDomicilio && studentAddress !== (user.address || '')))) {
       user = updateUserContact(user.id, {
         email: studentEmail,
@@ -1978,10 +2006,6 @@ function initSchedulePage() {
         address: isDomicilio ? studentAddress : undefined
       }) || user;
     }
-
-    const computedEnd = durationMinutes === 120
-      ? minutesToTimeStr(timeToMinutes(activeSlot.start) + 120)
-      : activeSlot.end;
 
     let startDate;
     let endDate;
@@ -2019,64 +2043,62 @@ function initSchedulePage() {
       durationMinutes
     };
 
-    if (confirmBookingSubmitBtn) {
-      confirmBookingSubmitBtn.disabled = true;
-      confirmBookingSubmitBtn.textContent = 'Confirmando reserva...';
-    }
-
     let calendarEventId = '';
     let zoomData = null;
 
-    if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
-      try {
-        const resp = await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.ok) {
-            calendarEventId = data.calendarEventId || '';
-            zoomData = {
-              joinUrl: data.joinUrl || '',
-              meetingId: data.meetingId || 'Presencial',
-              numericId: data.numericId || '',
-              passcode: data.passcode || '-',
-              topic: payload.topic
-            };
+    try {
+      if (typeof ZOOM_APPS_SCRIPT_URL === 'string' && ZOOM_APPS_SCRIPT_URL.trim()) {
+        try {
+          const resp = await fetch(ZOOM_APPS_SCRIPT_URL.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.ok) {
+              calendarEventId = data.calendarEventId || '';
+              zoomData = {
+                joinUrl: data.joinUrl || '',
+                meetingId: data.meetingId || 'Presencial',
+                numericId: data.numericId || '',
+                passcode: data.passcode || '-',
+                topic: payload.topic
+              };
+            }
           }
+        } catch {
+          // Fallback si hay error de red
         }
-      } catch {
-        // Fallback si hay error de red
       }
-    }
 
-    if (!zoomData) {
-      try {
-        const resp = await fetch('/api/zoom-booking', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data && data.joinUrl) zoomData = data;
+      if (!zoomData) {
+        try {
+          const resp = await fetch('/api/zoom-booking', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && data.joinUrl) zoomData = data;
+          }
+        } catch {
+          // Modo estático GitHub Pages
         }
-      } catch {
-        // Modo estático GitHub Pages
       }
-    }
 
-    if (!zoomData) {
-      zoomData = modality.includes('Zoom')
-        ? generateZoomMeetingLocal(activeSlot, studentName, subject)
-        : { meetingId: 'Presencial', numericId: '', passcode: '-', joinUrl: '', topic: payload.topic };
-    }
-
-    if (confirmBookingSubmitBtn) {
-      confirmBookingSubmitBtn.disabled = false;
-      confirmBookingSubmitBtn.textContent = 'Confirmar reserva →';
+      if (!zoomData) {
+        zoomData = modality.includes('Zoom')
+          ? generateZoomMeetingLocal(activeSlot, studentName, subject)
+          : { meetingId: 'Presencial', numericId: '', passcode: '-', joinUrl: '', topic: payload.topic };
+      }
+    } finally {
+      isSubmittingBooking = false;
+      if (confirmBookingSubmitBtn) {
+        confirmBookingSubmitBtn.disabled = false;
+        confirmBookingSubmitBtn.textContent = 'Confirmar reserva →';
+      }
     }
 
     const newBooking = {
