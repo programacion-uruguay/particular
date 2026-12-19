@@ -177,6 +177,8 @@ function initSchedulePage() {
   })();
   let modalityFilter = 'all';
   let hasUserPickedDay = false;
+  let quickDayOffset = null;
+  let quickSlotId = null;
   let activeSlot = null;
   let editingAddress = false;
   let pendingSlotAfterAuth = null;
@@ -648,11 +650,142 @@ function initSchedulePage() {
   }
 
   function renderHeroHeatmap() {
-    const heatmapEl = document.getElementById('heroWeeklyHeatmap');
     const captionEl = document.getElementById('heroHeatmapCaption');
+    const quickDaysEl = document.getElementById('heroQuickDays');
+    const quickDayLabelEl = document.getElementById('heroQuickDayLabel');
+    const quickSlotsEl = document.getElementById('heroQuickSlots');
+    const quickSelEl = document.getElementById('heroQuickSelection');
+    const quickContinueBtn = document.getElementById('heroQuickContinueBtn');
+
+    let quickWeekOffset = 0;
+    let weekDays = [1, 2, 3, 4, 5, 6].map(d => computeDaySchedule(0, d));
+    let totalFreeWeek = weekDays.reduce((acc, day) => acc + day.availableSlots.length, 0);
+
+    if (totalFreeWeek === 0 && quickDaysEl && quickSlotsEl) {
+      const nextWeekDays = [1, 2, 3, 4, 5, 6].map(d => computeDaySchedule(1, d));
+      const nextWeekTotal = nextWeekDays.reduce((acc, day) => acc + day.availableSlots.length, 0);
+      if (nextWeekTotal > 0) {
+        quickWeekOffset = 1;
+        weekDays = nextWeekDays;
+        totalFreeWeek = nextWeekTotal;
+      }
+    }
+
+    if (captionEl) {
+      if (totalFreeWeek > 0) {
+        captionEl.textContent = quickWeekOffset === 0
+          ? `${totalFreeWeek} bloques libres esta semana`
+          : `${totalFreeWeek} bloques libres la próxima semana`;
+      } else {
+        captionEl.textContent = 'Revisá la próxima semana en la agenda';
+      }
+    }
+
+    if (quickDaysEl && quickSlotsEl) {
+      const currentDayHasFree = quickDayOffset !== null
+        && weekDays.some(d => d.dayOffset === quickDayOffset && d.availableSlots.length > 0);
+      if (!currentDayHasFree) {
+        const firstFreeDay = weekDays.find(d => d.availableSlots.length > 0) || weekDays[0];
+        quickDayOffset = firstFreeDay ? firstFreeDay.dayOffset : 1;
+        quickSlotId = null;
+      }
+
+      const activeQuickDay = weekDays.find(d => d.dayOffset === quickDayOffset) || weekDays[0];
+      const freeSlots = activeQuickDay ? activeQuickDay.availableSlots : [];
+      const shownSlots = freeSlots.slice(0, 6);
+
+      if (!quickSlotId || !shownSlots.some(s => s.id === quickSlotId)) {
+        quickSlotId = shownSlots[0] ? shownSlots[0].id : null;
+      }
+      const chosenQuickSlot = shownSlots.find(s => s.id === quickSlotId) || null;
+
+      quickDaysEl.innerHTML = weekDays.map(day => {
+        const count = day.availableSlots.length;
+        const isActive = day.dayOffset === quickDayOffset;
+        return `
+          <button
+            type="button"
+            class="hq-day-btn ${isActive ? 'active' : ''}"
+            data-qday="${day.dayOffset}"
+            ${count === 0 ? 'disabled' : ''}
+            title="${day.dayName}: ${count} ${count === 1 ? 'horario libre' : 'horarios libres'}"
+          >
+            <span class="hq-day-short">${day.shortName}</span>
+            <span class="hq-day-count">${day.dateObj.getDate()} · ${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (quickDayLabelEl && activeQuickDay) {
+        const weekTag = quickWeekOffset === 1 ? ' (próxima semana)' : '';
+        quickDayLabelEl.innerHTML = freeSlots.length > 0
+          ? `Próximos horarios libres${weekTag} — <strong>${activeQuickDay.dayName} ${activeQuickDay.dateObj.getDate()} ${MONTHS_ES[activeQuickDay.dateObj.getMonth()]}</strong>`
+          : `Sin horarios libres en <strong>${activeQuickDay.dayName} ${activeQuickDay.dateObj.getDate()}</strong>`;
+      }
+
+      if (shownSlots.length > 0) {
+        quickSlotsEl.innerHTML = shownSlots.map(s => `
+          <button
+            type="button"
+            class="hq-slot-btn ${s.id === quickSlotId ? 'active' : ''}"
+            data-qslot="${s.id}"
+          >${s.start} hs</button>
+        `).join('');
+      } else {
+        quickSlotsEl.innerHTML = '<div class="hq-empty">No quedan bloques libres esta semana. Revisá la próxima semana en la agenda.</div>';
+      }
+
+      if (quickSelEl) {
+        quickSelEl.textContent = chosenQuickSlot && activeQuickDay
+          ? `${activeQuickDay.shortName} ${activeQuickDay.dateObj.getDate()} · ${chosenQuickSlot.start} hs`
+          : 'Sin selección';
+      }
+
+      if (quickContinueBtn) {
+        quickContinueBtn.disabled = false;
+        quickContinueBtn.textContent = chosenQuickSlot ? 'Continuar con esta hora →' : 'Ver próxima semana →';
+        quickContinueBtn.onclick = () => {
+          if (chosenQuickSlot && activeQuickDay) {
+            weekOffset = quickWeekOffset;
+            selectedDayOffset = activeQuickDay.dayOffset;
+            hasUserPickedDay = true;
+            modalityFilter = 'all';
+            schedModalityFilter?.querySelectorAll('.sched-filter-btn').forEach(b =>
+              b.classList.toggle('active', b.dataset.modFilter === 'all')
+            );
+            activeSlot = chosenQuickSlot;
+            renderCalendar();
+            populateBookingPanel(chosenQuickSlot);
+          } else {
+            weekOffset = 1;
+            hasUserPickedDay = false;
+            activeSlot = null;
+            renderCalendar();
+          }
+          document.getElementById('horarios')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      }
+
+      quickDaysEl.querySelectorAll('.hq-day-btn[data-qday]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          quickDayOffset = Number(btn.dataset.qday);
+          quickSlotId = null;
+          renderHeroHeatmap();
+        });
+      });
+
+      quickSlotsEl.querySelectorAll('.hq-slot-btn[data-qslot]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          quickSlotId = btn.dataset.qslot;
+          renderHeroHeatmap();
+        });
+      });
+      return;
+    }
+
+    const heatmapEl = document.getElementById('heroWeeklyHeatmap');
     if (!heatmapEl) return;
 
-    const weekDays = [1, 2, 3, 4, 5, 6].map(d => computeDaySchedule(0, d));
     const bands = [
       { label: '07–10h', minStart: 7 * 60, minEnd: 10 * 60 },
       { label: '10–14h', minStart: 10 * 60, minEnd: 14 * 60 },
@@ -660,10 +793,8 @@ function initSchedulePage() {
       { label: '18–23h', minStart: 18 * 60, minEnd: 23 * 60 }
     ];
 
-    let totalFreeWeek = 0;
     let html = `<div></div>`;
     weekDays.forEach(day => {
-      totalFreeWeek += day.availableSlots.length;
       html += `<div class="hm-head-cell">${day.shortName} ${day.dateObj.getDate()}</div>`;
     });
 
@@ -687,12 +818,6 @@ function initSchedulePage() {
     });
 
     heatmapEl.innerHTML = html;
-
-    if (captionEl) {
-      captionEl.textContent = totalFreeWeek > 0
-        ? `${totalFreeWeek} bloques libres esta semana`
-        : 'Revisá los horarios de la próxima semana';
-    }
 
     heatmapEl.querySelectorAll('.hm-cell[data-hm-day]').forEach(cell => {
       if (cell.classList.contains('hm-none')) return;
@@ -755,20 +880,20 @@ function initSchedulePage() {
         return `
           <div class="pv-tree-wrap">
             <svg width="118" height="92" viewBox="0 0 118 92" aria-hidden="true">
-              <line x1="59" y1="18" x2="30" y2="48" stroke="#94A3B8" stroke-width="2" />
-              <line x1="59" y1="18" x2="88" y2="48" stroke="#94A3B8" stroke-width="2" />
-              <line x1="30" y1="48" x2="16" y2="76" stroke="#94A3B8" stroke-width="1.5" />
-              <line x1="88" y1="48" x2="102" y2="76" stroke="#94A3B8" stroke-width="1.5" />
-              <circle cx="59" cy="18" r="13" fill="#1E1B4B" />
+              <line x1="59" y1="18" x2="30" y2="48" stroke="#A8A89E" stroke-width="2" />
+              <line x1="59" y1="18" x2="88" y2="48" stroke="#A8A89E" stroke-width="2" />
+              <line x1="30" y1="48" x2="16" y2="76" stroke="#A8A89E" stroke-width="1.5" />
+              <line x1="88" y1="48" x2="102" y2="76" stroke="#A8A89E" stroke-width="1.5" />
+              <circle cx="59" cy="18" r="13" fill="#14532D" />
               <text x="59" y="22" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="monospace">15</text>
-              <circle cx="30" cy="48" r="12" fill="#0D9488" />
+              <circle cx="30" cy="48" r="12" fill="#166534" />
               <text x="30" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="monospace">8</text>
-              <circle cx="88" cy="48" r="12" fill="#0D9488" />
+              <circle cx="88" cy="48" r="12" fill="#166534" />
               <text x="88" y="52" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700" font-family="monospace">24</text>
-              <circle cx="16" cy="76" r="10" fill="#EEF2FF" stroke="#1E1B4B" />
-              <text x="16" y="80" text-anchor="middle" fill="#1E1B4B" font-size="9" font-weight="700" font-family="monospace">4</text>
-              <circle cx="102" cy="76" r="10" fill="#EEF2FF" stroke="#1E1B4B" />
-              <text x="102" y="80" text-anchor="middle" fill="#1E1B4B" font-size="9" font-weight="700" font-family="monospace">30</text>
+              <circle cx="16" cy="76" r="10" fill="#ECFDF3" stroke="#1E1E1C" />
+              <text x="16" y="80" text-anchor="middle" fill="#0E0E0E" font-size="9" font-weight="700" font-family="monospace">4</text>
+              <circle cx="102" cy="76" r="10" fill="#ECFDF3" stroke="#1E1E1C" />
+              <text x="102" y="80" text-anchor="middle" fill="#0E0E0E" font-size="9" font-weight="700" font-family="monospace">30</text>
             </svg>
             <div class="pv-ll-row">
               <div class="pv-ll-node"><span>10</span><span>→</span></div>
@@ -867,22 +992,23 @@ function initSchedulePage() {
         return;
       }
 
-      containerEl.innerHTML = items.map(item => `
-        <article class="bento-card ${item.bentoSpan === 'wide' ? 'bento-wide' : ''}">
+      containerEl.innerHTML = items.map((item, idx) => `
+        <article class="bento-card">
           <div>
-            <div class="bento-preview">${buildBentoPreviewHtml(item)}</div>
-            <div style="margin-top: 12px;">
-              <div class="bento-card-meta">
-                <span class="bento-level-pill tone-${item.levelTone || 'all'}">${item.levelLabel}</span>
-                <span class="bento-tag-mono">${item.tag}</span>
-              </div>
-              <h3>${item.title}</h3>
-              <p>${item.subtitle}</p>
+            <div class="bento-card-head">
+              <span class="bento-index-num">N.º ${String(idx + 1).padStart(2, '0')}</span>
+              <span class="bento-tag-mono">${item.tag}</span>
             </div>
+            <div class="bento-preview">${buildBentoPreviewHtml(item)}</div>
+            <h3>${item.title}</h3>
+            <p>${item.subtitle}</p>
           </div>
           <div class="bento-card-actions">
-            <a href="${item.href}" class="btn btn-secondary btn-sm">Abrir herramienta →</a>
-            ${item.secondaryHref ? `<a href="${item.secondaryHref}" class="bento-secondary-link">${item.secondaryLabel}</a>` : ''}
+            <span class="bento-level-label">${item.levelLabel}</span>
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${item.secondaryHref ? `<a href="${item.secondaryHref}" class="bento-secondary-link">${item.secondaryLabel}</a>` : ''}
+              <a href="${item.href}" class="bento-open-link">Abrir →</a>
+            </div>
           </div>
         </article>
       `).join('');
@@ -1020,16 +1146,16 @@ function initSchedulePage() {
 
     if (modalityCardsGroup) {
       const modMeta = (value) => {
-        if (value.includes('Zoom')) return { icon: '💻', title: 'Online por Zoom', sub: 'Enlace automático al instante', price: '$500/h' };
-        if (value.includes('mi domicilio')) return { icon: '🏠', title: 'Presencial en mi domicilio', sub: 'La Blanqueada · Montevideo', price: '$600/h' };
-        return { icon: '🚗', title: 'A domicilio', sub: 'Voy a tu casa · mín. 2 h', price: '$750/h' };
+        if (value.includes('Zoom')) return { title: 'Online por Zoom', sub: 'Enlace automático al instante', price: '$500/h' };
+        if (value.includes('mi domicilio')) return { title: 'Presencial en mi domicilio', sub: 'La Blanqueada · Montevideo', price: '$600/h' };
+        return { title: 'A domicilio', sub: 'Voy a tu casa · mín. 2 h', price: '$750/h' };
       };
       modalityCardsGroup.innerHTML = mods.map(m => {
         const meta = modMeta(m.value);
         return `
           <button type="button" class="mod-choice-card" data-mod-value="${m.value}">
             <div>
-              <div class="mod-choice-title">${meta.icon} ${meta.title}</div>
+              <div class="mod-choice-title">${meta.title}</div>
               <div class="mod-choice-sub">${meta.sub}</div>
             </div>
             <span class="mod-choice-price">${meta.price}</span>
@@ -1285,11 +1411,11 @@ function initSchedulePage() {
     }
 
     if (schedTimelineHeading) {
-      schedTimelineHeading.textContent = `2 · ${activeDay.dayName} ${activeDay.dateObj.getDate()} ${MONTHS_ES[activeDay.dateObj.getMonth()]}`;
+      schedTimelineHeading.textContent = `02 · ${activeDay.dayName} ${activeDay.dateObj.getDate()} ${MONTHS_ES[activeDay.dateObj.getMonth()]}`;
     }
     if (schedTimelineSub) {
       schedTimelineSub.textContent = activeDay.summer
-        ? '☀️ Horario extendido de verano (10:00–18:00 habilitado)'
+        ? 'Horario extendido de verano (10:00–18:00 habilitado)'
         : activeDay.dayOffset === 6
           ? 'Sábados: 07:00 a 22:00 (Zoom y A domicilio)'
           : 'Lunes a Viernes: 07:00–10:00 y 18:00–23:00';
@@ -1333,7 +1459,7 @@ function initSchedulePage() {
           <div class="sched-slot-row">
             <span class="sched-hour-label">${item.start}</span>
             <a href="${item.waUrl}" target="_blank" rel="noopener" class="sched-chip whatsapp">
-              <span class="sched-chip-main">💬 Solicitar por WhatsApp (&lt; 1 h)</span>
+              <span class="sched-chip-main">Solicitar por WhatsApp (&lt; 1 h)</span>
               <span class="mono" style="font-size:0.75rem;">${item.start}–${item.end}</span>
             </a>
           </div>
@@ -1345,9 +1471,9 @@ function initSchedulePage() {
       const dimmed = !slotMatchesFilter(slot, modalityFilter);
       const defaultLbl = slot.isSummerSlot ? 'Verano · Disponible' : 'Disponible';
       const modIcons = slot.effectiveModalities.map(m => {
-        if (m.value.includes('Zoom')) return '<span class="sched-chip-pill">💻 Zoom</span>';
-        if (m.value.includes('mi domicilio')) return '<span class="sched-chip-pill">🏠 Presencial</span>';
-        return '<span class="sched-chip-pill">🚗 Domicilio</span>';
+        if (m.value.includes('Zoom')) return '<span class="sched-chip-pill">Zoom</span>';
+        if (m.value.includes('mi domicilio')) return '<span class="sched-chip-pill">Presencial</span>';
+        return '<span class="sched-chip-pill">Domicilio</span>';
       }).join('');
 
       return `
@@ -2219,10 +2345,7 @@ function initSchedulePage() {
         b.classList.toggle('active', b === btn)
       );
       document.querySelectorAll('#institutesGrid [data-inst-group]').forEach(card => {
-        card.style.display = (f === 'all' || card.dataset.instGroup === f) ? 'flex' : 'none';
-        if (card.style.display === 'flex' && !card.classList.contains('pricing-card')) {
-          card.style.flexDirection = 'column';
-        }
+        card.style.display = (f === 'all' || card.dataset.instGroup === f) ? '' : 'none';
       });
     });
   });

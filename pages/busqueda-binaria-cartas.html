@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Búsqueda Binaria con Cartas Españolas — Profe.dev</title>
   <meta name="description" content="Aprende Búsqueda Binaria visualmente con cartas españolas: punteros IZQ, MEDIO y DER bien marcados y debugger paso a paso en C++, Java, Python y PSeInt." />
-  <link rel="stylesheet" href="../assets/css/styles.css?v=20261211a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%2314532D'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%23FFFFFF' font-family='monospace' font-size='13' font-weight='bold'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261219c" />
 </head>
 <body>
   <!-- Header Público (visible solo si no hay sesión iniciada) -->
@@ -65,8 +67,8 @@
         <div class="deck-row-config">
           <div class="deck-pill-select tone-blue">
             <span>🎯 Buscar número:</span>
-            <input type="number" id="bsTargetInput" value="7" min="-999" max="999" style="width: 64px; border: none; background: rgba(255,255,255,0.75); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: #1E40AF; outline: none;" />
-            <button type="button" id="bsApplyTargetBtn" style="border: none; background: #1D4ED8; color: #FFF; border-radius: 999px; padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">Ir</button>
+            <input type="number" id="bsTargetInput" value="7" min="-999" max="999" style="width: 64px; border: none; background: rgba(255,255,255,0.75); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); outline: none;" />
+            <button type="button" id="bsApplyTargetBtn" style="border: none; background: var(--accent-primary); color: #FFF; border-radius: var(--radius-sm); padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">Ir</button>
           </div>
 
           <div class="deck-pill-select tone-teal">
@@ -88,7 +90,7 @@
             </select>
           </div>
 
-          <button type="button" class="deck-pill-select" id="toggleDebuggerBtn" style="cursor: pointer; background: #111827; color: #FFFFFF; border-color: #111827;">
+          <button type="button" class="deck-pill-select" id="toggleDebuggerBtn" style="cursor: pointer; background: #141413; color: #FFFFFF; border-color: #141413;">
             <span>🐞 Código / Debugger</span>
           </button>
         </div>
@@ -149,8 +151,8 @@
     </div>
   </aside>
 
-  <script src="../assets/js/data.js?v=20261211a"></script>
-  <script src="../assets/js/app.js?v=20261211a"></script>
+  <script src="../assets/js/data.js?v=20261219c"></script>
+  <script src="../assets/js/app.js?v=20261219c"></script>
   <script src="../assets/js/busqueda-binaria-cartas.js"></script>
 </body>
 </html>

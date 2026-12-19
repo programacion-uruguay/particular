@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TAD Pila (LIFO) — Profe.dev</title>
-  <link rel="stylesheet" href="../assets/css/styles.css?v=20261211a" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%2314532D'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='%23FFFFFF' font-family='monospace' font-size='13' font-weight='bold'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="../assets/css/styles.css?v=20261219c" />
 </head>
 <body>
   <header class="site-header" id="publicSubpageHeader" style="display: none;">
@@ -42,7 +44,7 @@
         <div class="deck-row-config">
           <div class="deck-pill-select tone-blue">
             <span>🔢 dato:</span>
-            <input type="number" id="pilaValueInput" placeholder="40" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: #1E40AF; outline: none;" />
+            <input type="number" id="pilaValueInput" placeholder="40" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); outline: none;" />
           </div>
           <button type="button" class="btn-3d btn-3d-blue" id="pilaPushBtn">+ Apilar (tope)</button>
           <button type="button" class="btn-3d btn-3d-rose" id="pilaPopBtn" style="margin-left: 0;">− Desapilar (tope)</button>
@@ -63,14 +65,14 @@
           <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso</h3>
           <div class="step-log" id="pilaLog"><div class="step-log-line">Apila y desapila siempre desde el tope en O(1).</div></div>
           <h3 style="font-size: 1.02rem; margin: 16px 0 8px;">Procedimiento TAD (C/C++)</h3>
-          <pre id="pilaCodeBlock" style="margin: 0; background: #18181B; color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
+          <pre id="pilaCodeBlock" style="margin: 0; background: #141413; border: 1px solid var(--border-strong); color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
         </div>
       </div>
     </main>
   </div>
 
-  <script src="../assets/js/data.js?v=20261211a"></script>
-  <script src="../assets/js/app.js?v=20261211a"></script>
+  <script src="../assets/js/data.js?v=20261219c"></script>
+  <script src="../assets/js/app.js?v=20261219c"></script>
   <script src="../assets/js/tad-visualizadores.js"></script>
 </body>
 </html>

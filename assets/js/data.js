@@ -810,10 +810,10 @@ const VISUAL_MATERIALS_CATALOG = [
 
 const MENU_CONFIG = {
   publicNav: [
-    { id: 'clases', label: 'Clases', href: 'index.html#clases', page: 'index.html' },
-    { id: 'horarios', label: 'Horarios', href: 'index.html#horarios', page: 'index.html' },
-    { id: 'materiales', label: 'Materiales', href: 'index.html#materiales', page: 'index.html' },
-    { id: 'precios', label: 'Precios', href: 'index.html#precios', page: 'index.html' }
+    { id: 'materiales', label: 'Simuladores', href: 'index.html#materiales', page: 'index.html' },
+    { id: 'horarios', label: 'Agenda', href: 'index.html#horarios', page: 'index.html' },
+    { id: 'precios', label: 'Tarifas', href: 'index.html#precios', page: 'index.html' },
+    { id: 'clases', label: 'Institutos', href: 'index.html#clases', page: 'index.html' }
   ],
   sidebarNav: [
     { id: 'overview', label: 'Resumen', icon: '🏠', wsView: 'overview', href: 'index.html#resumen' },
