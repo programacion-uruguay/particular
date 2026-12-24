@@ -1,0 +1,85 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export type RolApp = "admin" | "docente" | "alumno" | "tutor" | "pendiente";
+
+export interface MiPerfil {
+  id: string;
+  rol: RolApp;
+  activo: boolean;
+  nombre_completo: string;
+  email: string;
+  tenant_id: string | null;
+  tenant_nombre: string | null;
+}
+
+function isMiPerfil(value: unknown): value is MiPerfil {
+  if (!value || typeof value !== "object") return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.id === "string" &&
+    typeof v.rol === "string" &&
+    typeof v.activo === "boolean" &&
+    typeof v.email === "string"
+  );
+}
+
+export async function getMiPerfil(): Promise<MiPerfil | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return null;
+
+  const { data, error } = await supabase.rpc("mi_perfil");
+  if (error || !isMiPerfil(data)) return null;
+  return data;
+}
+
+export function rutaInicioPorRol(perfil: MiPerfil | null): string {
+  if (!perfil || !perfil.activo || perfil.rol === "pendiente") {
+    return "/pendiente";
+  }
+  if (perfil.rol === "admin" || perfil.rol === "docente") {
+    return "/docente";
+  }
+  return "/portal";
+}
+
+export function esRutaPermitidaParaRol(
+  perfil: MiPerfil | null,
+  nextPath: string | null | undefined,
+): boolean {
+  if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return false;
+  }
+  const destino = rutaInicioPorRol(perfil);
+  return nextPath === destino || nextPath.startsWith(`${destino}/`);
+}
+
+export async function requireStaff(): Promise<MiPerfil> {
+  const perfil = await getMiPerfil();
+  if (!perfil) redirect("/login");
+  if (!perfil.activo || perfil.rol === "pendiente") redirect("/pendiente");
+  if (perfil.rol !== "admin" && perfil.rol !== "docente") redirect("/portal");
+  return perfil;
+}
+
+export async function requirePortal(): Promise<MiPerfil> {
+  const perfil = await getMiPerfil();
+  if (!perfil) redirect("/login");
+  if (!perfil.activo || perfil.rol === "pendiente") redirect("/pendiente");
+  if (perfil.rol !== "alumno" && perfil.rol !== "tutor") redirect("/docente");
+  return perfil;
+}
+
+export async function requireAuthenticated(): Promise<MiPerfil | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  return getMiPerfil();
+}
