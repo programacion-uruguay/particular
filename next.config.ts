@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const isProd = process.env.NODE_ENV === "production";
+
 const nextConfig: NextConfig = {
   turbopack: {
     rules: {
@@ -10,22 +12,29 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
+    const appHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
+      },
+      // En desarrollo permitimos incrustar la app en el panel Preview; en producción se bloquea.
+      ...(isProd
+        ? [
+            { key: "X-Frame-Options", value: "DENY" },
+            {
+              key: "Content-Security-Policy",
+              value: "frame-ancestors 'none'",
+            },
+          ]
+        : []),
+    ];
+
     return [
       {
         source: "/((?!apps/).*)",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
-          },
-          { key: "X-Frame-Options", value: "DENY" },
-          {
-            key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'",
-          },
-        ],
+        headers: appHeaders,
       },
       {
         source: "/apps/:path*",
