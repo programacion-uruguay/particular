@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/env";
 
 export type RolApp = "admin" | "docente" | "alumno" | "tutor" | "pendiente";
 
@@ -26,6 +27,8 @@ function isMiPerfil(value: unknown): value is MiPerfil {
 }
 
 export async function getMiPerfil(): Promise<MiPerfil | null> {
+  if (!isSupabaseConfigured()) return null;
+
   const supabase = await createClient();
   const {
     data: { user },

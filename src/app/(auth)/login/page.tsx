@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, Code2 } from "lucide-react";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getMiPerfil, rutaInicioPorRol } from "@/lib/auth/guards";
+import { isSupabaseConfigured } from "@/lib/env";
 
 export default async function LoginPage({
   searchParams,
@@ -16,6 +17,7 @@ export default async function LoginPage({
 
   const params = await searchParams;
   const esDesarrollo = process.env.NODE_ENV === "development";
+  const supabaseConfigurado = isSupabaseConfigured();
 
   return (
     <div className="min-h-screen flex flex-col justify-center px-4 py-10">
@@ -40,6 +42,22 @@ export default async function LoginPage({
               </p>
             </div>
           </div>
+
+          {!supabaseConfigurado ? (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900"
+            >
+              <strong className="block font-semibold">
+                Falta conectar Supabase en Vercel
+              </strong>
+              Cargá{" "}
+              <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> y{" "}
+              <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{" "}
+              en <strong>Settings → Environment Variables</strong> y hacé{" "}
+              <strong>Redeploy</strong>.
+            </div>
+          ) : null}
 
           {params.error === "callback" ? (
             <div

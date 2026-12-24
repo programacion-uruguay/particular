@@ -8,10 +8,14 @@ import {
   getMiPerfil,
   rutaInicioPorRol,
 } from "@/lib/auth/guards";
+import { getSiteUrl, isSupabaseConfigured } from "@/lib/env";
 
 export interface AuthActionState {
   error: string | null;
 }
+
+const MISSING_ENV_MESSAGE =
+  "Faltan configurar las variables de Supabase en Vercel (Settings → Environment Variables).";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Ingresá un correo electrónico válido."),
@@ -23,6 +27,10 @@ export async function iniciarSesionEmail(
   _prevState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  if (!isSupabaseConfigured()) {
+    return { error: MISSING_ENV_MESSAGE };
+  }
+
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
@@ -56,7 +64,11 @@ export async function iniciarSesionEmail(
 }
 
 export async function iniciarSesionGoogle(): Promise<AuthActionState> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  if (!isSupabaseConfigured()) {
+    return { error: MISSING_ENV_MESSAGE };
+  }
+
+  const siteUrl = getSiteUrl();
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -73,7 +85,7 @@ export async function iniciarSesionGoogle(): Promise<AuthActionState> {
 
     return {
       error: esProveedorDeshabilitado
-        ? "El acceso con Google no está habilitado en este entorno local. Usá tu correo y contraseña o configuralo en Supabase Cloud."
+        ? "El acceso con Google no está habilitado todavía. Usá tu correo y contraseña o activalo en Supabase → Authentication → Providers."
         : "No pudimos iniciar sesión con Google en este momento. Probá nuevamente.",
     };
   }
