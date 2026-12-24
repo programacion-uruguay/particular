@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -27,6 +28,7 @@ function isMiPerfil(value: unknown): value is MiPerfil {
 }
 
 export async function getMiPerfil(): Promise<MiPerfil | null> {
+  await cookies();
   if (!isSupabaseConfigured()) return null;
 
   const supabase = await createClient();
@@ -79,6 +81,9 @@ export async function requirePortal(): Promise<MiPerfil> {
 }
 
 export async function requireAuthenticated(): Promise<MiPerfil | null> {
+  await cookies();
+  if (!isSupabaseConfigured()) redirect("/login");
+
   const supabase = await createClient();
   const {
     data: { user },
