@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -68,7 +69,15 @@ export async function iniciarSesionGoogle(): Promise<AuthActionState> {
     return { error: MISSING_ENV_MESSAGE };
   }
 
-  const siteUrl = getSiteUrl();
+  const reqHeaders = await headers();
+  const originHeader = reqHeaders.get("origin");
+  const forwardedHost = reqHeaders.get("x-forwarded-host") ?? reqHeaders.get("host");
+  const forwardedProto = reqHeaders.get("x-forwarded-proto") ?? "https";
+  const siteUrl = (
+    originHeader ||
+    (forwardedHost ? `${forwardedProto}://${forwardedHost}` : getSiteUrl())
+  ).replace(/\/+$/, "");
+
   const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signInWithOAuth({
