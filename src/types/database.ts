@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "alumnos": {
                   Row: {
-                    "activo": boolean,"creado_en": string,"direccion_domicilio": string | null,"direccion_validada": boolean,"es_menor": boolean,"fecha_nacimiento": string | null,"id": string,"nombre_completo": string,"notas_generales_internas": string | null,"perfil_id": string | null,"tenant_id": string
+                    "activo": boolean,"carrera": string | null,"creado_en": string,"curso": string | null,"direccion_domicilio": string | null,"direccion_validada": boolean,"es_menor": boolean,"fecha_nacimiento": string | null,"id": string,"instituto": string | null,"nombre_completo": string,"notas_generales_internas": string | null,"perfil_id": string | null,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "activo"?: boolean,"creado_en"?: string,"direccion_domicilio"?: string | null,"direccion_validada"?: boolean,"es_menor"?: boolean,"fecha_nacimiento"?: string | null,"id"?: string,"nombre_completo": string,"notas_generales_internas"?: string | null,"perfil_id"?: string | null,"tenant_id": string
+                    "activo"?: boolean,"carrera"?: string | null,"creado_en"?: string,"curso"?: string | null,"direccion_domicilio"?: string | null,"direccion_validada"?: boolean,"es_menor"?: boolean,"fecha_nacimiento"?: string | null,"id"?: string,"instituto"?: string | null,"nombre_completo": string,"notas_generales_internas"?: string | null,"perfil_id"?: string | null,"tenant_id": string
                   }
                   Update: {
-                    "activo"?: boolean,"creado_en"?: string,"direccion_domicilio"?: string | null,"direccion_validada"?: boolean,"es_menor"?: boolean,"fecha_nacimiento"?: string | null,"id"?: string,"nombre_completo"?: string,"notas_generales_internas"?: string | null,"perfil_id"?: string | null,"tenant_id"?: string
+                    "activo"?: boolean,"carrera"?: string | null,"creado_en"?: string,"curso"?: string | null,"direccion_domicilio"?: string | null,"direccion_validada"?: boolean,"es_menor"?: boolean,"fecha_nacimiento"?: string | null,"id"?: string,"instituto"?: string | null,"nombre_completo"?: string,"notas_generales_internas"?: string | null,"perfil_id"?: string | null,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -397,6 +397,9 @@ isOneToOne: false
           Functions: {
             "cancelar_clase":
 { Args: { "p_clase_id": string,"p_motivo"?: string }; Returns: Json
+                           },
+"completar_registro_alumno":
+{ Args: { "p_carrera": string,"p_curso": string,"p_instituto": string,"p_nombre_completo"?: string }; Returns: Json
                            },
 "mi_perfil":
 { Args: Record<PropertyKey, never>; Returns: Json

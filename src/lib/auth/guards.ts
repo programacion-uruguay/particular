@@ -14,6 +14,9 @@ export interface MiPerfil {
   email: string;
   tenant_id: string | null;
   tenant_nombre: string | null;
+  instituto?: string | null;
+  carrera?: string | null;
+  curso?: string | null;
 }
 
 function isMiPerfil(value: unknown): value is MiPerfil {
@@ -43,12 +46,22 @@ export async function getMiPerfil(): Promise<MiPerfil | null> {
   return data;
 }
 
+export function necesitaCompletarRegistroAlumno(perfil: MiPerfil): boolean {
+  return (
+    perfil.rol === "alumno" &&
+    (!perfil.instituto?.trim() || !perfil.carrera?.trim() || !perfil.curso?.trim())
+  );
+}
+
 export function rutaInicioPorRol(perfil: MiPerfil | null): string {
   if (!perfil || !perfil.activo || perfil.rol === "pendiente") {
     return "/pendiente";
   }
   if (perfil.rol === "admin" || perfil.rol === "docente") {
     return "/docente";
+  }
+  if (necesitaCompletarRegistroAlumno(perfil)) {
+    return "/portal/completar-perfil";
   }
   return "/portal";
 }
@@ -58,6 +71,9 @@ export function esRutaPermitidaParaRol(
   nextPath: string | null | undefined,
 ): boolean {
   if (!nextPath || !nextPath.startsWith("/") || nextPath.startsWith("//")) {
+    return false;
+  }
+  if (perfil && necesitaCompletarRegistroAlumno(perfil)) {
     return false;
   }
   const destino = rutaInicioPorRol(perfil);

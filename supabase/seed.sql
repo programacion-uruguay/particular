@@ -86,7 +86,19 @@ select pg_temp.crear_usuario_demo('aaaaaaaa-0000-4000-8000-000000000005', 'sofia
 select pg_temp.crear_usuario_demo('aaaaaaaa-0000-4000-8000-000000000006', 'pendiente@profe.dev', 'Usuario Pendiente', 'Demo1234!');
 select pg_temp.crear_usuario_demo('bbbbbbbb-0000-4000-8000-000000000001', 'admin@otra.uy',       'Admin Otra',        'Demo1234!');
 
--- 3. Activación de perfiles creados por private.handle_new_user()
+-- 3. Limpiar filas auto-creadas en alumnos para los perfiles demo antes de cambiar roles/tenants
+delete from public.alumnos
+where perfil_id in (
+  'aaaaaaaa-0000-4000-8000-000000000001',
+  'aaaaaaaa-0000-4000-8000-000000000002',
+  'aaaaaaaa-0000-4000-8000-000000000003',
+  'aaaaaaaa-0000-4000-8000-000000000004',
+  'aaaaaaaa-0000-4000-8000-000000000005',
+  'aaaaaaaa-0000-4000-8000-000000000006',
+  'bbbbbbbb-0000-4000-8000-000000000001'
+);
+
+-- Activación de perfiles creados por private.handle_new_user()
 update public.perfiles set
   tenant_id = '11111111-1111-4111-8111-111111111111',
   rol = 'admin', activo = true, telefono = '099 100 001'
@@ -112,7 +124,11 @@ update public.perfiles set
   rol = 'alumno', activo = true
 where id = 'aaaaaaaa-0000-4000-8000-000000000005';
 
--- pendiente@profe.dev queda deliberadamente con rol='pendiente', activo=false, tenant_id=null
+-- pendiente@profe.dev queda deliberadamente con rol='pendiente', activo=false, tenant_id=null para testear aislamiento
+update public.perfiles set
+  tenant_id = null,
+  rol = 'pendiente', activo = false
+where id = 'aaaaaaaa-0000-4000-8000-000000000006';
 
 update public.perfiles set
   tenant_id = '22222222-2222-4222-8222-222222222222',
@@ -122,7 +138,8 @@ where id = 'bbbbbbbb-0000-4000-8000-000000000001';
 -- 4. Alumnos (menores y vínculos)
 insert into public.alumnos (
   id, tenant_id, perfil_id, nombre_completo, fecha_nacimiento,
-  direccion_domicilio, direccion_validada, notas_generales_internas
+  direccion_domicilio, direccion_validada, notas_generales_internas,
+  instituto, carrera, curso
 ) values
   (
     'cccccccc-0000-4000-8000-000000000001',
@@ -132,7 +149,10 @@ insert into public.alumnos (
     '2012-05-14',
     'Av. Brasil 2850, Pocitos',
     true,
-    'SECRETO_INTERNO_ALUMNO_NO_EXPONER'
+    'SECRETO_INTERNO_ALUMNO_NO_EXPONER',
+    'Liceo 15',
+    'Ciclo Básico',
+    'Robótica y Python'
   ),
   (
     'cccccccc-0000-4000-8000-000000000002',
@@ -142,7 +162,10 @@ insert into public.alumnos (
     '2010-09-21',
     null,
     false,
-    'Prefiere ejercicios visuales de estructuras de datos.'
+    'Prefiere ejercicios visuales de estructuras de datos.',
+    'FING - UDELAR',
+    'Ingeniería en Computación',
+    'Programación 2'
   ),
   (
     'cccccccc-0000-4000-8000-000000000003',
@@ -152,7 +175,8 @@ insert into public.alumnos (
     '2011-03-08',
     'Bvar. Artigas 1200, Parque Rodó',
     true,
-    'Alumno exclusivo de Lucía Pérez.'
+    'Alumno exclusivo de Lucía Pérez.',
+    null, null, null
   ),
   (
     'dddddddd-0000-4000-8000-000000000001',
@@ -162,7 +186,8 @@ insert into public.alumnos (
     '2013-01-10',
     null,
     false,
-    null
+    null,
+    null, null, null
   )
 on conflict (id) do nothing;
 

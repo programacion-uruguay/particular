@@ -71,10 +71,10 @@ export default async function LoginPage({
           <LoginForm nextPath={params.next} />
 
           <p className="mt-6 rounded-xl bg-surface-muted px-4 py-3 text-xs leading-relaxed text-muted">
-            No hay registro abierto con contraseña. Si sos alumno o tutor, tu cuenta se
-            crea por invitación docente; si entrás con Google por primera vez, queda{" "}
-            <strong className="text-foreground">pendiente de aprobación</strong> sin acceso
-            a datos hasta que el administrador la habilite.
+            Si entrás con <strong className="text-foreground">Google</strong> por primera
+            vez, quedás registrado al instante como alumno y solo te pedimos tu{" "}
+            <strong className="text-foreground">instituto, carrera y curso</strong>.
+            Docentes y tutores acceden con la cuenta asignada.
           </p>
         </section>
 
