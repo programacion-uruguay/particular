@@ -42,8 +42,10 @@ function fechaHoyMontevideo(): string {
 
 export function AgendarClaseForm({
   alumnos,
+  zoomAutoDisponible = false,
 }: {
   alumnos: AlumnoOpcion[];
+  zoomAutoDisponible?: boolean;
 }) {
   const [alumnoId, setAlumnoId] = useState<string>(alumnos[0]?.id ?? "");
   const [modalidad, setModalidad] = useState<"online" | "sede" | "domicilio">(
@@ -244,16 +246,27 @@ export function AgendarClaseForm({
                 htmlFor="agendar-url"
                 className="block text-xs font-medium text-foreground"
               >
-                Enlace de Zoom / Meet
+                {zoomAutoDisponible
+                  ? "Enlace de Zoom / Meet (opcional: vacío = crear en tu Zoom)"
+                  : "Enlace de Zoom / Meet"}
               </label>
               <input
                 id="agendar-url"
                 name="ubicacion_o_url"
                 type="url"
-                required
-                placeholder="https://meet.google.com/... o https://zoom.us/j/..."
+                required={!zoomAutoDisponible}
+                placeholder={
+                  zoomAutoDisponible
+                    ? "Dejá vacío para generar reunión automática en tu Zoom"
+                    : "https://meet.google.com/... o https://zoom.us/j/..."
+                }
                 className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-accent"
               />
+              {zoomAutoDisponible ? (
+                <p className="text-[11px] text-muted">
+                  Si lo dejás vacío, se crea la reunión en tu Zoom, aparece en la app y te llega el link por email.
+                </p>
+              ) : null}
             </div>
           ) : null}
 

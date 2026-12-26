@@ -27,6 +27,7 @@ Esta guía publica el **Portal de Tutorías Híbridas** en una URL pública `htt
    - [`supabase/migrations/0004_almanaque_agenda_alumno.sql`](../supabase/migrations/0004_almanaque_agenda_alumno.sql)
    - [`supabase/migrations/0005_horarios_sabado_domicilio_min2h.sql`](../supabase/migrations/0005_horarios_sabado_domicilio_min2h.sql)
    - [`supabase/migrations/0006_horarios_lun_sab_7a23_casa_lv_7a12.sql`](../supabase/migrations/0006_horarios_lun_sab_7a23_casa_lv_7a12.sql)
+   - [`supabase/migrations/0007_zoom_links_y_notificaciones.sql`](../supabase/migrations/0007_zoom_links_y_notificaciones.sql)
 3. Andá a **Authentication → Users → Add user → Create new user**:
    - Cargá tu correo y una contraseña fuerte.
    - Activá **Auto Confirm User**.
@@ -40,12 +41,13 @@ Esta guía publica el **Portal de Tutorías Híbridas** en una URL pública `htt
 
 1. Entrá a [vercel.com/new](https://vercel.com/new) e importá el repositorio **`programacion-uruguay/particular`**.
 2. Framework preset: **Next.js** (se detecta automático).
-3. En **Environment Variables**, agregá estas 3 variables para **Production** (y opcionalmente **Preview**):
+3. En **Environment Variables**, agregá estas variables para **Production** (y opcionalmente **Preview**):
    - `NEXT_PUBLIC_SUPABASE_URL` = tu Project URL de Supabase
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = tu anon / publishable key
    - `SUPABASE_SERVICE_ROLE_KEY` = tu service_role / secret key
    - *(Opcional)* `NEXT_PUBLIC_SITE_URL` = tu URL final de Vercel (si la omitís, la app la autodetecta automáticamente con `VERCEL_PROJECT_PRODUCTION_URL`).
-   - *(Opcional)* `GOOGLE_CALENDAR_AVAILABILITY_URL` = URL `/exec` de tu Web App de Google Apps Script (solo lectura de intervalos ocupados, sin títulos ni correos).
+   - *(Para Zoom real + Google Calendar + Emails)* `ZOOM_APPS_SCRIPT_URL` = URL `/exec` de tu Web App de Google Apps Script ([`docs/google-apps-script-zoom.gs`](google-apps-script-zoom.gs)). También sincroniza disponibilidad ocupada en el almanaque (reemplaza/fallback de `GOOGLE_CALENDAR_AVAILABILITY_URL`).
+   - *(Opcional)* `TEACHER_NOTIFICATION_EMAIL` = email destino del docente (por defecto `carlosalesanchez@gmail.com`).
 4. Hacé clic en **Deploy**.
 5. Al terminar, Vercel te muestra tu URL pública (ej. `https://particular.vercel.app`). Cada `git push` a `main` la actualiza automáticamente.
 

@@ -3,6 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { isZoomAppsScriptConfigured } from "@/lib/env";
+import {
+  crearZoomPrevioParaDocente,
+  guardarMetadatosZoomEnClase,
+  notificarCancelacionAppsScript,
+  obtenerContextoNotificacionClase,
+  sincronizarReservaConAppsScript,
+} from "@/lib/zoom-apps-script";
 
 export interface DocenteActionState {
   ok: boolean;
@@ -59,6 +67,31 @@ export async function agendarClaseAction(
 
   // Uruguay (America/Montevideo) es UTC-03:00 fijo.
   const inicioAt = `${parsed.data.fecha}T${parsed.data.hora}:00-03:00`;
+  const manualUrl = (parsed.data.ubicacion_o_url ?? "").trim();
+  const zoomAuto =
+    parsed.data.modalidad === "online" &&
+    !manualUrl &&
+    isZoomAppsScriptConfigured();
+
+  let zoomPrevio: Awaited<ReturnType<typeof crearZoomPrevioParaDocente>> | null =
+    null;
+
+  if (zoomAuto) {
+    zoomPrevio = await crearZoomPrevioParaDocente({
+      alumnoId: parsed.data.alumno_id,
+      inicioAt,
+      duracionMin: parsed.data.duracion_min,
+    });
+    if (!zoomPrevio.ok || !zoomPrevio.joinUrl) {
+      return {
+        ok: false,
+        error:
+          zoomPrevio.error ??
+          "No se pudo generar el enlace de Zoom automáticamente. Reintentá o pegá un enlace manual.",
+        message: null,
+      };
+    }
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("agendar_clase", {
@@ -66,23 +99,46 @@ export async function agendarClaseAction(
     p_inicio_at: inicioAt,
     p_duracion_min: parsed.data.duracion_min,
     p_modalidad: parsed.data.modalidad,
-    p_ubicacion_o_url: parsed.data.ubicacion_o_url || undefined,
+    p_ubicacion_o_url: (zoomPrevio?.joinUrl ?? manualUrl) || undefined,
   });
 
   if (error) {
+    if (zoomPrevio?.snapshot) {
+      await notificarCancelacionAppsScript(zoomPrevio.snapshot, false);
+    }
     return { ok: false, error: mapDbError(error.message), message: null };
   }
 
-  const res = data as { alerta_saldo_bajo?: boolean } | null;
+  const res = data as { clase_id?: string; alerta_saldo_bajo?: boolean } | null;
+
+  if (res?.clase_id) {
+    if (zoomPrevio?.ok) {
+      await guardarMetadatosZoomEnClase(res.clase_id, {
+        joinUrl: zoomPrevio.joinUrl,
+        meetingId: zoomPrevio.meetingId,
+        numericId: zoomPrevio.numericId,
+        passcode: zoomPrevio.passcode,
+        calendarEventId: zoomPrevio.calendarEventId,
+      });
+    } else if (isZoomAppsScriptConfigured()) {
+      await sincronizarReservaConAppsScript(res.clase_id, {
+        skipZoomCreation: parsed.data.modalidad === "online" && Boolean(manualUrl),
+      });
+    }
+  }
+
   revalidatePath("/docente");
   revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+  revalidatePath("/");
 
+  const extraZoom = zoomPrevio?.ok ? " Reunión Zoom creada y aviso enviado por email." : "";
   return {
     ok: true,
     error: null,
     message: res?.alerta_saldo_bajo
-      ? "Clase agendada (aviso: el alumno tiene saldo ≤ 0 h)."
-      : "Clase agendada correctamente.",
+      ? `Clase agendada (aviso: el alumno tiene saldo ≤ 0 h).${extraZoom}`
+      : `Clase agendada correctamente.${extraZoom}`,
   };
 }
 
@@ -92,14 +148,24 @@ export async function cancelarClaseDocenteAction(
   const claseId = String(formData.get("clase_id") ?? "");
   if (!claseId) return;
 
+  const snapshot = isZoomAppsScriptConfigured()
+    ? await obtenerContextoNotificacionClase(claseId)
+    : null;
+
   const supabase = await createClient();
-  await supabase.rpc("cancelar_clase", {
+  const { error } = await supabase.rpc("cancelar_clase", {
     p_clase_id: claseId,
     p_motivo: "Cancelada por el docente",
   });
 
+  if (!error && snapshot) {
+    await notificarCancelacionAppsScript(snapshot, false);
+  }
+
   revalidatePath("/docente");
   revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+  revalidatePath("/");
 }
 
 export async function registrarPostClaseAction(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   Home,
   Loader2,
   Moon,
@@ -52,9 +53,13 @@ import {
   type TurnoDia,
 } from "@/lib/almanaque";
 import type { PortalContextoAgendamiento } from "@/lib/agenda-server";
-import { agendarClasePortalAction } from "@/app/portal/actions";
+import {
+  agendarClasePortalAction,
+  type PortalAgendaState,
+} from "@/app/portal/actions";
 import { formatearHoras } from "@/lib/money";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
+import { CopiarEnlaceButton } from "./CopiarEnlaceButton";
 
 export interface SeleccionInicialAgenda {
   fecha?: string;
@@ -255,6 +260,7 @@ export function AlmanaqueAgenda({
     tipo: "ok" | "error";
     mensaje: string;
     detalle?: string;
+    reserva?: PortalAgendaState["clase"];
   } | null>(null);
   const [isSubmitting, startSubmit] = useTransition();
 
@@ -481,6 +487,39 @@ export function AlmanaqueAgenda({
     }
   }
 
+  useEffect(() => {
+    function handleAgendaCambiada() {
+      const { desde, hasta } = rangoMesISO(anio, mes);
+      void fetch(`/api/disponibilidad?scope=${mode}&desde=${desde}&hasta=${hasta}`, {
+        cache: "no-store",
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then(
+          (
+            json: {
+              disponibilidad?: DisponibilidadPayload;
+              contexto?: PortalContextoAgendamiento;
+            } | null,
+          ) => {
+            if (!json) return;
+            if (json.contexto) setContexto(json.contexto);
+            if (json.disponibilidad) {
+              setCacheMeses((prev) => ({
+                ...prev,
+                [keyMes(anio, mes)]: json.disponibilidad!,
+              }));
+            }
+          },
+        )
+        .catch(() => {});
+    }
+
+    window.addEventListener("particular:agenda-cambiada", handleAgendaCambiada);
+    return () => {
+      window.removeEventListener("particular:agenda-cambiada", handleAgendaCambiada);
+    };
+  }, [anio, mes, mode]);
+
   async function navegarMes(targetAnio: number, targetMes: number, forzar = false) {
     setFeedback(null);
     limpiarSeleccion();
@@ -554,6 +593,7 @@ export function AlmanaqueAgenda({
         tipo: "ok",
         mensaje: res.message ?? "¡Clase reservada correctamente!",
         detalle,
+        reserva: res.clase,
       });
       limpiarSeleccion();
       setAhoraMs(Date.now());
@@ -1206,10 +1246,75 @@ export function AlmanaqueAgenda({
                       aria-hidden="true"
                     />
                   )}
-                  <div>
-                    <p className="font-semibold">{feedback.mensaje}</p>
-                    {feedback.detalle ? (
-                      <p className="mt-0.5 font-mono text-[11px]">{feedback.detalle}</p>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <p className="font-semibold">{feedback.mensaje}</p>
+                      {feedback.detalle ? (
+                        <p className="mt-0.5 font-mono text-[11px]">{feedback.detalle}</p>
+                      ) : null}
+                    </div>
+
+                    {feedback.tipo === "ok" && feedback.reserva ? (
+                      feedback.reserva.modalidad === "online" ? (
+                        feedback.reserva.ubicacion_o_url?.startsWith("https://") ? (
+                          <div className="space-y-1.5 rounded-lg border border-blue-200 bg-surface p-2.5 text-foreground">
+                            <p className="text-[11px] font-semibold text-blue-800">
+                              Tu enlace de Zoom
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <a
+                                href={feedback.reserva.ubicacion_o_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                              >
+                                Abrir en Zoom
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              </a>
+                              <CopiarEnlaceButton url={feedback.reserva.ubicacion_o_url} />
+                            </div>
+                            <p className="truncate font-mono text-[10px] text-muted">
+                              {feedback.reserva.ubicacion_o_url}
+                            </p>
+                            {feedback.reserva.zoom_meeting_id ||
+                            feedback.reserva.zoom_passcode ? (
+                              <p className="font-mono text-[10px] text-muted">
+                                {feedback.reserva.zoom_meeting_id
+                                  ? `ID: ${feedback.reserva.zoom_meeting_id}`
+                                  : ""}
+                                {feedback.reserva.zoom_meeting_id &&
+                                feedback.reserva.zoom_passcode
+                                  ? " · "
+                                  : ""}
+                                {feedback.reserva.zoom_passcode
+                                  ? `Código: ${feedback.reserva.zoom_passcode}`
+                                  : ""}
+                              </p>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <p className="rounded-lg border border-emerald-200/80 bg-surface/80 px-2.5 py-1.5 text-[11px] text-muted">
+                            El enlace de Zoom quedará disponible en la sección{" "}
+                            <strong className="text-foreground">Enlaces de Zoom</strong>{" "}
+                            antes de la clase.
+                          </p>
+                        )
+                      ) : (
+                        <div className="rounded-lg border border-emerald-200 bg-surface p-2.5 text-foreground">
+                          <p className="text-[11px] font-semibold text-emerald-800">
+                            Fecha confirmada
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px]">
+                            {formatearFechaHoraUY(feedback.reserva.inicio_at)} –{" "}
+                            {formatearHoraUY(feedback.reserva.fin_at)}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted">
+                            {feedback.reserva.modalidad === "domicilio"
+                              ? "En tu domicilio registrado"
+                              : "En casa · La Blanqueada, Montevideo"}
+                          </p>
+                        </div>
+                      )
                     ) : null}
                   </div>
                 </div>

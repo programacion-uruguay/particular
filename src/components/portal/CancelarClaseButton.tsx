@@ -26,7 +26,13 @@ export function CancelarClaseButton({
   const [confirmando, setConfirmando] = useState(false);
   const [ahoraMs, setAhoraMs] = useState(() => Date.now());
   const [state, action, isPending] = useActionState(
-    cancelarClasePortalAction,
+    async (prev: PortalCancelState, formData: FormData) => {
+      const res = await cancelarClasePortalAction(prev, formData);
+      if (res.ok && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("particular:agenda-cambiada"));
+      }
+      return res;
+    },
     initialState,
   );
 

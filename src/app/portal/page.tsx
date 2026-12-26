@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   Building2,
   CalendarClock,
+  CalendarDays,
   CalendarPlus,
   ExternalLink,
   GraduationCap,
@@ -24,15 +25,16 @@ import { anioMesDeFecha, hoyMontevideoISO, rangoMesISO } from "@/lib/almanaque";
 import { cargarDatosAgendaPortal, obtenerAhoraMs } from "@/lib/agenda-server";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
 import { AlmanaqueAgenda } from "@/components/agenda/AlmanaqueAgenda";
+import { CopiarEnlaceButton } from "@/components/agenda/CopiarEnlaceButton";
 
 const MODALIDAD_META = {
   online: {
-    label: "Online",
+    label: "Zoom / Online",
     icono: Video,
     clase: "bg-blue-50 text-blue-700 border-blue-200",
   },
   sede: {
-    label: "La Blanqueada",
+    label: "En casa (La Blanqueada)",
     icono: Building2,
     clase: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
@@ -68,6 +70,10 @@ export default async function PortalHomePage() {
 
   const listaSaldos = saldosRes.data ?? [];
   const proximasClases = proximasRes.data ?? [];
+  const clasesZoom = proximasClases.filter((c) => c.modalidad === "online");
+  const clasesPresenciales = proximasClases.filter(
+    (c) => c.modalidad === "sede" || c.modalidad === "domicilio",
+  );
   const cursos = parsearCursosGuardados(perfil.curso);
 
   return (
@@ -79,8 +85,8 @@ export default async function PortalHomePage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {perfil.rol === "tutor"
-              ? "Próximas clases, almanaque de reservas y saldo de horas de los alumnos vinculados."
-              : "Tus próximas clases, reserva de horarios, saldo de horas y datos de estudio."}
+              ? "Enlaces de Zoom, fechas presenciales, almanaque y saldo de horas."
+              : "Tus enlaces de Zoom, fechas confirmadas, reservas y saldo de horas."}
           </p>
         </div>
 
@@ -104,6 +110,156 @@ export default async function PortalHomePage() {
           ) : null}
         </div>
       </div>
+
+      {/* Sección dedicada: Enlaces de Zoom y Fechas presenciales */}
+      <section className="grid gap-4 md:grid-cols-2">
+        <article
+          id="links-zoom"
+          className="scroll-mt-20 rounded-2xl border border-border bg-surface p-5"
+        >
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <Video className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Enlaces de Zoom
+              </h2>
+              <p className="text-[11px] text-muted">
+                Tus reuniones virtuales listas para entrar
+              </p>
+            </div>
+          </div>
+
+          {clasesZoom.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-surface-muted px-3.5 py-4 text-xs text-muted">
+              No tenés clases por Zoom agendadas todavía. Al reservar online, tu enlace
+              aparecerá acá.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {clasesZoom.map((clase) => {
+                const tieneUrl = Boolean(clase.ubicacion_o_url?.startsWith("https://"));
+                return (
+                  <li
+                    key={clase.clase_id}
+                    className="rounded-xl border border-blue-200/70 bg-blue-50/40 p-3 text-xs"
+                  >
+                    <p className="font-semibold text-foreground">
+                      {perfil.rol === "tutor"
+                        ? `${clase.alumno_nombre} · ${clase.docente_nombre}`
+                        : `Clase con ${clase.docente_nombre}`}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-muted">
+                      {formatearFechaHoraUY(clase.inicio_at)} –{" "}
+                      {formatearHoraUY(clase.fin_at)} ({clase.duracion_horas} h)
+                    </p>
+                    {tieneUrl ? (
+                      <div className="mt-2 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={clase.ubicacion_o_url!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                          >
+                            Abrir en Zoom
+                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          </a>
+                          <CopiarEnlaceButton url={clase.ubicacion_o_url!} />
+                        </div>
+                        {clase.zoom_meeting_id || clase.zoom_passcode ? (
+                          <p className="font-mono text-[11px] text-muted">
+                            {clase.zoom_meeting_id
+                              ? `ID: ${clase.zoom_meeting_id}`
+                              : ""}
+                            {clase.zoom_meeting_id && clase.zoom_passcode
+                              ? " · "
+                              : ""}
+                            {clase.zoom_passcode
+                              ? `Código: ${clase.zoom_passcode}`
+                              : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <p className="mt-1.5 text-[11px] text-amber-800">
+                        Enlace pendiente: tu docente lo cargará antes de la clase.
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </article>
+
+        <article
+          id="fechas-presenciales"
+          className="scroll-mt-20 rounded-2xl border border-border bg-surface p-5"
+        >
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Fechas presenciales (Casa / Domicilio)
+              </h2>
+              <p className="text-[11px] text-muted">
+                Días y horarios confirmados sin videollamada
+              </p>
+            </div>
+          </div>
+
+          {clasesPresenciales.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-surface-muted px-3.5 py-4 text-xs text-muted">
+              No tenés fechas presenciales agendadas por ahora.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {clasesPresenciales.map((clase) => {
+                const meta = MODALIDAD_META[clase.modalidad];
+                const Icon = meta.icono;
+                return (
+                  <li
+                    key={clase.clase_id}
+                    className="rounded-xl border border-border bg-surface-muted/40 p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-foreground">
+                          {perfil.rol === "tutor"
+                            ? `${clase.alumno_nombre} · ${clase.docente_nombre}`
+                            : `Clase con ${clase.docente_nombre}`}
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs font-semibold text-foreground">
+                          {formatearFechaHoraUY(clase.inicio_at)} –{" "}
+                          {formatearHoraUY(clase.fin_at)} ({clase.duracion_horas} h)
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${meta.clase}`}
+                      >
+                        <Icon className="h-3 w-3" aria-hidden="true" />
+                        {clase.modalidad === "domicilio" ? "Domicilio" : "En casa"}
+                      </span>
+                    </div>
+                    {clase.ubicacion_o_url ? (
+                      <p className="mt-1 text-[11px] text-muted">
+                        Lugar:{" "}
+                        <strong className="text-foreground">
+                          {clase.ubicacion_o_url}
+                        </strong>
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </article>
+      </section>
 
       {/* Próximas clases */}
       <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
@@ -162,15 +318,33 @@ export default async function PortalHomePage() {
                   </div>
 
                   {esOnlineConUrl ? (
-                    <a
-                      href={clase.ubicacion_o_url!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover"
-                    >
-                      Entrar a la videollamada
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>
+                    <div className="mt-2.5 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={clase.ubicacion_o_url!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                        >
+                          Entrar a la videollamada
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                        <CopiarEnlaceButton url={clase.ubicacion_o_url!} />
+                      </div>
+                      {clase.zoom_meeting_id || clase.zoom_passcode ? (
+                        <p className="font-mono text-[11px] text-muted">
+                          {clase.zoom_meeting_id
+                            ? `ID Zoom: ${clase.zoom_meeting_id}`
+                            : ""}
+                          {clase.zoom_meeting_id && clase.zoom_passcode
+                            ? " · "
+                            : ""}
+                          {clase.zoom_passcode
+                            ? `Código: ${clase.zoom_passcode}`
+                            : ""}
+                        </p>
+                      ) : null}
+                    </div>
                   ) : clase.modalidad === "online" ? (
                     <p className="mt-2 text-xs text-muted">
                       Enlace de videollamada pendiente: tu docente lo cargará antes de la clase.
@@ -204,7 +378,7 @@ export default async function PortalHomePage() {
               Agendar una clase
             </h2>
             <p className="text-xs text-muted">
-              Elegí modalidad, duración y una franja libre en el almanaque.
+              Elegí turno, modalidad y bloques de 30 min en el almanaque.
             </p>
           </div>
           <Link

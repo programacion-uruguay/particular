@@ -1,5 +1,6 @@
 import "server-only";
 import type { GoogleCalendarEstado, IntervaloOcupado } from "./almanaque";
+import { getZoomAppsScriptUrl } from "./env";
 
 export interface ResultadoGoogleCalendar extends GoogleCalendarEstado {
   ocupados: IntervaloOcupado[];
@@ -17,15 +18,15 @@ interface AppsScriptResponse {
 
 /**
  * Sincronización opcional server-side contra el Web App de Google Apps Script.
- * Si GOOGLE_CALENDAR_AVAILABILITY_URL no está configurada, devuelve no-op.
- * Nunca expone títulos ni correos: solo intervalos ocupados globales (docente_id: null).
+ * Lee ZOOM_APPS_SCRIPT_URL o GOOGLE_CALENDAR_AVAILABILITY_URL; si ninguna está
+ * configurada, devuelve no-op. Nunca expone títulos ni correos.
  */
 export async function cargarOcupadosGoogleCalendar(
   desde: string,
   hasta: string,
 ): Promise<ResultadoGoogleCalendar> {
-  const baseUrl = process.env.GOOGLE_CALENDAR_AVAILABILITY_URL?.trim();
-  if (!baseUrl || !baseUrl.startsWith("https://")) {
+  const baseUrl = getZoomAppsScriptUrl();
+  if (!baseUrl) {
     return { habilitado: false, sincronizado: false, ocupados: [] };
   }
 

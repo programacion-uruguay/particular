@@ -2,12 +2,14 @@ import {
   AlertTriangle,
   Building2,
   CalendarClock,
+  ExternalLink,
   Home,
   Users,
   Video,
 } from "lucide-react";
 import { requireStaff } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { isZoomAppsScriptConfigured } from "@/lib/env";
 import { fechaHaceHorasIso, formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import {
   AgendarClaseForm,
@@ -19,15 +21,16 @@ import {
   DisponibilidadDocentePanel,
   type BloqueEditable,
 } from "@/components/docente/DisponibilidadDocentePanel";
+import { CopiarEnlaceButton } from "@/components/agenda/CopiarEnlaceButton";
 
 const MODALIDAD_META = {
   online: {
-    label: "Online",
+    label: "Zoom / Online",
     icono: Video,
     clase: "bg-blue-50 text-blue-700 border-blue-200",
   },
   sede: {
-    label: "La Blanqueada",
+    label: "En casa (La Blanqueada)",
     icono: Building2,
     clase: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
@@ -53,6 +56,7 @@ export default async function DocenteDashboardPage() {
   const supabase = await createClient();
 
   const hace2Dias = fechaHaceHorasIso(48);
+  const zoomAutoDisponible = isZoomAppsScriptConfigured();
 
   const [alumnosRes, clasesRes, saldosRes, dispRes, tenantRes] = await Promise.all([
     supabase
@@ -66,7 +70,7 @@ export default async function DocenteDashboardPage() {
     supabase
       .from("clases")
       .select(
-        "id, inicio_at, fin_at, modalidad, ubicacion_o_url, buffer_traslado_min, estado, excepcion_rb09_motivo, alumnos(nombre_completo)",
+        "id, inicio_at, fin_at, modalidad, ubicacion_o_url, zoom_meeting_id, zoom_passcode, buffer_traslado_min, estado, excepcion_rb09_motivo, alumnos(nombre_completo)",
       )
       .gte("inicio_at", hace2Dias)
       .order("inicio_at", { ascending: true })
@@ -110,6 +114,9 @@ export default async function DocenteDashboardPage() {
   }));
 
   const proximasAgendadas = clases.filter((c) => c.estado === "agendada");
+  const zoomActivos = proximasAgendadas.filter(
+    (c) => c.modalidad === "online" && c.ubicacion_o_url?.startsWith("https://"),
+  );
   const alumnosSaldoBajo = alumnosOpciones.filter(
     (a) => a.saldo_horas <= 1,
   ).length;
@@ -164,10 +171,65 @@ export default async function DocenteDashboardPage() {
         </article>
       </section>
 
+      {/* Sección rápida: Enlaces de Zoom activos */}
+      {zoomActivos.length > 0 ? (
+        <section className="rounded-2xl border border-blue-200/80 bg-blue-50/40 p-5">
+          <div className="flex items-center gap-2">
+            <Video className="h-4 w-4 text-blue-700" aria-hidden="true" />
+            <h2 className="text-sm font-semibold text-foreground">
+              Enlaces de Zoom activos
+            </h2>
+          </div>
+          <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+            {zoomActivos.map((clase) => {
+              const alumnoObj = Array.isArray(clase.alumnos)
+                ? clase.alumnos[0]
+                : clase.alumnos;
+              return (
+                <li
+                  key={clase.id}
+                  className="rounded-xl border border-border bg-surface p-3 text-xs"
+                >
+                  <p className="font-semibold text-foreground">
+                    {alumnoObj?.nombre_completo ?? "Alumno"}
+                  </p>
+                  <p className="font-mono text-[11px] text-muted">
+                    {formatearFechaHoraUY(clase.inicio_at)} –{" "}
+                    {formatearHoraUY(clase.fin_at)}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <a
+                      href={clase.ubicacion_o_url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                    >
+                      Abrir en Zoom
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                    <CopiarEnlaceButton url={clase.ubicacion_o_url!} />
+                  </div>
+                  {clase.zoom_meeting_id || clase.zoom_passcode ? (
+                    <p className="mt-1.5 font-mono text-[11px] text-muted">
+                      {clase.zoom_meeting_id ? `ID: ${clase.zoom_meeting_id}` : ""}
+                      {clase.zoom_meeting_id && clase.zoom_passcode ? " · " : ""}
+                      {clase.zoom_passcode ? `Código: ${clase.zoom_passcode}` : ""}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Columna principal: Agendar + Agenda */}
         <div className="space-y-6 lg:col-span-7">
-          <AgendarClaseForm alumnos={alumnosOpciones} />
+          <AgendarClaseForm
+            alumnos={alumnosOpciones}
+            zoomAutoDisponible={zoomAutoDisponible}
+          />
 
           <section className="rounded-2xl border border-border bg-surface p-5">
             <h2 className="text-base font-semibold">Agenda reciente y próxima</h2>
@@ -188,6 +250,9 @@ export default async function DocenteDashboardPage() {
                   const alumnoObj = Array.isArray(clase.alumnos)
                     ? clase.alumnos[0]
                     : clase.alumnos;
+                  const tieneZoomUrl =
+                    clase.modalidad === "online" &&
+                    clase.ubicacion_o_url?.startsWith("https://");
 
                   return (
                     <li key={clase.id} className="py-4">
@@ -203,7 +268,36 @@ export default async function DocenteDashboardPage() {
                               ? ` · Buffer ±${clase.buffer_traslado_min} min`
                               : ""}
                           </p>
-                          {clase.ubicacion_o_url ? (
+                          {tieneZoomUrl ? (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                              <a
+                                href={clase.ubicacion_o_url!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-accent-hover"
+                              >
+                                Abrir en Zoom
+                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                              </a>
+                              <CopiarEnlaceButton
+                                url={clase.ubicacion_o_url!}
+                                className="py-1 text-[11px]"
+                              />
+                              {clase.zoom_meeting_id || clase.zoom_passcode ? (
+                                <span className="font-mono text-[11px] text-muted">
+                                  {clase.zoom_meeting_id
+                                    ? `ID: ${clase.zoom_meeting_id}`
+                                    : ""}
+                                  {clase.zoom_meeting_id && clase.zoom_passcode
+                                    ? " · "
+                                    : ""}
+                                  {clase.zoom_passcode
+                                    ? `Cód: ${clase.zoom_passcode}`
+                                    : ""}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : clase.ubicacion_o_url ? (
                             <p className="mt-0.5 text-xs text-muted truncate max-w-md">
                               {clase.ubicacion_o_url}
                             </p>

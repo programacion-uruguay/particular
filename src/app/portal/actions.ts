@@ -9,7 +9,13 @@ import {
   hayConflictoConIntervalos,
   type ModalidadClase,
 } from "@/lib/almanaque";
+import { isZoomAppsScriptConfigured } from "@/lib/env";
 import { cargarOcupadosGoogleCalendar } from "@/lib/google-calendar";
+import {
+  notificarCancelacionAppsScript,
+  obtenerContextoNotificacionClase,
+  sincronizarReservaConAppsScript,
+} from "@/lib/zoom-apps-script";
 
 export interface PortalCancelState {
   ok: boolean;
@@ -27,6 +33,9 @@ export interface PortalAgendaState {
     fin_at: string;
     modalidad: ModalidadClase;
     ubicacion_o_url: string | null;
+    zoom_meeting_id?: string | null;
+    zoom_passcode?: string | null;
+    email_enviado?: boolean;
     alerta_saldo_bajo: boolean;
   };
 }
@@ -151,30 +160,70 @@ export async function agendarClasePortalAction(
     alerta_saldo_bajo?: boolean;
   };
 
+  let finalUrl: string | null = res.ubicacion_o_url ?? null;
+  let zoomMeetingId: string | null = null;
+  let zoomPasscode: string | null = null;
+  let emailEnviado = false;
+
+  if (res.clase_id && isZoomAppsScriptConfigured()) {
+    const sync = await sincronizarReservaConAppsScript(res.clase_id);
+    if (sync.ok) {
+      emailEnviado = Boolean(sync.emailEnviado);
+      if (modalidad === "online" && sync.joinUrl) {
+        finalUrl = sync.joinUrl;
+        zoomMeetingId =
+          sync.meetingId && sync.meetingId !== "Presencial" && sync.meetingId !== "Enlace manual"
+            ? sync.meetingId
+            : null;
+        zoomPasscode = sync.passcode && sync.passcode !== "-" ? sync.passcode : null;
+      }
+    }
+  }
+
   revalidatePath("/portal");
   revalidatePath("/portal/agendar");
   revalidatePath("/docente");
   revalidatePath("/");
 
-  const notaUrl =
-    modalidad === "online" && !res.ubicacion_o_url
-      ? " Tu docente cargará el enlace de videollamada antes de la clase."
-      : "";
-  const notaSaldo = res.alerta_saldo_bajo
-    ? " Recordá coordinar la carga de horas si tu saldo está en 0 o negativo."
-    : "";
+  let message = "¡Clase reservada!";
+  if (modalidad === "online") {
+    if (finalUrl?.startsWith("https://")) {
+      message = emailEnviado
+        ? "¡Clase reservada por Zoom! Generamos tu enlace y enviamos la confirmación por email."
+        : "¡Clase reservada por Zoom! Ya tenés tu enlace listo abajo.";
+    } else {
+      message = emailEnviado
+        ? "¡Clase reservada por Zoom! Enviamos el aviso; tu docente cargará el enlace antes de la clase."
+        : "¡Clase reservada! Tu docente cargará el enlace de Zoom antes de la clase.";
+    }
+  } else if (modalidad === "domicilio") {
+    message = emailEnviado
+      ? "¡Fecha reservada a domicilio! Enviamos la dirección y el horario por email."
+      : "¡Fecha reservada a domicilio!";
+  } else {
+    message = emailEnviado
+      ? "¡Fecha reservada en casa (La Blanqueada)! Enviamos el horario por email."
+      : "¡Fecha reservada en casa (La Blanqueada)!";
+  }
+
+  if (res.alerta_saldo_bajo) {
+    message += " Recordá coordinar la carga de horas si tu saldo está en 0 o negativo.";
+  }
 
   return {
     ok: true,
     error: null,
-    message: `¡Clase reservada!${notaUrl}${notaSaldo}`,
+    message,
     clase: res.clase_id
       ? {
           clase_id: res.clase_id,
           inicio_at: res.inicio_at ?? inicioAt,
           fin_at: res.fin_at ?? inicioAt,
           modalidad: res.modalidad ?? modalidad,
-          ubicacion_o_url: res.ubicacion_o_url ?? null,
+          ubicacion_o_url: finalUrl,
+          zoom_meeting_id: zoomMeetingId,
+          zoom_passcode: zoomPasscode,
+          email_enviado: emailEnviado,
           alerta_saldo_bajo: Boolean(res.alerta_saldo_bajo),
         }
       : undefined,
@@ -192,6 +241,10 @@ export async function cancelarClasePortalAction(
     return { ok: false, error: "Clase no encontrada.", message: null };
   }
 
+  const snapshot = isZoomAppsScriptConfigured()
+    ? await obtenerContextoNotificacionClase(claseId)
+    : null;
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("cancelar_clase", {
     p_clase_id: claseId,
@@ -207,6 +260,14 @@ export async function cancelarClasePortalAction(
   }
 
   const res = data as { estado?: string; horas_descontadas?: number } | null;
+
+  if (snapshot) {
+    await notificarCancelacionAppsScript(
+      snapshot,
+      res?.estado === "cancelada_fuera_termino",
+    );
+  }
+
   revalidatePath("/portal");
   revalidatePath("/portal/agendar");
   revalidatePath("/docente");

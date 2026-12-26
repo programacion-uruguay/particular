@@ -146,27 +146,48 @@ export default async function PortalAgendarPage({
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-border">
-            {proximasClases.map((clase) => (
-              <li
-                key={clase.clase_id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
-              >
-                <div>
-                  <p className="font-medium text-foreground">
-                    {perfil.rol === "tutor"
-                      ? `${clase.alumno_nombre} · ${clase.docente_nombre}`
-                      : `Clase con ${clase.docente_nombre}`}
-                  </p>
-                  <p className="font-mono text-muted">
-                    {formatearFechaHoraUY(clase.inicio_at)} –{" "}
-                    {formatearHoraUY(clase.fin_at)}
-                  </p>
-                </div>
-                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium capitalize text-foreground">
-                  {clase.modalidad === "sede" ? "La Blanqueada" : clase.modalidad}
-                </span>
-              </li>
-            ))}
+            {proximasClases.map((clase) => {
+              const tieneZoom =
+                clase.modalidad === "online" &&
+                Boolean(clase.ubicacion_o_url?.startsWith("https://"));
+              return (
+                <li
+                  key={clase.clase_id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                >
+                  <div>
+                    <p className="font-medium text-foreground">
+                      {perfil.rol === "tutor"
+                        ? `${clase.alumno_nombre} · ${clase.docente_nombre}`
+                        : `Clase con ${clase.docente_nombre}`}
+                    </p>
+                    <p className="font-mono text-muted">
+                      {formatearFechaHoraUY(clase.inicio_at)} –{" "}
+                      {formatearHoraUY(clase.fin_at)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {tieneZoom ? (
+                      <a
+                        href={clase.ubicacion_o_url!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-accent-hover"
+                      >
+                        Abrir Zoom
+                      </a>
+                    ) : null}
+                    <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground">
+                      {clase.modalidad === "online"
+                        ? "Zoom"
+                        : clase.modalidad === "sede"
+                          ? "En casa"
+                          : "A domicilio"}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
