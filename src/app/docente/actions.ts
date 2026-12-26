@@ -1,0 +1,226 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+
+export interface DocenteActionState {
+  ok: boolean;
+  error: string | null;
+  message: string | null;
+}
+
+const agendarSchema = z.object({
+  alumno_id: z.string().uuid("Elegí un alumno válido."),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí una fecha válida."),
+  hora: z.string().regex(/^\d{2}:\d{2}$/, "Elegí una hora válida."),
+  duracion_min: z.coerce.number().int().min(30).max(480),
+  modalidad: z.enum(["online", "sede", "domicilio"]),
+  ubicacion_o_url: z.string().trim().optional(),
+});
+
+function mapDbError(msg: string | undefined): string {
+  if (!msg) return "Ocurrió un error al procesar la operación.";
+  if (msg.includes("SOLAPE_HORARIO") || msg.includes("clases_sin_solape")) {
+    return "Ese horario se superpone con otra clase o su margen de traslado de 30 min.";
+  }
+  if (msg.includes("DOMICILIO_SIN_DIRECCION_VALIDADA")) {
+    return "El alumno no tiene una dirección validada para clases a domicilio. Validala primero en la lista de alumnos.";
+  }
+  if (msg.includes("MODALIDAD_ONLINE_REQUIERE_URL")) {
+    return "Para modalidad Online ingresá un enlace válido que empiece con https://";
+  }
+  if (msg.includes("MOTIVO_OBLIGATORIO")) {
+    return "Indicá un motivo de al menos 5 caracteres.";
+  }
+  return msg;
+}
+
+export async function agendarClaseAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const parsed = agendarSchema.safeParse({
+    alumno_id: formData.get("alumno_id"),
+    fecha: formData.get("fecha"),
+    hora: formData.get("hora"),
+    duracion_min: formData.get("duracion_min"),
+    modalidad: formData.get("modalidad"),
+    ubicacion_o_url: formData.get("ubicacion_o_url") ?? undefined,
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Revisá los datos de la clase.",
+      message: null,
+    };
+  }
+
+  // Uruguay (America/Montevideo) es UTC-03:00 fijo.
+  const inicioAt = `${parsed.data.fecha}T${parsed.data.hora}:00-03:00`;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("agendar_clase", {
+    p_alumno_id: parsed.data.alumno_id,
+    p_inicio_at: inicioAt,
+    p_duracion_min: parsed.data.duracion_min,
+    p_modalidad: parsed.data.modalidad,
+    p_ubicacion_o_url: parsed.data.ubicacion_o_url || undefined,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  const res = data as { alerta_saldo_bajo?: boolean } | null;
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+
+  return {
+    ok: true,
+    error: null,
+    message: res?.alerta_saldo_bajo
+      ? "Clase agendada (aviso: el alumno tiene saldo ≤ 0 h)."
+      : "Clase agendada correctamente.",
+  };
+}
+
+export async function cancelarClaseDocenteAction(
+  formData: FormData,
+): Promise<void> {
+  const claseId = String(formData.get("clase_id") ?? "");
+  if (!claseId) return;
+
+  const supabase = await createClient();
+  await supabase.rpc("cancelar_clase", {
+    p_clase_id: claseId,
+    p_motivo: "Cancelada por el docente",
+  });
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+}
+
+export async function registrarPostClaseAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const claseId = String(formData.get("clase_id") ?? "");
+  const estado = String(formData.get("estado") ?? "realizada");
+  const tema = String(formData.get("tema_visto") ?? "").trim();
+  const tarea = String(formData.get("tarea_asignada") ?? "").trim();
+  const obsVisible = String(formData.get("observacion_visible") ?? "").trim();
+  const notaInterna = String(formData.get("nota_interna") ?? "").trim();
+
+  if (!claseId || (estado !== "realizada" && estado !== "ausente")) {
+    return { ok: false, error: "Datos de clase inválidos.", message: null };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("registrar_post_clase", {
+    p_clase_id: claseId,
+    p_estado: estado,
+    p_tema_visto: tema || "Clase completada",
+    p_tarea_asignada: tarea || undefined,
+    p_observacion_visible: obsVisible || undefined,
+    p_nota_interna: notaInterna || undefined,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+  return { ok: true, error: null, message: "Registro guardado y horas descontadas." };
+}
+
+export async function revertirCancelacionAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const claseId = String(formData.get("clase_id") ?? "");
+  const motivo = String(formData.get("motivo") ?? "").trim();
+
+  if (motivo.length < 5) {
+    return {
+      ok: false,
+      error: "Indicá un motivo de al menos 5 caracteres.",
+      message: null,
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revertir_cancelacion_tardia", {
+    p_clase_id: claseId,
+    p_motivo: motivo,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+  return { ok: true, error: null, message: "Descuento revertido (RB-09)." };
+}
+
+export async function cargarPlanAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const alumnoId = String(formData.get("alumno_id") ?? "");
+  const tipo = String(formData.get("tipo") ?? "pack") as
+    | "suelta"
+    | "pack"
+    | "abono_mensual";
+  const horas = Number(formData.get("horas") ?? 0);
+  const precio = Number(formData.get("precio") ?? 0);
+
+  if (!alumnoId || !Number.isFinite(horas) || horas <= 0) {
+    return { ok: false, error: "Indicá una cantidad de horas válida.", message: null };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cargar_plan_alumno", {
+    p_alumno_id: alumnoId,
+    p_tipo: tipo,
+    p_horas: horas,
+    p_precio: Number.isFinite(precio) ? precio : 0,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+  return { ok: true, error: null, message: `Se acreditaron ${horas} h al alumno.` };
+}
+
+export async function validarDomicilioAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const alumnoId = String(formData.get("alumno_id") ?? "");
+  const direccion = String(formData.get("direccion") ?? "").trim();
+
+  if (!alumnoId || direccion.length < 4) {
+    return { ok: false, error: "Ingresá una dirección válida.", message: null };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("actualizar_domicilio_alumno", {
+    p_alumno_id: alumnoId,
+    p_direccion: direccion,
+    p_validada: true,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  revalidatePath("/docente");
+  return { ok: true, error: null, message: "Dirección validada para domicilio." };
+}

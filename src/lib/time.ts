@@ -41,6 +41,10 @@ export function formatearFechaUY(iso: string | Date): string {
   return formatterFecha.format(fecha);
 }
 
+export function fechaHaceHorasIso(horas: number): string {
+  return new Date(Date.now() - horas * 3_600_000).toISOString();
+}
+
 export interface EvaluacionCancelacion {
   minutosRestantes: number;
   dentroDeTermino: boolean;

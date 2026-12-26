@@ -395,14 +395,31 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "cancelar_clase":
+            "actualizar_domicilio_alumno":
+{ Args: { "p_alumno_id": string,"p_direccion": string,"p_validada"?: boolean }; Returns: Json
+                           },
+"agendar_clase":
+{ Args: { "p_alumno_id": string,"p_docente_id"?: string,"p_duracion_min": number,"p_inicio_at": string,"p_modalidad": Database["public"]['Enums']["modalidad_clase"],"p_plan_id"?: string,"p_ubicacion_o_url"?: string }; Returns: Json
+                           },
+"cancelar_clase":
 { Args: { "p_clase_id": string,"p_motivo"?: string }; Returns: Json
+                           },
+"cargar_plan_alumno":
+{ Args: { "p_alumno_id": string,"p_horas": number,"p_motivo"?: string,"p_precio"?: number,"p_tipo": Database["public"]['Enums']["tipo_plan"],"p_vence_en"?: string }; Returns: Json
                            },
 "completar_registro_alumno":
 { Args: { "p_carrera": string,"p_curso": string,"p_instituto": string,"p_nombre_completo"?: string }; Returns: Json
                            },
 "mi_perfil":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_proximas_clases":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "alumno_id": string,"alumno_nombre": string,"clase_id": string,"docente_nombre": string,"duracion_horas": number,"estado": Database["public"]['Enums']["estado_clase"],"fin_at": string,"inicio_at": string,"minutos_corte": number,"modalidad": Database["public"]['Enums']["modalidad_clase"],"ubicacion_o_url": string
+            }[]
+                           },
+"registrar_post_clase":
+{ Args: { "p_clase_id": string,"p_estado": Database["public"]['Enums']["estado_clase"],"p_nota_interna"?: string,"p_observacion_visible"?: string,"p_tarea_asignada"?: string,"p_tema_visto": string }; Returns: Json
                            },
 "revertir_cancelacion_tardia":
 { Args: { "p_clase_id": string,"p_motivo": string }; Returns: Json

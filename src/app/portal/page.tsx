@@ -1,14 +1,43 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { GraduationCap, Pencil, ShieldCheck, Wallet } from "lucide-react";
+import {
+  Building2,
+  CalendarClock,
+  ExternalLink,
+  GraduationCap,
+  Home,
+  Pencil,
+  ShieldCheck,
+  Video,
+  Wallet,
+} from "lucide-react";
 import {
   necesitaCompletarRegistroAlumno,
   requirePortal,
 } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatearHoras } from "@/lib/money";
-import { formatearFechaHoraUY } from "@/lib/time";
+import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import { parsearCursosGuardados } from "@/lib/catalogos/uruguay-educacion";
+import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
+
+const MODALIDAD_META = {
+  online: {
+    label: "Online",
+    icono: Video,
+    clase: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  sede: {
+    label: "La Blanqueada",
+    icono: Building2,
+    clase: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  domicilio: {
+    label: "A domicilio",
+    icono: Home,
+    clase: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+} as const;
 
 export default async function PortalHomePage() {
   const perfil = await requirePortal();
@@ -19,13 +48,17 @@ export default async function PortalHomePage() {
 
   const supabase = await createClient();
 
-  // Privacidad de menores: el portal lee solo vista_saldos_alumnos (nunca alumnos ni clases directo).
-  const { data: saldos } = await supabase
-    .from("vista_saldos_alumnos")
-    .select("alumno_id, saldo_horas, ultimo_movimiento_en")
-    .order("saldo_horas", { ascending: false });
+  // Privacidad de menores: el portal lee solo vista_saldos_alumnos y RPC segura portal_proximas_clases.
+  const [saldosRes, proximasRes] = await Promise.all([
+    supabase
+      .from("vista_saldos_alumnos")
+      .select("alumno_id, saldo_horas, ultimo_movimiento_en")
+      .order("saldo_horas", { ascending: false }),
+    supabase.rpc("portal_proximas_clases"),
+  ]);
 
-  const listaSaldos = saldos ?? [];
+  const listaSaldos = saldosRes.data ?? [];
+  const proximasClases = proximasRes.data ?? [];
   const cursos = parsearCursosGuardados(perfil.curso);
 
   return (
@@ -37,8 +70,8 @@ export default async function PortalHomePage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {perfil.rol === "tutor"
-              ? "Resumen de horas de los alumnos vinculados a tu cuenta."
-              : "Resumen de tu saldo de horas y datos de estudio."}
+              ? "Próximas clases y saldo de horas de los alumnos vinculados."
+              : "Tus próximas clases, saldo de horas y datos de estudio."}
           </p>
         </div>
 
@@ -52,6 +85,77 @@ export default async function PortalHomePage() {
           </Link>
         ) : null}
       </div>
+
+      {/* Próximas clases */}
+      <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <CalendarClock className="h-4 w-4 text-accent" aria-hidden="true" />
+          <h2 className="text-base font-semibold">Próximas clases</h2>
+        </div>
+
+        {proximasClases.length === 0 ? (
+          <p className="mt-4 rounded-xl bg-surface-muted px-4 py-5 text-sm text-muted">
+            Todavía no tenés clases agendadas. Cuando tu docente agende un horario,
+            lo vas a ver acá con el enlace de acceso o la dirección.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border">
+            {proximasClases.map((clase) => {
+              const meta = MODALIDAD_META[clase.modalidad];
+              const Icon = meta.icono;
+              const esOnline =
+                clase.modalidad === "online" &&
+                clase.ubicacion_o_url?.startsWith("https://");
+
+              return (
+                <li key={clase.clase_id} className="py-4 first:pt-2 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">
+                        {perfil.rol === "tutor"
+                          ? `${clase.alumno_nombre} · con ${clase.docente_nombre}`
+                          : `Clase con ${clase.docente_nombre}`}
+                      </p>
+                      <p className="font-mono text-xs text-muted">
+                        {formatearFechaHoraUY(clase.inicio_at)} –{" "}
+                        {formatearHoraUY(clase.fin_at)} ({clase.duracion_horas} h)
+                      </p>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.clase}`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {meta.label}
+                    </span>
+                  </div>
+
+                  {esOnline ? (
+                    <a
+                      href={clase.ubicacion_o_url!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                    >
+                      Entrar a la videollamada
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  ) : clase.ubicacion_o_url ? (
+                    <p className="mt-1.5 text-xs text-muted">
+                      Lugar: <strong className="text-foreground">{clase.ubicacion_o_url}</strong>
+                    </p>
+                  ) : null}
+
+                  <CancelarClaseButton
+                    claseId={clase.clase_id}
+                    inicioIso={clase.inicio_at}
+                    minutosCorte={clase.minutos_corte}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {perfil.rol === "alumno" && perfil.instituto ? (
         <section className="rounded-2xl border border-border bg-surface p-5">
@@ -150,8 +254,7 @@ export default async function PortalHomePage() {
           Por privacidad de menores, este portal nunca consulta las tablas internas de{" "}
           <span className="font-mono text-xs text-foreground">clases</span> ni{" "}
           <span className="font-mono text-xs text-foreground">alumnos</span> directamente.
-          En la Fase 3 se activarán las funciones seguras para ver tu próxima clase,
-          cancelar/reprogramar y recorrer el historial continuo.
+          En la Fase 3 se sumarán la reprogramación autogestionada y el historial continuo.
         </p>
       </section>
     </div>
