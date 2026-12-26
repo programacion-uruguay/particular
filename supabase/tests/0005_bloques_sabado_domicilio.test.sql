@@ -1,11 +1,11 @@
 -- =============================================================================
--- 0005_bloques_sabado_domicilio.test.sql · Suite pgTAP Bloques 30m, Sábado y Domicilio
+-- 0005_bloques_sabado_domicilio.test.sql · Suite pgTAP Bloques 30m, L-S y Domicilio
 -- Verifica mínimo 2 h en domicilio, duraciones de 60..240 min en pasos de 30m,
--- horarios divididos del sábado (07–23 Zoom/Domicilio, 08–12 Sede),
--- buffer ±30 min y cobertura contigua entre franjas adyacentes.
+-- horario L-S 07:00–23:00 (Zoom/Domicilio), L-V 07:00–12:00 (En casa / Sede),
+-- reserva a las 07:00 AM (incluyendo domicilio), buffer ±30 min y cobertura contigua.
 -- =============================================================================
 begin;
-select plan(15);
+select plan(16);
 
 create function pg_temp.como_usuario(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -100,57 +100,44 @@ select throws_ok(
 );
 
 -- -----------------------------------------------------------------------------
--- 2. Reglas del sábado: Sede 08:00–12:00, Zoom/Domicilio 07:00–23:00
+-- 2. Reglas L-S 07:00–23:00 (Zoom/Domicilio) y L-V 07:00–12:00 (En casa / Sede)
 -- -----------------------------------------------------------------------------
 select pg_temp.como_usuario('aaaaaaaa-0000-4000-8000-000000000005'); -- sofia
 
 select is(
   (public.portal_agendar_clase(
-    ((pg_temp.sabado_futuro())::text || 'T08:00:00-03:00')::timestamptz,
+    ((pg_temp.lunes_futuro())::text || 'T07:00:00-03:00')::timestamptz,
     60,
     'sede'
   )) ->> 'modalidad',
   'sede',
-  'sábado permite sede a las 08:00 (08:00–09:00)'
+  'lunes permite En casa / sede a las 07:00 (07:00–08:00)'
 );
 
 select throws_ok(
   $$
     select public.portal_agendar_clase(
-      ((pg_temp.sabado_futuro())::text || 'T07:00:00-03:00')::timestamptz,
+      ((pg_temp.lunes_futuro())::text || 'T12:00:00-03:00')::timestamptz,
       60,
       'sede'
     )
   $$,
   '22023',
   null,
-  'sábado rechaza sede a las 07:00 (arranca 08:00)'
+  'lunes rechaza En casa / sede a las 12:00 (solo 07:00–12:00)'
 );
 
 select throws_ok(
   $$
     select public.portal_agendar_clase(
-      ((pg_temp.sabado_futuro())::text || 'T12:00:00-03:00')::timestamptz,
+      ((pg_temp.sabado_futuro())::text || 'T08:00:00-03:00')::timestamptz,
       60,
       'sede'
     )
   $$,
   '22023',
   null,
-  'sábado rechaza sede a las 12:00 (solo mañana hasta 12:00)'
-);
-
-select throws_ok(
-  $$
-    select public.portal_agendar_clase(
-      ((pg_temp.sabado_futuro())::text || 'T18:00:00-03:00')::timestamptz,
-      60,
-      'sede'
-    )
-  $$,
-  '22023',
-  null,
-  'sábado rechaza sede en turno noche (18:00)'
+  'sábado rechaza En casa / sede (solo lunes a viernes)'
 );
 
 select is(
@@ -160,7 +147,7 @@ select is(
     'online'
   )) ->> 'modalidad',
   'online',
-  'sábado permite online a las 07:00 (07:00–08:00)'
+  'sábado permite Zoom / online a las 07:00 (07:00–08:00)'
 );
 
 select is(
@@ -173,11 +160,35 @@ select is(
   'online permite reserva de 150 min (2,5 h en bloques de 30 min)'
 );
 
+select pg_temp.como_usuario('aaaaaaaa-0000-4000-8000-000000000004'); -- tutor (Mateo)
+
+select is(
+  (public.portal_agendar_clase(
+    ((pg_temp.lunes_futuro() + 1)::text || 'T07:00:00-03:00')::timestamptz,
+    120,
+    'domicilio',
+    null,
+    'cccccccc-0000-4000-8000-000000000001'
+  )) ->> 'ubicacion_o_url',
+  'En tu domicilio registrado',
+  'martes permite domicilio a las 07:00 AM (07:00–09:00, margen 06:30–09:30)'
+);
+
+select is(
+  (public.portal_agendar_clase(
+    ((pg_temp.sabado_futuro() + 7)::text || 'T07:00:00-03:00')::timestamptz,
+    120,
+    'domicilio',
+    null,
+    'cccccccc-0000-4000-8000-000000000001'
+  )) ->> 'ubicacion_o_url',
+  'En tu domicilio registrado',
+  'sábado permite domicilio a las 07:00 AM (07:00–09:00)'
+);
+
 -- -----------------------------------------------------------------------------
 -- 3. Domicilio 18:00–20:00 (120 min) bloquea buffer ±30 min (17:30–20:30)
 -- -----------------------------------------------------------------------------
-select pg_temp.como_usuario('aaaaaaaa-0000-4000-8000-000000000004'); -- tutor (Mateo)
-
 select is(
   (public.portal_agendar_clase(
     ((pg_temp.sabado_futuro())::text || 'T18:00:00-03:00')::timestamptz,

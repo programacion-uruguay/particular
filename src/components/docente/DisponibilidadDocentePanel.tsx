@@ -68,10 +68,9 @@ function normalizarHora(hhmm: string): string {
 function defaultFranja(dia: number, sufijo: string): FranjaEditable {
   return {
     key: `${dia}-${sufijo}`,
-    hora_inicio: dia === 6 ? "07:00" : "15:00",
-    hora_fin: dia === 6 ? "23:00" : "21:00",
-    modalidades:
-      dia === 6 ? ["online", "domicilio"] : ["online", "sede", "domicilio"],
+    hora_inicio: "07:00",
+    hora_fin: "23:00",
+    modalidades: ["online", "domicilio"],
   };
 }
 
@@ -101,7 +100,7 @@ export function DisponibilidadDocentePanel({
                 modalidades:
                   b.modalidades.length > 0
                     ? b.modalidades
-                    : ["online", "sede", "domicilio"],
+                    : ["online", "domicilio"],
               }))
             : [defaultFranja(dia, "def")],
       };
@@ -133,7 +132,7 @@ export function DisponibilidadDocentePanel({
             ...d.franjas,
             {
               key: `${dia}-add-${nextSeq}`,
-              hora_inicio: dia === 6 ? "08:00" : "09:00",
+              hora_inicio: "07:00",
               hora_fin: "12:00",
               modalidades: ["sede"],
             },
@@ -217,7 +216,7 @@ export function DisponibilidadDocentePanel({
         <div>
           <h2 className="text-base font-semibold">Disponibilidad semanal</h2>
           <p className="text-xs text-muted">
-            Podés cargar varias franjas por día (por ej. sábado 07–23 Zoom/Domicilio y 08–12 En casa).
+            Por ej. L–S 07:00–23:00 Zoom/Domicilio y L–V 07:00–12:00 En casa.
           </p>
         </div>
       </div>

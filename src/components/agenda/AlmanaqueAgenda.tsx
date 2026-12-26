@@ -241,6 +241,12 @@ export function AlmanaqueAgenda({
     if (initialSelection?.hora && esHoraHHMM(initialSelection.hora)) {
       return turnoDeMinutos(horaAMinutos(initialSelection.hora));
     }
+    const info = fechaSeleccionada ? resumenMes[fechaSeleccionada] : null;
+    if (info) {
+      if (info.libresPorTurno.manana > 0) return "manana";
+      if (info.libresPorTurno.tarde > 0) return "tarde";
+      if (info.libresPorTurno.noche > 0) return "noche";
+    }
     return "manana";
   });
   const [avisoRango, setAvisoRango] = useState<string | null>(null);

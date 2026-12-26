@@ -116,6 +116,71 @@ describe("almanaque.ts (sábado, turnos y bloques de 30m)", () => {
     });
   });
 
+  it("valida horario L-S 07:00–23:00 (Zoom/Domicilio) y L-V 07:00–12:00 (En casa), incluyendo 07:00 AM domicilio", () => {
+    const dispSemana: DisponibilidadBloque[] = [
+      ...[1, 2, 3, 4, 5, 6].map((dia) => ({
+        docente_id: DOCENTE_A,
+        dia_semana: dia,
+        hora_inicio: "07:00",
+        hora_fin: "23:00",
+        modalidades: ["online", "domicilio"] as ("online" | "domicilio")[],
+      })),
+      ...[1, 2, 3, 4, 5].map((dia) => ({
+        docente_id: DOCENTE_A,
+        dia_semana: dia,
+        hora_inicio: "07:00",
+        hora_fin: "12:00",
+        modalidades: ["sede"] as "sede"[],
+      })),
+    ];
+
+    // Lunes 2027-01-04
+    const lunes = calcularDisponibilidadTurnosPorModalidad({
+      fecha: "2027-01-04",
+      disponibilidad: dispSemana,
+      ocupados: [],
+      feriados: [],
+      bufferTrasladoMin: 30,
+      ahoraMs: AHORA_MS,
+    });
+    expect(lunes.porTurno.manana).toEqual({ online: 10, sede: 10, domicilio: 10 });
+    expect(lunes.porTurno.tarde).toEqual({ online: 12, sede: 0, domicilio: 12 });
+    expect(lunes.porTurno.noche).toEqual({ online: 10, sede: 0, domicilio: 10 });
+
+    // Sábado 2027-01-02: En casa 0 en todos los turnos; Zoom/Domicilio 32 bloques desde 07:00
+    const sabado = calcularDisponibilidadTurnosPorModalidad({
+      fecha: "2027-01-02",
+      disponibilidad: dispSemana,
+      ocupados: [],
+      feriados: [],
+      bufferTrasladoMin: 30,
+      ahoraMs: AHORA_MS,
+    });
+    expect(sabado.totalPorModalidad).toEqual({
+      online: 32,
+      sede: 0,
+      domicilio: 32,
+    });
+
+    // Domicilio 07:00 AM en lunes (07:00-09:00, buffer 06:30-09:30) y sábado
+    for (const fecha of ["2027-01-04", "2027-01-02"]) {
+      const diaDom = calcularBloquesDia({
+        fecha,
+        disponibilidad: dispSemana,
+        ocupados: [],
+        feriados: [],
+        modalidad: "domicilio",
+        bufferTrasladoMin: 30,
+        ahoraMs: AHORA_MS,
+      });
+      const rango = validarRangoBloques(diaDom, "07:00", "08:30", "domicilio", 30);
+      expect(rango.ok).toBe(true);
+      expect(rango.duracionMin).toBe(120);
+      expect(rango.horaTermino).toBe("09:00");
+      expect(rango.bloquesSeleccionados).toEqual(["07:00", "07:30", "08:00", "08:30"]);
+    }
+  });
+
   it("aplica buffer ±30m y mínimo obligatorio de 2 h (4 bloques) en domicilio", () => {
     // Clase online de 19:00 a 20:00 -> en domicilio bloquea 18:30 (traslado) y 20:00 (traslado)
     // Además, de 17:00 a 18:30 quedan solo 3 bloques (90 min) -> insuficiente para domicilio (mín. 2 h)!

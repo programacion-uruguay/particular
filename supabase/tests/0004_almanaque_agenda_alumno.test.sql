@@ -50,7 +50,7 @@ select ok(
   jsonb_array_length(
     (public.agenda_disponibilidad_publica(pg_temp.lunes_futuro(), pg_temp.lunes_futuro() + 6)) -> 'disponibilidad'
   ) >= 5,
-  'anon recibe disponibilidad semanal de Martín (L-V 15:00-21:00)'
+  'anon recibe disponibilidad semanal de Martín (L-S 07:00-23:00)'
 );
 
 select ok(
@@ -164,14 +164,14 @@ select throws_ok(
 select throws_ok(
   $$
     select public.portal_agendar_clase(
-      ((pg_temp.lunes_futuro())::text || 'T10:00:00-03:00')::timestamptz,
+      ((pg_temp.lunes_futuro())::text || 'T06:00:00-03:00')::timestamptz,
       60,
       'online'
     )
   $$,
   '22023',
   null,
-  'rechaza horario fuera de la disponibilidad docente (10:00 UYT)'
+  'rechaza horario fuera de la disponibilidad docente (06:00 UYT)'
 );
 
 select throws_ok(
@@ -249,7 +249,7 @@ select throws_ok(
     select public.portal_agendar_clase(
       ((pg_temp.lunes_futuro() + 2)::text || 'T18:15:00-03:00')::timestamptz,
       60,
-      'sede'
+      'online'
     )
   $$,
   '23P01',
