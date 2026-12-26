@@ -25,6 +25,7 @@ Esta guía publica el **Portal de Tutorías Híbridas** en una URL pública `htt
    - [`supabase/migrations/0002_autoregistro_alumno.sql`](../supabase/migrations/0002_autoregistro_alumno.sql)
    - [`supabase/migrations/0003_agenda_clases.sql`](../supabase/migrations/0003_agenda_clases.sql)
    - [`supabase/migrations/0004_almanaque_agenda_alumno.sql`](../supabase/migrations/0004_almanaque_agenda_alumno.sql)
+   - [`supabase/migrations/0005_horarios_sabado_domicilio_min2h.sql`](../supabase/migrations/0005_horarios_sabado_domicilio_min2h.sql)
 3. Andá a **Authentication → Users → Add user → Create new user**:
    - Cargá tu correo y una contraseña fuerte.
    - Activá **Auto Confirm User**.

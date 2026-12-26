@@ -1,7 +1,46 @@
 import { LOCALE_UY, ZONA_HORARIA } from "./time";
 
 export type ModalidadClase = "online" | "sede" | "domicilio";
-export type DuracionMin = 60 | 90 | 120;
+export type DuracionMin = number;
+export type TurnoDia = "manana" | "tarde" | "noche";
+
+export const PASO_BLOQUE_MIN = 30;
+export const MAX_DURACION_MIN = 240;
+
+export const MIN_DURACION_POR_MODALIDAD: Record<ModalidadClase, number> = {
+  online: 60,
+  sede: 60,
+  domicilio: 120,
+};
+
+export const TURNOS_ORDEN: TurnoDia[] = ["manana", "tarde", "noche"];
+
+export const TURNOS_META: Record<
+  TurnoDia,
+  { id: TurnoDia; label: string; rangoLabel: string; inicioMin: number; finMin: number }
+> = {
+  manana: {
+    id: "manana",
+    label: "Mañana",
+    rangoLabel: "07:00 – 12:00",
+    inicioMin: 7 * 60,
+    finMin: 12 * 60,
+  },
+  tarde: {
+    id: "tarde",
+    label: "Tarde",
+    rangoLabel: "12:00 – 18:00",
+    inicioMin: 12 * 60,
+    finMin: 18 * 60,
+  },
+  noche: {
+    id: "noche",
+    label: "Noche",
+    rangoLabel: "18:00 – 23:00",
+    inicioMin: 18 * 60,
+    finMin: 23 * 60,
+  },
+};
 
 export interface DisponibilidadBloque {
   id?: string;
@@ -58,32 +97,61 @@ export interface DisponibilidadPayload {
   google_calendar?: GoogleCalendarEstado;
 }
 
-export type SlotMotivo =
+export type BloqueMotivo =
   | "ocupado"
+  | "traslado"
   | "pasado"
   | "fuera_rango"
   | "alumno_ocupado"
-  | "feriado";
+  | "insuficiente";
 
-export interface SlotHorario {
-  hora: string;
+export interface BloqueHorario30 {
+  hora: string; // "18:00"
+  horaFin: string; // "18:30"
+  minutosInicio: number;
+  turno: TurnoDia;
   inicioAt: string;
   finAt: string;
-  bloqueInicioAt: string;
-  bloqueFinAt: string;
   disponible: boolean;
-  motivo?: SlotMotivo;
+  motivo?: BloqueMotivo;
   docentesLibresIds: string[];
 }
 
-export interface DiaDisponibilidad {
+export interface DiaBloquesDisponibilidad {
   fecha: string;
   esFeriado: boolean;
   feriadoNombre: string | null;
   fueraDeRango: boolean;
   tieneBloqueHorario: boolean;
-  totalLibres: number;
-  slots: SlotHorario[];
+  totalBloquesLibres: number;
+  bloques: BloqueHorario30[];
+  libresPorTurno: Record<TurnoDia, number>;
+}
+
+export interface ResultadoRangoBloques {
+  ok: boolean;
+  error?: string;
+  inicioHora: string;
+  finHora: string;
+  horaTermino: string;
+  duracionMin: number;
+  bloquesSeleccionados: string[];
+  docentesComunesIds: string[];
+  inicioAt: string;
+  finAt: string;
+  bloqueInicioAt: string;
+  bloqueFinAt: string;
+}
+
+export interface ResumenTurnoModalidad {
+  online: number;
+  sede: number;
+  domicilio: number;
+}
+
+export interface DisponibilidadTurnosPorModalidad {
+  porTurno: Record<TurnoDia, ResumenTurnoModalidad>;
+  totalPorModalidad: ResumenTurnoModalidad;
 }
 
 export interface CeldaCalendario {
@@ -99,7 +167,6 @@ export interface OpcionesCalculoDia {
   ocupados: IntervaloOcupado[];
   feriados: FeriadoItem[];
   modalidad: ModalidadClase;
-  duracionMin: DuracionMin;
   bufferTrasladoMin: number;
   docenteId?: string | null;
   misOcupados?: IntervaloOcupado[];
@@ -107,7 +174,6 @@ export interface OpcionesCalculoDia {
   ahoraMs?: number;
   leadTimeMin?: number;
   maxDiasFuturo?: number;
-  pasoMin?: number;
 }
 
 const OFFSET_UYT = "-03:00";
@@ -157,6 +223,16 @@ export function esHoraHHMM(valor: string | undefined | null): valor is string {
   return h >= 0 && h <= 23 && m >= 0 && m <= 59;
 }
 
+export function esDuracionValida(
+  duracionMin: number,
+  modalidad: ModalidadClase,
+): boolean {
+  if (!Number.isInteger(duracionMin)) return false;
+  if (duracionMin % PASO_BLOQUE_MIN !== 0) return false;
+  if (duracionMin > MAX_DURACION_MIN) return false;
+  return duracionMin >= MIN_DURACION_POR_MODALIDAD[modalidad];
+}
+
 export function horaAMinutos(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
@@ -166,6 +242,20 @@ export function minutosAHora(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;
   return `${pad2(h)}:${pad2(m)}`;
+}
+
+export function turnoDeMinutos(min: number): TurnoDia {
+  if (min < 12 * 60) return "manana";
+  if (min < 18 * 60) return "tarde";
+  return "noche";
+}
+
+export function formatearDuracionCorta(duracionMin: number): string {
+  const horas = duracionMin / 60;
+  const texto = Number.isInteger(horas)
+    ? String(horas)
+    : horas.toFixed(1).replace(".", ",");
+  return `${texto} h`;
 }
 
 export function diaSemanaIsoDeFecha(fecha: string): number {
@@ -243,14 +333,19 @@ function solapa(aIni: number, aFin: number, bIni: number, bFin: number): boolean
   return aIni < bFin && aFin > bIni;
 }
 
-export function calcularSlotsDia(opciones: OpcionesCalculoDia): DiaDisponibilidad {
+function libresPorTurnoVacio(): Record<TurnoDia, number> {
+  return { manana: 0, tarde: 0, noche: 0 };
+}
+
+export function calcularBloquesDia(
+  opciones: OpcionesCalculoDia,
+): DiaBloquesDisponibilidad {
   const {
     fecha,
     disponibilidad,
     ocupados,
     feriados,
     modalidad,
-    duracionMin,
     bufferTrasladoMin,
     docenteId = null,
     misOcupados = [],
@@ -258,7 +353,6 @@ export function calcularSlotsDia(opciones: OpcionesCalculoDia): DiaDisponibilida
     ahoraMs = Date.now(),
     leadTimeMin = 30,
     maxDiasFuturo = 90,
-    pasoMin = 30,
   } = opciones;
 
   const feriado = feriados.find((f) => f.fecha === fecha) ?? null;
@@ -285,8 +379,9 @@ export function calcularSlotsDia(opciones: OpcionesCalculoDia): DiaDisponibilida
       feriadoNombre: feriado?.nombre ?? null,
       fueraDeRango,
       tieneBloqueHorario: false,
-      totalLibres: 0,
-      slots: [],
+      totalBloquesLibres: 0,
+      bloques: [],
+      libresPorTurno: libresPorTurnoVacio(),
     };
   }
 
@@ -297,22 +392,29 @@ export function calcularSlotsDia(opciones: OpcionesCalculoDia): DiaDisponibilida
       feriadoNombre: feriado?.nombre ?? null,
       fueraDeRango,
       tieneBloqueHorario: true,
-      totalLibres: 0,
-      slots: [],
+      totalBloquesLibres: 0,
+      bloques: [],
+      libresPorTurno: libresPorTurnoVacio(),
     };
   }
 
-  const iniciosCandidatos = new Set<number>();
-  for (const bloque of bloquesDelDia) {
-    const bIni = horaAMinutos(bloque.hora_inicio);
-    const bFin = horaAMinutos(bloque.hora_fin);
-    for (let m = bIni; m + duracionMin <= bFin; m += pasoMin) {
-      iniciosCandidatos.add(m);
+  // Generar todos los bloques elementales de 30 minutos cubiertos por al menos una franja
+  const minutosSet = new Set<number>();
+  const docentesSet = new Set<string>();
+  for (const b of bloquesDelDia) {
+    docentesSet.add(b.docente_id);
+    const bIni = horaAMinutos(b.hora_inicio);
+    const bFin = horaAMinutos(b.hora_fin);
+    for (let m = bIni; m + PASO_BLOQUE_MIN <= bFin; m += PASO_BLOQUE_MIN) {
+      minutosSet.add(m);
     }
   }
 
-  const minutosOrdenados = [...iniciosCandidatos].sort((a, b) => a - b);
-  const bufferMin = modalidad === "domicilio" ? bufferTrasladoMin : 0;
+  const minutosOrdenados = [...minutosSet].sort((a, b) => a - b);
+  const docentesLista = [...docentesSet];
+  const bufferMs =
+    (modalidad === "domicilio" ? bufferTrasladoMin : 0) * 60_000;
+  const minBloques = MIN_DURACION_POR_MODALIDAD[modalidad] / PASO_BLOQUE_MIN;
 
   const ocupadosParsed = ocupados.map((o) => ({
     docente_id: o.docente_id,
@@ -327,67 +429,160 @@ export function calcularSlotsDia(opciones: OpcionesCalculoDia): DiaDisponibilida
       fin: new Date(o.fin_at).getTime(),
     }));
 
-  const slots: SlotHorario[] = [];
+  // 1. Calcular qué docentes tienen libre cada bloque de 30m antes del filtro de racha mínima
+  const estadoPorMinuto = new Map<
+    number,
+    {
+      inicioAt: string;
+      finAt: string;
+      inicioMs: number;
+      pasado: boolean;
+      fueraRango: boolean;
+      alumnoOcupado: boolean;
+      huboBloqueoTraslado: boolean;
+      docentesBaseLibres: string[];
+    }
+  >();
 
-  for (const startMin of minutosOrdenados) {
-    const endMin = startMin + duracionMin;
-    const hora = minutosAHora(startMin);
+  const libresPorDocente = new Map<string, number[]>();
+  for (const dId of docentesLista) {
+    libresPorDocente.set(dId, []);
+  }
+
+  for (const m of minutosOrdenados) {
+    const hora = minutosAHora(m);
     const inicioAt = `${fecha}T${hora}:00${OFFSET_UYT}`;
     const inicioMs = new Date(inicioAt).getTime();
-    const finMs = inicioMs + duracionMin * 60_000;
-    const bloqueIniMs = inicioMs - bufferMin * 60_000;
-    const bloqueFinMs = finMs + bufferMin * 60_000;
+    const finMs = inicioMs + PASO_BLOQUE_MIN * 60_000;
     const finAt = new Date(finMs).toISOString();
-    const bloqueInicioAt = new Date(bloqueIniMs).toISOString();
-    const bloqueFinAt = new Date(bloqueFinMs).toISOString();
 
-    const docentesQueCubren = Array.from(
-      new Set(
-        bloquesDelDia
-          .filter(
-            (b) =>
-              horaAMinutos(b.hora_inicio) <= startMin &&
-              horaAMinutos(b.hora_fin) >= endMin,
-          )
-          .map((b) => b.docente_id),
-      ),
-    );
-
-    const ocupadoGlobal = ocupadosParsed.some(
-      (o) => o.docente_id === null && solapa(bloqueIniMs, bloqueFinMs, o.ini, o.fin),
-    );
-
-    const docentesLibresIds = ocupadoGlobal
-      ? []
-      : docentesQueCubren.filter(
-          (dId) =>
-            !ocupadosParsed.some(
-              (o) => o.docente_id === dId && solapa(bloqueIniMs, bloqueFinMs, o.ini, o.fin),
-            ),
-        );
-
+    const pasado = inicioMs < minInicioMs;
+    const fueraRango = inicioMs > maxInicioMs;
     const alumnoOcupado = misOcupadosParsed.some((o) =>
       solapa(inicioMs, finMs, o.ini, o.fin),
     );
 
-    let motivo: SlotMotivo | undefined;
-    if (inicioMs < minInicioMs) {
-      motivo = "pasado";
-    } else if (inicioMs > maxInicioMs) {
-      motivo = "fuera_rango";
-    } else if (alumnoOcupado) {
-      motivo = "alumno_ocupado";
-    } else if (docentesLibresIds.length === 0) {
-      motivo = "ocupado";
+    const docentesQueCubren = docentesLista.filter((dId) =>
+      bloquesDelDia.some(
+        (b) =>
+          b.docente_id === dId &&
+          horaAMinutos(b.hora_inicio) <= m &&
+          horaAMinutos(b.hora_fin) >= m + PASO_BLOQUE_MIN,
+      ),
+    );
+
+    const ocupadoGlobalDirecto = ocupadosParsed.some(
+      (o) => o.docente_id === null && solapa(inicioMs, finMs, o.ini, o.fin),
+    );
+    const ocupadoGlobalTraslado =
+      bufferMs > 0 &&
+      !ocupadoGlobalDirecto &&
+      ocupadosParsed.some(
+        (o) =>
+          o.docente_id === null &&
+          solapa(inicioMs, finMs, o.ini - bufferMs, o.fin + bufferMs),
+      );
+
+    let huboBloqueoTraslado = ocupadoGlobalTraslado;
+    const docentesBaseLibres: string[] = [];
+
+    if (!pasado && !fueraRango && !alumnoOcupado && !ocupadoGlobalDirecto && !ocupadoGlobalTraslado) {
+      for (const dId of docentesQueCubren) {
+        const directo = ocupadosParsed.some(
+          (o) => o.docente_id === dId && solapa(inicioMs, finMs, o.ini, o.fin),
+        );
+        if (directo) continue;
+
+        const traslado =
+          bufferMs > 0 &&
+          ocupadosParsed.some(
+            (o) =>
+              o.docente_id === dId &&
+              solapa(inicioMs, finMs, o.ini - bufferMs, o.fin + bufferMs),
+          );
+        if (traslado) {
+          huboBloqueoTraslado = true;
+          continue;
+        }
+
+        docentesBaseLibres.push(dId);
+        libresPorDocente.get(dId)?.push(m);
+      }
     }
 
-    slots.push({
-      hora,
+    estadoPorMinuto.set(m, {
       inicioAt,
       finAt,
-      bloqueInicioAt,
-      bloqueFinAt,
-      disponible: motivo === undefined && docentesLibresIds.length > 0,
+      inicioMs,
+      pasado,
+      fueraRango,
+      alumnoOcupado,
+      huboBloqueoTraslado,
+      docentesBaseLibres,
+    });
+  }
+
+  // 2. Filtrar por racha contigua mínima (domicilio: 4 bloques = 2 h; online/sede: 2 bloques = 1 h)
+  const docentesValidosPorMin = new Map<number, string[]>();
+  for (const dId of docentesLista) {
+    const mins = (libresPorDocente.get(dId) ?? []).sort((a, b) => a - b);
+    let idx = 0;
+    while (idx < mins.length) {
+      let fin = idx;
+      while (fin + 1 < mins.length && mins[fin + 1] === mins[fin] + PASO_BLOQUE_MIN) {
+        fin++;
+      }
+      const largoRacha = fin - idx + 1;
+      if (largoRacha >= minBloques) {
+        for (let k = idx; k <= fin; k++) {
+          const mm = mins[k];
+          const lista = docentesValidosPorMin.get(mm) ?? [];
+          lista.push(dId);
+          docentesValidosPorMin.set(mm, lista);
+        }
+      }
+      idx = fin + 1;
+    }
+  }
+
+  const libresPorTurno = libresPorTurnoVacio();
+  const bloques: BloqueHorario30[] = [];
+
+  for (const m of minutosOrdenados) {
+    const st = estadoPorMinuto.get(m)!;
+    const docentesLibresIds = docentesValidosPorMin.get(m) ?? [];
+    const turno = turnoDeMinutos(m);
+
+    let motivo: BloqueMotivo | undefined;
+    if (st.pasado) {
+      motivo = "pasado";
+    } else if (st.fueraRango) {
+      motivo = "fuera_rango";
+    } else if (st.alumnoOcupado) {
+      motivo = "alumno_ocupado";
+    } else if (docentesLibresIds.length === 0) {
+      if (st.docentesBaseLibres.length > 0) {
+        motivo = "insuficiente";
+      } else if (st.huboBloqueoTraslado) {
+        motivo = "traslado";
+      } else {
+        motivo = "ocupado";
+      }
+    }
+
+    const disponible = motivo === undefined && docentesLibresIds.length > 0;
+    if (disponible) {
+      libresPorTurno[turno] += 1;
+    }
+
+    bloques.push({
+      hora: minutosAHora(m),
+      horaFin: minutosAHora(m + PASO_BLOQUE_MIN),
+      minutosInicio: m,
+      turno,
+      inicioAt: st.inicioAt,
+      finAt: st.finAt,
+      disponible,
       motivo,
       docentesLibresIds,
     });
@@ -399,29 +594,31 @@ export function calcularSlotsDia(opciones: OpcionesCalculoDia): DiaDisponibilida
     feriadoNombre: null,
     fueraDeRango,
     tieneBloqueHorario: true,
-    totalLibres: slots.filter((s) => s.disponible).length,
-    slots,
+    totalBloquesLibres:
+      libresPorTurno.manana + libresPorTurno.tarde + libresPorTurno.noche,
+    bloques,
+    libresPorTurno,
   };
 }
 
-export function calcularResumenMes(
+export function calcularResumenMesBloques(
   anio: number,
   mes: number,
   opcionesBase: Omit<OpcionesCalculoDia, "fecha">,
-): Record<string, DiaDisponibilidad> {
+): Record<string, DiaBloquesDisponibilidad> {
   const ultimoDia = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
-  const mapa: Record<string, DiaDisponibilidad> = {};
+  const mapa: Record<string, DiaBloquesDisponibilidad> = {};
 
   for (let d = 1; d <= ultimoDia; d++) {
     const fecha = `${anio}-${pad2(mes)}-${pad2(d)}`;
-    mapa[fecha] = calcularSlotsDia({ ...opcionesBase, fecha });
+    mapa[fecha] = calcularBloquesDia({ ...opcionesBase, fecha });
   }
 
   return mapa;
 }
 
-export function encontrarPrimerDiaDisponible(
-  resumen: Record<string, DiaDisponibilidad>,
+export function encontrarPrimerDiaConBloques(
+  resumen: Record<string, DiaBloquesDisponibilidad>,
   fechaPreferida?: string | null,
 ): string | null {
   if (fechaPreferida && resumen[fechaPreferida]) {
@@ -429,13 +626,144 @@ export function encontrarPrimerDiaDisponible(
   }
 
   const fechas = Object.keys(resumen).sort();
-  const conLibres = fechas.find((f) => resumen[f].totalLibres > 0);
+  const conLibres = fechas.find((f) => resumen[f].totalBloquesLibres > 0);
   if (conLibres) return conLibres;
 
   const conHorario = fechas.find(
     (f) => resumen[f].tieneBloqueHorario && !resumen[f].fueraDeRango,
   );
   return conHorario ?? fechas[0] ?? null;
+}
+
+export function calcularDisponibilidadTurnosPorModalidad(
+  opcionesBase: Omit<OpcionesCalculoDia, "modalidad">,
+): DisponibilidadTurnosPorModalidad {
+  const online = calcularBloquesDia({ ...opcionesBase, modalidad: "online" });
+  const sede = calcularBloquesDia({ ...opcionesBase, modalidad: "sede" });
+  const domicilio = calcularBloquesDia({
+    ...opcionesBase,
+    modalidad: "domicilio",
+  });
+
+  return {
+    porTurno: {
+      manana: {
+        online: online.libresPorTurno.manana,
+        sede: sede.libresPorTurno.manana,
+        domicilio: domicilio.libresPorTurno.manana,
+      },
+      tarde: {
+        online: online.libresPorTurno.tarde,
+        sede: sede.libresPorTurno.tarde,
+        domicilio: domicilio.libresPorTurno.tarde,
+      },
+      noche: {
+        online: online.libresPorTurno.noche,
+        sede: sede.libresPorTurno.noche,
+        domicilio: domicilio.libresPorTurno.noche,
+      },
+    },
+    totalPorModalidad: {
+      online: online.totalBloquesLibres,
+      sede: sede.totalBloquesLibres,
+      domicilio: domicilio.totalBloquesLibres,
+    },
+  };
+}
+
+export function validarRangoBloques(
+  dia: DiaBloquesDisponibilidad,
+  inicioHora: string,
+  finHora: string,
+  modalidad: ModalidadClase,
+  bufferTrasladoMin: number = 30,
+): ResultadoRangoBloques {
+  const mA = horaAMinutos(inicioHora);
+  const mB = horaAMinutos(finHora);
+  const startMin = Math.min(mA, mB);
+  const endStartMin = Math.max(mA, mB);
+  const duracionMin = endStartMin - startMin + PASO_BLOQUE_MIN;
+
+  const minReq = MIN_DURACION_POR_MODALIDAD[modalidad];
+  const iniStr = minutosAHora(startMin);
+  const finStr = minutosAHora(endStartMin);
+  const terminoStr = minutosAHora(endStartMin + PASO_BLOQUE_MIN);
+
+  const bufferMin = modalidad === "domicilio" ? bufferTrasladoMin : 0;
+  const inicioAt = `${dia.fecha}T${iniStr}:00${OFFSET_UYT}`;
+  const inicioMs = new Date(inicioAt).getTime();
+  const finMs = inicioMs + duracionMin * 60_000;
+  const finAt = new Date(finMs).toISOString();
+  const bloqueInicioAt = new Date(inicioMs - bufferMin * 60_000).toISOString();
+  const bloqueFinAt = new Date(finMs + bufferMin * 60_000).toISOString();
+
+  const vacioError = (error: string): ResultadoRangoBloques => ({
+    ok: false,
+    error,
+    inicioHora: iniStr,
+    finHora: finStr,
+    horaTermino: terminoStr,
+    duracionMin,
+    bloquesSeleccionados: [],
+    docentesComunesIds: [],
+    inicioAt,
+    finAt,
+    bloqueInicioAt,
+    bloqueFinAt,
+  });
+
+  if (duracionMin < minReq) {
+    return vacioError(
+      modalidad === "domicilio"
+        ? "A domicilio el mínimo obligatorio es 2 horas (4 bloques de 30 min)."
+        : "Elegí al menos 1 hora (2 bloques de 30 min).",
+    );
+  }
+
+  if (duracionMin > MAX_DURACION_MIN) {
+    return vacioError("Podés reservar hasta un máximo de 4 horas seguidas.");
+  }
+
+  const porMin = new Map(dia.bloques.map((b) => [b.minutosInicio, b]));
+  const seleccionados: string[] = [];
+  let docentesComunes: string[] | null = null;
+
+  for (let m = startMin; m <= endStartMin; m += PASO_BLOQUE_MIN) {
+    const b = porMin.get(m);
+    if (!b || !b.disponible) {
+      return vacioError(
+        `El bloque ${minutosAHora(m)} no está disponible dentro de ese rango.`,
+      );
+    }
+    seleccionados.push(b.hora);
+    if (docentesComunes === null) {
+      docentesComunes = [...b.docentesLibresIds];
+    } else {
+      docentesComunes = docentesComunes.filter((id) =>
+        b.docentesLibresIds.includes(id),
+      );
+    }
+  }
+
+  if (!docentesComunes || docentesComunes.length === 0) {
+    return vacioError(
+      "No hay un mismo docente disponible para cubrir todo el rango elegido.",
+    );
+  }
+
+  return {
+    ok: true,
+    inicioHora: iniStr,
+    finHora: finStr,
+    horaTermino: terminoStr,
+    duracionMin,
+    bloquesSeleccionados: seleccionados,
+    docentesComunesIds: docentesComunes,
+    inicioAt,
+    finAt,
+    bloqueInicioAt,
+    bloqueFinAt,
+  };
 }
 
 export function hayConflictoConIntervalos(
@@ -453,6 +781,11 @@ export function hayConflictoConIntervalos(
   const bloqueFinMs = finMs + bufferMin * 60_000;
 
   return ocupados.some((o) =>
-    solapa(bloqueIniMs, bloqueFinMs, new Date(o.inicio_at).getTime(), new Date(o.fin_at).getTime()),
+    solapa(
+      bloqueIniMs,
+      bloqueFinMs,
+      new Date(o.inicio_at).getTime(),
+      new Date(o.fin_at).getTime(),
+    ),
   );
 }

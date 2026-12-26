@@ -31,27 +31,41 @@ export interface PortalAgendaState {
   };
 }
 
-const agendarPortalSchema = z.object({
-  fecha: z.string().refine(esFechaISO, "Elegí una fecha válida."),
-  hora: z.string().refine(esHoraHHMM, "Elegí un horario válido."),
-  duracion_min: z.coerce
-    .number()
-    .int()
-    .refine((v) => v === 60 || v === 90 || v === 120, {
-      message: "Elegí una duración de 60, 90 o 120 minutos.",
-    }),
-  modalidad: z.enum(["online", "sede", "domicilio"]),
-  docente_id: z.string().uuid().optional().or(z.literal("")),
-  alumno_id: z.string().uuid().optional().or(z.literal("")),
-});
+const agendarPortalSchema = z
+  .object({
+    fecha: z.string().refine(esFechaISO, "Elegí una fecha válida."),
+    hora: z.string().refine(esHoraHHMM, "Elegí un horario válido."),
+    duracion_min: z.coerce
+      .number()
+      .int()
+      .refine((v) => v >= 60 && v <= 240 && v % 30 === 0, {
+        message: "Elegí una duración entre 1 h y 4 h en bloques de 30 minutos.",
+      }),
+    modalidad: z.enum(["online", "sede", "domicilio"]),
+    docente_id: z.string().uuid().optional().or(z.literal("")),
+    alumno_id: z.string().uuid().optional().or(z.literal("")),
+  })
+  .superRefine((data, ctx) => {
+    if (data.modalidad === "domicilio" && data.duracion_min < 120) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["duracion_min"],
+        message:
+          "Las clases a domicilio requieren un mínimo obligatorio de 2 horas (120 min).",
+      });
+    }
+  });
 
 function mapPortalAgendaError(msg: string | undefined): string {
   if (!msg) return "No pudimos confirmar tu reserva. Probá nuevamente.";
+  if (msg.includes("DOMICILIO_MINIMO_2H")) {
+    return "Las clases a domicilio requieren un mínimo obligatorio de 2 horas (4 bloques de 30 min).";
+  }
   if (msg.includes("SOLAPE_HORARIO") || msg.includes("clases_sin_solape")) {
     return "Ese horario acaba de ocuparse o choca con el margen de traslado de 30 min. Elegí otra franja.";
   }
   if (msg.includes("DOMICILIO_SIN_DIRECCION_VALIDADA")) {
-    return "Todavía no tenés una dirección validada para clases a domicilio. Coordiná primero con tu docente o elegí Online / La Blanqueada.";
+    return "Todavía no tenés una dirección validada para clases a domicilio. Coordiná primero con tu docente o elegí Zoom / En mi casa.";
   }
   if (msg.includes("FUERA_DE_DISPONIBILIDAD")) {
     return "Ese horario ya no está disponible para la modalidad elegida. Actualizá el almanaque y probá otra franja.";

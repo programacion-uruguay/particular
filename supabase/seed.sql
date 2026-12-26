@@ -340,7 +340,11 @@ insert into public.recursos_apps (id, tenant_id, titulo, descripcion, tipo, url_
   ('a9900000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'TAD Pila (LIFO)', 'Simulador visual de push, pop y top.', 'mini_app', '/apps/tad-pila/index.html', 'Estructuras', true)
 on conflict (id) do nothing;
 
--- 10. Disponibilidad semanal demo del docente Martín (Lunes a Viernes 15:00 a 21:00)
+-- 10. Disponibilidad semanal demo del docente Martín (L-V 15:00-21:00, Sáb 07:00-23:00 Zoom/Domicilio y 08:00-12:00 Sede)
 insert into public.disponibilidad_docente (tenant_id, docente_id, dia_semana, hora_inicio, hora_fin)
 select '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', d, '15:00'::time, '21:00'::time
 from generate_series(1, 5) as d;
+
+insert into public.disponibilidad_docente (tenant_id, docente_id, dia_semana, hora_inicio, hora_fin, modalidades) values
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 6, '07:00'::time, '23:00'::time, array['online', 'domicilio']::public.modalidad_clase[]),
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 6, '08:00'::time, '12:00'::time, array['sede']::public.modalidad_clase[]);

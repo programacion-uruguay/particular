@@ -8,6 +8,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import {
   anioMesDeFecha,
+  esDuracionValida,
   esFechaISO,
   esHoraHHMM,
   hoyMontevideoISO,
@@ -28,9 +29,12 @@ function parseModalidad(raw: string | undefined): ModalidadClase | undefined {
   return undefined;
 }
 
-function parseDuracion(raw: string | undefined): DuracionMin | undefined {
+function parseDuracion(
+  raw: string | undefined,
+  modalidad: ModalidadClase,
+): DuracionMin | undefined {
   const n = Number(raw);
-  if (n === 60 || n === 90 || n === 120) return n;
+  if (esDuracionValida(n, modalidad)) return n;
   return undefined;
 }
 
@@ -72,11 +76,12 @@ export default async function PortalAgendarPage({
     }
   }
 
+  const mod = parseModalidad(params.modalidad);
   const initialSelection: SeleccionInicialAgenda = {
     fecha: fechaPref,
     hora: esHoraHHMM(params.hora) ? params.hora : undefined,
-    modalidad: parseModalidad(params.modalidad),
-    duracion: parseDuracion(params.duracion),
+    modalidad: mod,
+    duracion: parseDuracion(params.duracion, mod ?? "online"),
   };
 
   const { desde, hasta } = rangoMesISO(anio, mes);

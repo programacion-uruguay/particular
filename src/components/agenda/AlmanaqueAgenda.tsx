@@ -15,26 +15,41 @@ import {
   Clock,
   Home,
   Loader2,
+  Moon,
   RefreshCw,
+  Sun,
+  Sunset,
   User,
   Video,
 } from "lucide-react";
 import {
+  MIN_DURACION_POR_MODALIDAD,
+  PASO_BLOQUE_MIN,
+  TURNOS_META,
+  TURNOS_ORDEN,
   anioMesDeFecha,
-  calcularResumenMes,
+  calcularBloquesDia,
+  calcularDisponibilidadTurnosPorModalidad,
+  calcularResumenMesBloques,
   construirGrillaMensual,
-  encontrarPrimerDiaDisponible,
+  encontrarPrimerDiaConBloques,
   esFechaISO,
   esHoraHHMM,
   etiquetaMesUY,
   formatearDiaLargoUY,
+  formatearDuracionCorta,
+  horaAMinutos,
   hoyMontevideoISO,
+  minutosAHora,
   rangoMesISO,
   sumarMeses,
+  turnoDeMinutos,
+  validarRangoBloques,
+  type BloqueHorario30,
   type DisponibilidadPayload,
   type DuracionMin,
   type ModalidadClase,
-  type SlotHorario,
+  type TurnoDia,
 } from "@/lib/almanaque";
 import type { PortalContextoAgendamiento } from "@/lib/agenda-server";
 import { agendarClasePortalAction } from "@/app/portal/actions";
@@ -63,18 +78,39 @@ const MODALIDADES: {
   id: ModalidadClase;
   label: string;
   corto: string;
+  sub: string;
   Icon: typeof Video;
 }[] = [
-  { id: "online", label: "Online (Zoom / Meet)", corto: "Online", Icon: Video },
-  { id: "sede", label: "La Blanqueada", corto: "Sede", Icon: Building2 },
-  { id: "domicilio", label: "A domicilio", corto: "Domicilio", Icon: Home },
+  {
+    id: "online",
+    label: "Zoom / Online",
+    corto: "Zoom",
+    sub: "Mín. 1 h",
+    Icon: Video,
+  },
+  {
+    id: "sede",
+    label: "En mi casa (La Blanqueada)",
+    corto: "En casa",
+    sub: "Mín. 1 h",
+    Icon: Building2,
+  },
+  {
+    id: "domicilio",
+    label: "A domicilio",
+    corto: "Domicilio",
+    sub: "Mín. 2 h · ±30m",
+    Icon: Home,
+  },
 ];
 
-const DURACIONES: { min: DuracionMin; label: string }[] = [
-  { min: 60, label: "60 min" },
-  { min: 90, label: "90 min" },
-  { min: 120, label: "120 min" },
-];
+const TURNO_ICONO: Record<TurnoDia, typeof Sun> = {
+  manana: Sun,
+  tarde: Sunset,
+  noche: Moon,
+};
+
+const QUICK_DURACIONES: number[] = [60, 90, 120, 150, 180, 240];
 
 const DIAS_SEMANA = ["L", "M", "X", "J", "V", "S", "D"];
 
@@ -130,29 +166,29 @@ export function AlmanaqueAgenda({
   const [modalidad, setModalidad] = useState<ModalidadClase>(
     initialSelection?.modalidad ?? "online",
   );
-  const [duracionMin, setDuracionMin] = useState<DuracionMin>(
-    initialSelection?.duracion ?? 60,
-  );
 
   const hoyISO = useMemo(() => hoyMontevideoISO(ahoraMs), [ahoraMs]);
   const { anio: anioHoy, mes: mesHoy } = useMemo(
     () => anioMesDeFecha(hoyISO),
     [hoyISO],
   );
-  const limiteMaxMes = useMemo(() => sumarMeses(anioHoy, mesHoy, 3), [anioHoy, mesHoy]);
+  const limiteMaxMes = useMemo(
+    () => sumarMeses(anioHoy, mesHoy, 3),
+    [anioHoy, mesHoy],
+  );
 
   const resumenMes = useMemo(
     () =>
-      calcularResumenMes(anio, mes, {
+      calcularResumenMesBloques(anio, mes, {
         disponibilidad: dataActual.disponibilidad,
         ocupados: dataActual.ocupados,
         feriados: dataActual.feriados,
         modalidad,
-        duracionMin,
         bufferTrasladoMin: dataActual.buffer_traslado_min ?? 30,
         docenteId: docenteId || null,
         misOcupados: mode === "portal" ? contexto?.mis_ocupados ?? [] : [],
-        alumnoId: mode === "portal" ? alumnoSeleccionado?.alumno_id ?? null : null,
+        alumnoId:
+          mode === "portal" ? alumnoSeleccionado?.alumno_id ?? null : null,
         ahoraMs,
       }),
     [
@@ -160,7 +196,6 @@ export function AlmanaqueAgenda({
       mes,
       dataActual,
       modalidad,
-      duracionMin,
       docenteId,
       mode,
       contexto,
@@ -174,15 +209,41 @@ export function AlmanaqueAgenda({
       initialSelection?.fecha && esFechaISO(initialSelection.fecha)
         ? initialSelection.fecha
         : null;
-    return encontrarPrimerDiaDisponible(resumenMes, pref);
+    return encontrarPrimerDiaConBloques(resumenMes, pref);
   });
 
-  const [horaSeleccionada, setHoraSeleccionada] = useState<string | null>(() => {
+  const [inicioHora, setInicioHora] = useState<string | null>(() => {
     if (initialSelection?.hora && esHoraHHMM(initialSelection.hora)) {
       return initialSelection.hora;
     }
     return null;
   });
+
+  const [finHora, setFinHora] = useState<string | null>(() => {
+    if (
+      initialSelection?.hora &&
+      esHoraHHMM(initialSelection.hora) &&
+      initialSelection?.duracion &&
+      initialSelection.duracion >= 60 &&
+      initialSelection.duracion % PASO_BLOQUE_MIN === 0
+    ) {
+      const finStart =
+        horaAMinutos(initialSelection.hora) +
+        initialSelection.duracion -
+        PASO_BLOQUE_MIN;
+      return minutosAHora(finStart);
+    }
+    return null;
+  });
+
+  const [hoverHora, setHoverHora] = useState<string | null>(null);
+  const [turnoFiltro, setTurnoFiltro] = useState<TurnoDia | "todos">(() => {
+    if (initialSelection?.hora && esHoraHHMM(initialSelection.hora)) {
+      return turnoDeMinutos(horaAMinutos(initialSelection.hora));
+    }
+    return "manana";
+  });
+  const [avisoRango, setAvisoRango] = useState<string | null>(null);
 
   const [feedback, setFeedback] = useState<{
     tipo: "ok" | "error";
@@ -196,16 +257,55 @@ export function AlmanaqueAgenda({
   const fechaActiva =
     fechaSeleccionada && resumenMes[fechaSeleccionada]
       ? fechaSeleccionada
-      : encontrarPrimerDiaDisponible(resumenMes);
+      : encontrarPrimerDiaConBloques(resumenMes);
   const diaActivo = fechaActiva ? resumenMes[fechaActiva] : null;
 
-  const slotActivo: SlotHorario | null = useMemo(() => {
-    if (!diaActivo || !horaSeleccionada) return null;
-    return (
-      diaActivo.slots.find((s) => s.hora === horaSeleccionada && s.disponible) ??
-      null
-    );
-  }, [diaActivo, horaSeleccionada]);
+  // Disponibilidad comparada por turno (Mañana / Tarde / Noche) para las 3 modalidades
+  const disponibilidadTurnos = useMemo(() => {
+    if (!fechaActiva) return null;
+    return calcularDisponibilidadTurnosPorModalidad({
+      fecha: fechaActiva,
+      disponibilidad: dataActual.disponibilidad,
+      ocupados: dataActual.ocupados,
+      feriados: dataActual.feriados,
+      bufferTrasladoMin: dataActual.buffer_traslado_min ?? 30,
+      docenteId: docenteId || null,
+      misOcupados: mode === "portal" ? contexto?.mis_ocupados ?? [] : [],
+      alumnoId:
+        mode === "portal" ? alumnoSeleccionado?.alumno_id ?? null : null,
+      ahoraMs,
+    });
+  }, [
+    fechaActiva,
+    dataActual,
+    docenteId,
+    mode,
+    contexto,
+    alumnoSeleccionado,
+    ahoraMs,
+  ]);
+
+  const bufferMin = dataActual.buffer_traslado_min ?? 30;
+
+  const rangoValidado = useMemo(() => {
+    if (!diaActivo || !inicioHora || !finHora) return null;
+    return validarRangoBloques(diaActivo, inicioHora, finHora, modalidad, bufferMin);
+  }, [diaActivo, inicioHora, finHora, modalidad, bufferMin]);
+
+  const rangoActivo = rangoValidado?.ok ? rangoValidado : null;
+
+  // Previsualización al pasar el cursor tras elegir inicio
+  const rangoPreview = useMemo(() => {
+    if (!diaActivo || !inicioHora || finHora || !hoverHora) return null;
+    const res = validarRangoBloques(diaActivo, inicioHora, hoverHora, modalidad, bufferMin);
+    return res.ok ? new Set(res.bloquesSeleccionados) : null;
+  }, [diaActivo, inicioHora, finHora, hoverHora, modalidad, bufferMin]);
+
+  const seleccionadosSet = useMemo(() => {
+    if (rangoActivo) return new Set(rangoActivo.bloquesSeleccionados);
+    if (inicioHora) return new Set([inicioHora]);
+    return new Set<string>();
+  }, [rangoActivo, inicioHora]);
 
   const puedeIrAtras =
     anio > anioHoy || (anio === anioHoy && mes > mesHoy);
@@ -223,6 +323,107 @@ export function AlmanaqueAgenda({
     mode === "portal" &&
     Boolean(alumnoSeleccionado) &&
     alumnoSeleccionado!.saldo_horas <= 0;
+
+  const minDuracionMod = MIN_DURACION_POR_MODALIDAD[modalidad];
+
+  function limpiarSeleccion() {
+    setInicioHora(null);
+    setFinHora(null);
+    setHoverHora(null);
+    setAvisoRango(null);
+  }
+
+  function seleccionarPrimerTurnoConLugar(
+    fecha: string,
+    payload: DisponibilidadPayload,
+    mod: ModalidadClase,
+    nowVal: number,
+  ) {
+    const info = calcularBloquesDia({
+      fecha,
+      disponibilidad: payload.disponibilidad,
+      ocupados: payload.ocupados,
+      feriados: payload.feriados,
+      modalidad: mod,
+      bufferTrasladoMin: payload.buffer_traslado_min ?? 30,
+      docenteId: docenteId || null,
+      misOcupados: mode === "portal" ? contexto?.mis_ocupados ?? [] : [],
+      alumnoId:
+        mode === "portal" ? alumnoSeleccionado?.alumno_id ?? null : null,
+      ahoraMs: nowVal,
+    });
+    if (info.libresPorTurno.manana > 0) setTurnoFiltro("manana");
+    else if (info.libresPorTurno.tarde > 0) setTurnoFiltro("tarde");
+    else if (info.libresPorTurno.noche > 0) setTurnoFiltro("noche");
+  }
+
+  function handleClickBloque(bloque: BloqueHorario30) {
+    if (!bloque.disponible || !diaActivo) return;
+    setFeedback(null);
+    setAvisoRango(null);
+
+    // 1. Si no hay inicio o ya hay un rango completo -> arrancar nueva selección
+    if (!inicioHora || finHora) {
+      setInicioHora(bloque.hora);
+      setFinHora(null);
+      setHoverHora(null);
+      return;
+    }
+
+    // 2. Si tocó el mismo bloque de inicio -> limpiar
+    if (bloque.hora === inicioHora) {
+      limpiarSeleccion();
+      return;
+    }
+
+    // 3. Intentar cerrar rango [inicioHora, bloque.hora] rellenando bloques internos
+    const res = validarRangoBloques(
+      diaActivo,
+      inicioHora,
+      bloque.hora,
+      modalidad,
+      bufferMin,
+    );
+
+    if (res.ok) {
+      setInicioHora(res.inicioHora);
+      setFinHora(res.finHora);
+      setHoverHora(null);
+      return;
+    }
+
+    // Si el error es por duración mínima/máxima, mantenemos inicioHora y mostramos aviso claro
+    if (
+      res.duracionMin < minDuracionMod ||
+      res.duracionMin > 240
+    ) {
+      setAvisoRango(res.error ?? "Elegí un rango válido.");
+      return;
+    }
+
+    // Si había un bloque ocupado en el medio, reiniciamos desde el bloque recién tocado
+    setInicioHora(bloque.hora);
+    setFinHora(null);
+    setAvisoRango(
+      "Había un bloque no disponible en el medio; empezamos una nueva selección desde " +
+        bloque.hora +
+        ".",
+    );
+  }
+
+  function handleQuickDuracion(durMin: number) {
+    if (!diaActivo || !inicioHora) return;
+    const finStartMin = horaAMinutos(inicioHora) + durMin - PASO_BLOQUE_MIN;
+    const finH = minutosAHora(finStartMin);
+    const res = validarRangoBloques(diaActivo, inicioHora, finH, modalidad, bufferMin);
+    if (res.ok) {
+      setFinHora(res.finHora);
+      setAvisoRango(null);
+      setFeedback(null);
+    } else {
+      setAvisoRango(res.error ?? "No hay bloques contiguos suficientes.");
+    }
+  }
 
   async function fetchMes(
     targetAnio: number,
@@ -276,46 +477,52 @@ export function AlmanaqueAgenda({
 
   async function navegarMes(targetAnio: number, targetMes: number, forzar = false) {
     setFeedback(null);
+    limpiarSeleccion();
     const nuevoAhora = Date.now();
     setAhoraMs(nuevoAhora);
     setAnio(targetAnio);
     setMes(targetMes);
-    setHoraSeleccionada(null);
 
     const payload = await fetchMes(targetAnio, targetMes, forzar);
     if (payload) {
-      const nuevoResumen = calcularResumenMes(targetAnio, targetMes, {
+      const nuevoResumen = calcularResumenMesBloques(targetAnio, targetMes, {
         disponibilidad: payload.disponibilidad,
         ocupados: payload.ocupados,
         feriados: payload.feriados,
         modalidad,
-        duracionMin,
         bufferTrasladoMin: payload.buffer_traslado_min ?? 30,
         docenteId: docenteId || null,
         misOcupados: mode === "portal" ? contexto?.mis_ocupados ?? [] : [],
-        alumnoId: mode === "portal" ? alumnoSeleccionado?.alumno_id ?? null : null,
+        alumnoId:
+          mode === "portal" ? alumnoSeleccionado?.alumno_id ?? null : null,
         ahoraMs: nuevoAhora,
       });
-      setFechaSeleccionada((prev) =>
-        prev && nuevoResumen[prev] ? prev : encontrarPrimerDiaDisponible(nuevoResumen),
-      );
+      const proximaFecha =
+        fechaSeleccionada && nuevoResumen[fechaSeleccionada]
+          ? fechaSeleccionada
+          : encontrarPrimerDiaConBloques(nuevoResumen);
+      setFechaSeleccionada(proximaFecha);
+      if (proximaFecha) {
+        seleccionarPrimerTurnoConLugar(proximaFecha, payload, modalidad, nuevoAhora);
+      }
     }
   }
 
   function handleConfirmarPortal() {
-    if (!fechaActiva || !slotActivo || faltaDomicilio) return;
+    if (!fechaActiva || !rangoActivo || faltaDomicilio) return;
 
     setFeedback(null);
     const fd = new FormData();
     fd.set("fecha", fechaActiva);
-    fd.set("hora", slotActivo.hora);
-    fd.set("duracion_min", String(duracionMin));
+    fd.set("hora", rangoActivo.inicioHora);
+    fd.set("duracion_min", String(rangoActivo.duracionMin));
     fd.set("modalidad", modalidad);
 
-    // Si hay docente explícito elegido se usa; si no, y el slot tiene un único docente libre,
-    // también se envía para evitar ambigüedad.
     const docenteElegido =
-      docenteId || (slotActivo.docentesLibresIds.length === 1 ? slotActivo.docentesLibresIds[0] : "");
+      docenteId ||
+      (rangoActivo.docentesComunesIds.length === 1
+        ? rangoActivo.docentesComunesIds[0]
+        : "");
     if (docenteElegido) fd.set("docente_id", docenteElegido);
     if (alumnoSeleccionado?.alumno_id) {
       fd.set("alumno_id", alumnoSeleccionado.alumno_id);
@@ -334,7 +541,7 @@ export function AlmanaqueAgenda({
       }
 
       const detalle = res.clase
-        ? `${formatearFechaHoraUY(res.clase.inicio_at)} – ${formatearHoraUY(res.clase.fin_at)} (${duracionMin} min · ${MODALIDADES.find((m) => m.id === modalidad)?.corto ?? modalidad})`
+        ? `${formatearFechaHoraUY(res.clase.inicio_at)} – ${formatearHoraUY(res.clase.fin_at)} (${formatearDuracionCorta(rangoActivo.duracionMin)} · ${MODALIDADES.find((m) => m.id === modalidad)?.corto ?? modalidad})`
         : undefined;
 
       setFeedback({
@@ -342,7 +549,7 @@ export function AlmanaqueAgenda({
         mensaje: res.message ?? "¡Clase reservada correctamente!",
         detalle,
       });
-      setHoraSeleccionada(null);
+      limpiarSeleccion();
       setAhoraMs(Date.now());
       await fetchMes(anio, mes, true);
       router.refresh();
@@ -352,149 +559,195 @@ export function AlmanaqueAgenda({
   const queryPublica = useMemo(() => {
     const p = new URLSearchParams();
     if (fechaActiva) p.set("fecha", fechaActiva);
-    if (slotActivo) p.set("hora", slotActivo.hora);
+    if (rangoActivo) {
+      p.set("hora", rangoActivo.inicioHora);
+      p.set("duracion", String(rangoActivo.duracionMin));
+    } else if (inicioHora) {
+      p.set("hora", inicioHora);
+    }
     p.set("modalidad", modalidad);
-    p.set("duracion", String(duracionMin));
     return p.toString();
-  }, [fechaActiva, slotActivo, modalidad, duracionMin]);
+  }, [fechaActiva, rangoActivo, inicioHora, modalidad]);
 
   const gcal = dataActual.google_calendar;
   const sinHorariosCargados = dataActual.disponibilidad.length === 0;
 
+  const turnosVisibles: TurnoDia[] =
+    turnoFiltro === "todos" ? TURNOS_ORDEN : [turnoFiltro];
+
+  const bloquesPorTurno = useMemo(() => {
+    const map: Record<TurnoDia, BloqueHorario30[]> = {
+      manana: [],
+      tarde: [],
+      noche: [],
+    };
+    if (!diaActivo) return map;
+    for (const b of diaActivo.bloques) {
+      map[b.turno].push(b);
+    }
+    return map;
+  }, [diaActivo]);
+
+  function renderChipBloque(bloque: BloqueHorario30) {
+    const esInicio =
+      rangoActivo
+        ? bloque.hora === rangoActivo.inicioHora
+        : inicioHora === bloque.hora;
+    const esFin = rangoActivo ? bloque.hora === rangoActivo.finHora : false;
+    const estaSeleccionado = seleccionadosSet.has(bloque.hora);
+    const esInterno = estaSeleccionado && !esInicio && !esFin;
+    const enPreview = !rangoActivo && Boolean(rangoPreview?.has(bloque.hora));
+
+    const etiquetaBloqueo =
+      bloque.motivo === "alumno_ocupado"
+        ? "Tu clase"
+        : bloque.motivo === "traslado"
+          ? "Traslado"
+          : bloque.motivo === "insuficiente"
+            ? modalidad === "domicilio"
+              ? "< 2 h"
+              : "< 1 h"
+            : bloque.motivo === "pasado"
+              ? "Cerrado"
+              : bloque.motivo === "fuera_rango"
+                ? "Fuera"
+                : "Ocupado";
+
+    return (
+      <button
+        key={bloque.hora}
+        type="button"
+        disabled={!bloque.disponible}
+        onClick={() => handleClickBloque(bloque)}
+        onMouseEnter={() => {
+          if (inicioHora && !finHora && bloque.disponible) {
+            setHoverHora(bloque.hora);
+          }
+        }}
+        onMouseLeave={() => {
+          if (hoverHora) setHoverHora(null);
+        }}
+        title={
+          bloque.disponible
+            ? `${bloque.hora} – ${bloque.horaFin}`
+            : `${bloque.hora} (${etiquetaBloqueo})`
+        }
+        className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1.5 py-1.5 font-mono text-xs font-semibold transition ${
+          esInicio || esFin
+            ? "border-accent bg-accent text-white shadow-xs"
+            : esInterno
+              ? "border-accent bg-accent/15 text-accent"
+              : enPreview
+                ? "border-accent/60 bg-accent/10 text-accent"
+                : bloque.disponible
+                  ? "border-border bg-surface text-foreground hover:border-accent hover:bg-accent/5"
+                  : bloque.motivo === "traslado"
+                    ? "cursor-not-allowed border-amber-200 bg-amber-50/60 text-amber-800/80"
+                    : "cursor-not-allowed border-border/60 bg-surface-muted/70 text-muted/70 line-through"
+        }`}
+      >
+        <span>{bloque.hora}</span>
+        {esInicio && rangoActivo ? (
+          <span className="font-sans text-[9px] font-medium leading-none opacity-90">
+            Inicio
+          </span>
+        ) : esFin && rangoActivo ? (
+          <span className="font-sans text-[9px] font-medium leading-none opacity-90">
+            Fin ({bloque.horaFin})
+          </span>
+        ) : esInterno ? (
+          <span className="font-sans text-[9px] font-medium leading-none">
+            •
+          </span>
+        ) : !bloque.disponible &&
+          (bloque.motivo === "traslado" ||
+            bloque.motivo === "alumno_ocupado" ||
+            bloque.motivo === "insuficiente") ? (
+          <span className="font-sans text-[9px] font-medium leading-none no-underline">
+            {etiquetaBloqueo}
+          </span>
+        ) : null}
+      </button>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {/* Barra de filtros y contexto */}
-      <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
-            {mode === "portal" && alumnos.length > 1 ? (
-              <div className="min-w-[180px] space-y-1.5">
-                <label
-                  htmlFor="alm-alumno"
-                  className="flex items-center gap-1.5 text-xs font-medium text-muted"
-                >
-                  <User className="h-3.5 w-3.5" aria-hidden="true" />
-                  Alumno
-                </label>
-                <select
-                  id="alm-alumno"
-                  value={alumnoSeleccionado?.alumno_id ?? ""}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setAlumnoId(nextId);
-                    setHoraSeleccionada(null);
-                    setFeedback(null);
-                    const al = alumnos.find((a) => a.alumno_id === nextId);
-                    if (
-                      al?.docente_preferido_id &&
-                      docentesDisponibles.some((d) => d.id === al.docente_preferido_id)
-                    ) {
-                      setDocenteId(al.docente_preferido_id);
-                    }
-                  }}
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-accent"
-                >
-                  {alumnos.map((a) => (
-                    <option key={a.alumno_id} value={a.alumno_id}>
-                      {a.nombre_completo} · {formatearHoras(a.saldo_horas)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
+      {/* Barra superior opcional (alumno, docente, sync Google Calendar) */}
+      {(mode === "portal" && alumnos.length > 1) ||
+      docentesDisponibles.length > 1 ||
+      gcal?.habilitado ? (
+        <div className="rounded-2xl border border-border bg-surface p-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              {mode === "portal" && alumnos.length > 1 ? (
+                <div className="min-w-[200px] space-y-1">
+                  <label
+                    htmlFor="alm-alumno"
+                    className="flex items-center gap-1.5 text-xs font-medium text-muted"
+                  >
+                    <User className="h-3.5 w-3.5" aria-hidden="true" />
+                    Alumno
+                  </label>
+                  <select
+                    id="alm-alumno"
+                    value={alumnoSeleccionado?.alumno_id ?? ""}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setAlumnoId(nextId);
+                      limpiarSeleccion();
+                      setFeedback(null);
+                      const al = alumnos.find((a) => a.alumno_id === nextId);
+                      if (
+                        al?.docente_preferido_id &&
+                        docentesDisponibles.some(
+                          (d) => d.id === al.docente_preferido_id,
+                        )
+                      ) {
+                        setDocenteId(al.docente_preferido_id);
+                      }
+                    }}
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-accent"
+                  >
+                    {alumnos.map((a) => (
+                      <option key={a.alumno_id} value={a.alumno_id}>
+                        {a.nombre_completo} · {formatearHoras(a.saldo_horas)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
 
-            {docentesDisponibles.length > 1 ? (
-              <div className="min-w-[180px] space-y-1.5">
-                <label
-                  htmlFor="alm-docente"
-                  className="block text-xs font-medium text-muted"
-                >
-                  Docente
-                </label>
-                <select
-                  id="alm-docente"
-                  value={docenteId}
-                  onChange={(e) => {
-                    setDocenteId(e.target.value);
-                    setHoraSeleccionada(null);
-                    setFeedback(null);
-                  }}
-                  className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-accent"
-                >
-                  <option value="">Cualquier docente disponible</option>
-                  {docentesDisponibles.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {/* Modalidad */}
-            <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-              <span className="block text-xs font-medium text-muted">
-                Modalidad
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {MODALIDADES.map(({ id, corto, Icon }) => {
-                  const activo = modalidad === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => {
-                        setModalidad(id);
-                        setHoraSeleccionada(null);
-                        setFeedback(null);
-                      }}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium whitespace-nowrap transition ${
-                        activo
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border bg-surface text-foreground hover:bg-surface-muted"
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{corto}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {docentesDisponibles.length > 1 ? (
+                <div className="min-w-[190px] space-y-1">
+                  <label
+                    htmlFor="alm-docente"
+                    className="block text-xs font-medium text-muted"
+                  >
+                    Docente
+                  </label>
+                  <select
+                    id="alm-docente"
+                    value={docenteId}
+                    onChange={(e) => {
+                      setDocenteId(e.target.value);
+                      limpiarSeleccion();
+                      setFeedback(null);
+                    }}
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm text-foreground outline-none transition focus:border-accent"
+                  >
+                    <option value="">Cualquier docente disponible</option>
+                    {docentesDisponibles.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
             </div>
 
-            {/* Duración */}
-            <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-muted">
-                Duración
-              </span>
-              <div className="grid grid-cols-3 gap-1.5">
-                {DURACIONES.map((d) => {
-                  const activo = duracionMin === d.min;
-                  return (
-                    <button
-                      key={d.min}
-                      type="button"
-                      onClick={() => {
-                        setDuracionMin(d.min);
-                        setHoraSeleccionada(null);
-                        setFeedback(null);
-                      }}
-                      className={`rounded-xl border px-3 py-2 font-mono text-xs font-medium whitespace-nowrap transition ${
-                        activo
-                          ? "border-accent bg-accent text-white"
-                          : "border-border bg-surface text-foreground hover:bg-surface-muted"
-                      }`}
-                    >
-                      {d.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {gcal?.habilitado ? (
-            <div className="flex shrink-0 items-center">
+            {gcal?.habilitado ? (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
                   gcal.sincronizado
@@ -512,10 +765,10 @@ export function AlmanaqueAgenda({
                   ? "Google Calendar sincronizado"
                   : "Sincronización externa no disponible"}
               </span>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {sinHorariosCargados ? (
         <div className="rounded-2xl border border-border bg-surface p-6 text-center text-sm text-muted">
@@ -528,7 +781,7 @@ export function AlmanaqueAgenda({
       ) : (
         <div className="grid gap-4 lg:grid-cols-12">
           {/* Columna izquierda: Almanaque mensual */}
-          <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 lg:col-span-7">
+          <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 lg:col-span-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -622,7 +875,8 @@ export function AlmanaqueAgenda({
                 const info = resumenMes[celda.fecha];
                 const esHoy = celda.fecha === hoyISO;
                 const seleccionada = celda.fecha === fechaActiva;
-                const tieneLibres = (info?.totalLibres ?? 0) > 0;
+                const cantBloques = info?.totalBloquesLibres ?? 0;
+                const tieneLibres = cantBloques > 0;
                 const esFeriado = Boolean(info?.esFeriado);
                 const sinClase = !info?.tieneBloqueHorario || info.fueraDeRango;
 
@@ -632,14 +886,20 @@ export function AlmanaqueAgenda({
                     type="button"
                     onClick={() => {
                       setFechaSeleccionada(celda.fecha);
-                      setHoraSeleccionada(null);
+                      limpiarSeleccion();
                       setFeedback(null);
+                      seleccionarPrimerTurnoConLugar(
+                        celda.fecha,
+                        dataActual,
+                        modalidad,
+                        ahoraMs,
+                      );
                     }}
                     aria-label={`${formatearDiaLargoUY(celda.fecha)}${
                       esFeriado
                         ? `, feriado ${info?.feriadoNombre ?? ""}`
                         : tieneLibres
-                          ? `, ${info?.totalLibres} horarios libres`
+                          ? `, ${cantBloques} bloques de 30 min libres`
                           : ", sin horarios libres"
                     }`}
                     className={`flex min-h-[48px] flex-col items-center justify-between rounded-xl border p-1.5 text-center transition sm:min-h-[58px] ${
@@ -687,7 +947,7 @@ export function AlmanaqueAgenda({
                             }`}
                             aria-hidden="true"
                           />
-                          {info?.totalLibres}
+                          {cantBloques}
                         </span>
                       ) : info?.tieneBloqueHorario && !info.fueraDeRango ? (
                         <span
@@ -709,54 +969,212 @@ export function AlmanaqueAgenda({
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border pt-3 text-[11px] text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                Horarios libres
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-border" aria-hidden="true" />
-                Completo
+                Bloques de 30m libres ({MODALIDADES.find((m) => m.id === modalidad)?.corto})
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm bg-amber-300" aria-hidden="true" />
-                Feriado
+                Feriado / Traslado
               </span>
               <span className="font-mono">America/Montevideo</span>
             </div>
           </div>
 
-          {/* Columna derecha: Horarios del día y confirmación */}
-          <div className="flex flex-col rounded-2xl border border-border bg-surface p-4 sm:p-5 lg:col-span-5">
+          {/* Columna derecha: 1) Turno -> 2) Modalidad -> 3) Bloques de 30 min -> 4) Resumen */}
+          <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5 lg:col-span-6">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                  Horarios disponibles
+                  Elegí turno, modalidad y bloques
                 </p>
                 <h3 className="mt-0.5 text-base font-semibold text-foreground">
                   {fechaActiva ? formatearDiaLargoUY(fechaActiva) : "Elegí un día"}
                 </h3>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 font-mono text-[11px] font-medium text-muted">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 font-mono text-[11px] font-medium text-muted">
                 <Clock className="h-3 w-3" aria-hidden="true" />
-                {duracionMin} min
+                Bloques 30 min
               </span>
             </div>
 
+            {/* PASO 1: Turnos del día (Mañana / Tarde / Noche / Todo) */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  1 · Turno
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTurnoFiltro(turnoFiltro === "todos" ? "manana" : "todos")}
+                  className="text-[11px] font-medium text-accent hover:underline"
+                >
+                  {turnoFiltro === "todos" ? "Ver por turno" : "Ver todo el día"}
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {TURNOS_ORDEN.map((t) => {
+                  const meta = TURNOS_META[t];
+                  const Icon = TURNO_ICONO[t];
+                  const activo = turnoFiltro === t;
+                  const resumenTurno = disponibilidadTurnos?.porTurno[t];
+                  const hayZoom = (resumenTurno?.online ?? 0) > 0;
+                  const haySede = (resumenTurno?.sede ?? 0) > 0;
+                  const hayDom = (resumenTurno?.domicilio ?? 0) > 0;
+                  const hayAlgo = hayZoom || haySede || hayDom;
+
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTurnoFiltro(t)}
+                      className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
+                        activo
+                          ? "border-foreground bg-foreground text-background"
+                          : hayAlgo
+                            ? "border-border bg-surface text-foreground hover:border-accent/50 hover:bg-surface-muted/50"
+                            : "border-border/60 bg-surface-muted/40 text-muted"
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-semibold">
+                          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {meta.label}
+                        </span>
+                      </div>
+                      <span
+                        className={`mt-0.5 font-mono text-[10px] ${
+                          activo ? "text-background/80" : "text-muted"
+                        }`}
+                      >
+                        {meta.rangoLabel}
+                      </span>
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {hayAlgo ? (
+                          <>
+                            {hayZoom ? (
+                              <span
+                                className={`rounded px-1 py-0.5 text-[9px] font-medium leading-none ${
+                                  activo
+                                    ? "bg-white/20 text-white"
+                                    : "bg-blue-50 text-blue-700"
+                                }`}
+                              >
+                                Zoom
+                              </span>
+                            ) : null}
+                            {haySede ? (
+                              <span
+                                className={`rounded px-1 py-0.5 text-[9px] font-medium leading-none ${
+                                  activo
+                                    ? "bg-white/20 text-white"
+                                    : "bg-emerald-50 text-emerald-700"
+                                }`}
+                              >
+                                Casa
+                              </span>
+                            ) : null}
+                            {hayDom ? (
+                              <span
+                                className={`rounded px-1 py-0.5 text-[9px] font-medium leading-none ${
+                                  activo
+                                    ? "bg-white/20 text-white"
+                                    : "bg-amber-50 text-amber-800"
+                                }`}
+                              >
+                                Dom.
+                              </span>
+                            ) : null}
+                          </>
+                        ) : (
+                          <span
+                            className={`text-[9px] ${
+                              activo ? "text-background/70" : "text-muted/80"
+                            }`}
+                          >
+                            Sin turnos
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* PASO 2: Modalidad disponible */}
+            <div className="space-y-1.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                2 · Modalidad disponible
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {MODALIDADES.map(({ id, corto, sub, Icon }) => {
+                  const activo = modalidad === id;
+                  const countEnTurno =
+                    turnoFiltro === "todos"
+                      ? disponibilidadTurnos?.totalPorModalidad[id] ?? 0
+                      : disponibilidadTurnos?.porTurno[turnoFiltro][id] ?? 0;
+
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        setModalidad(id);
+                        limpiarSeleccion();
+                        setFeedback(null);
+                      }}
+                      className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
+                        activo
+                          ? "border-accent bg-accent/5 text-foreground ring-1 ring-accent"
+                          : "border-border bg-surface text-foreground hover:bg-surface-muted/60"
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-1">
+                        <Icon
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            activo ? "text-accent" : "text-muted"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none ${
+                            countEnTurno > 0
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-surface-muted text-muted"
+                          }`}
+                        >
+                          {countEnTurno}
+                        </span>
+                      </div>
+                      <span className="mt-1.5 text-xs font-semibold leading-tight whitespace-nowrap">
+                        {corto}
+                      </span>
+                      <span className="mt-0.5 text-[10px] leading-tight text-muted">
+                        {sub}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {modalidad === "domicilio" ? (
-              <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
-                A domicilio reserva automáticamente ±{dataActual.buffer_traslado_min ?? 30} min
-                de traslado antes y después de la clase.
+              <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                <strong>A domicilio:</strong> mínimo obligatorio{" "}
+                <strong>2 horas</strong> (4 bloques de 30 min) y{" "}
+                <strong>±{bufferMin} min libres</strong> antes y después para traslado.
               </p>
             ) : null}
 
             {faltaDomicilio ? (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
+                className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs text-amber-900"
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   Este alumno todavía no tiene dirección validada para clases a domicilio.
-                  Elegí <strong>Online</strong> o <strong>La Blanqueada</strong>, o pedile
-                  a tu docente que valide tu domicilio.
+                  Elegí <strong>Zoom</strong> o <strong>En casa</strong>, o pedile a tu docente
+                  que valide tu domicilio.
                 </span>
               </div>
             ) : null}
@@ -764,7 +1182,7 @@ export function AlmanaqueAgenda({
             {feedback ? (
               <div
                 role={feedback.tipo === "ok" ? "status" : "alert"}
-                className={`mt-3 rounded-xl border px-3.5 py-3 text-xs leading-relaxed ${
+                className={`rounded-xl border px-3.5 py-3 text-xs leading-relaxed ${
                   feedback.tipo === "ok"
                     ? "border-emerald-200 bg-emerald-50 text-emerald-900"
                     : "border-red-200 bg-red-50 text-red-800"
@@ -772,9 +1190,15 @@ export function AlmanaqueAgenda({
               >
                 <div className="flex items-start gap-2">
                   {feedback.tipo === "ok" ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+                    <AlertTriangle
+                      className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+                      aria-hidden="true"
+                    />
                   )}
                   <div>
                     <p className="font-semibold">{feedback.mensaje}</p>
@@ -786,8 +1210,70 @@ export function AlmanaqueAgenda({
               </div>
             ) : null}
 
-            {/* Grilla de horarios */}
-            <div className="mt-4 flex-1">
+            {/* PASO 3: Grilla de bloques de 30 min (inicio -> fin selecciona internos) */}
+            <div className="flex-1 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  3 · Bloques de 30 min (inicio → fin)
+                </span>
+                {inicioHora ? (
+                  <button
+                    type="button"
+                    onClick={limpiarSeleccion}
+                    className="text-[11px] font-medium text-muted underline hover:text-foreground"
+                  >
+                    Limpiar selección
+                  </button>
+                ) : null}
+              </div>
+
+              {inicioHora && !rangoActivo ? (
+                <div className="space-y-2 rounded-xl border border-accent/30 bg-accent/5 p-2.5 text-xs text-foreground">
+                  <p>
+                    Inicio: <strong className="font-mono">{inicioHora}</strong> · Tocá el{" "}
+                    <strong>último bloque de 30 min</strong> (se marcan solos los internos)
+                    {modalidad === "domicilio"
+                      ? ` — mín. 2 h (desde ${minutosAHora(horaAMinutos(inicioHora) + 90)})`
+                      : ` — mín. 1 h (desde ${minutosAHora(horaAMinutos(inicioHora) + 30)})`}
+                    :
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_DURACIONES.filter((d) => d >= minDuracionMod).map((dur) => {
+                      const finStart = horaAMinutos(inicioHora) + dur - PASO_BLOQUE_MIN;
+                      const ok =
+                        diaActivo !== null &&
+                        validarRangoBloques(
+                          diaActivo,
+                          inicioHora,
+                          minutosAHora(finStart),
+                          modalidad,
+                          bufferMin,
+                        ).ok;
+                      return (
+                        <button
+                          key={dur}
+                          type="button"
+                          disabled={!ok}
+                          onClick={() => handleQuickDuracion(dur)}
+                          className="rounded-lg border border-border bg-surface px-2.5 py-1 font-mono text-[11px] font-semibold text-foreground transition hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {formatearDuracionCorta(dur)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {avisoRango ? (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                >
+                  {avisoRango}
+                </p>
+              ) : null}
+
               {!diaActivo ? null : diaActivo.esFeriado ? (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-6 text-center text-sm text-amber-900">
                   <p className="font-semibold">Día feriado</p>
@@ -798,78 +1284,87 @@ export function AlmanaqueAgenda({
                   </p>
                 </div>
               ) : !diaActivo.tieneBloqueHorario ? (
-                <div className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-muted">
+                <div className="rounded-xl bg-surface-muted px-4 py-6 text-center text-xs text-muted">
                   Sin horarios habilitados para{" "}
                   <strong className="text-foreground">
-                    {MODALIDADES.find((m) => m.id === modalidad)?.corto}
+                    {MODALIDADES.find((m) => m.id === modalidad)?.label}
                   </strong>{" "}
-                  este día. Probá otra fecha en el almanaque.
+                  este día. Probá otra modalidad o elegí otra fecha.
                 </div>
               ) : diaActivo.fueraDeRango ? (
-                <div className="rounded-xl bg-surface-muted px-4 py-6 text-center text-sm text-muted">
-                  Esta fecha está fuera del rango habilitado para reservas (hasta 90 días hacia adelante).
+                <div className="rounded-xl bg-surface-muted px-4 py-6 text-center text-xs text-muted">
+                  Esta fecha está fuera del rango habilitado para reservas (hasta 90 días).
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
-                  {diaActivo.slots.map((slot) => {
-                    const seleccionado = slotActivo?.hora === slot.hora;
-                    const etiquetaBloqueo =
-                      slot.motivo === "alumno_ocupado"
-                        ? "Ya tenés clase"
-                        : slot.motivo === "pasado"
-                          ? "Cerrado"
-                          : slot.motivo === "fuera_rango"
-                            ? "No habilitado"
-                            : "Ocupado";
+                <div className="space-y-3">
+                  {turnosVisibles.map((t) => {
+                    const lista = bloquesPorTurno[t];
+                    const meta = TURNOS_META[t];
+                    const Icon = TURNO_ICONO[t];
 
                     return (
-                      <button
-                        key={slot.hora}
-                        type="button"
-                        disabled={!slot.disponible}
-                        onClick={() => {
-                          setHoraSeleccionada(slot.hora);
-                          setFeedback(null);
-                        }}
-                        title={
-                          slot.disponible
-                            ? `${slot.hora} (${duracionMin} min)`
-                            : etiquetaBloqueo
-                        }
-                        className={`flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 font-mono text-xs font-semibold transition ${
-                          seleccionado
-                            ? "border-accent bg-accent text-white"
-                            : slot.disponible
-                              ? "border-border bg-surface text-foreground hover:border-accent hover:bg-accent/5"
-                              : "cursor-not-allowed border-border/60 bg-surface-muted/70 text-muted/70 line-through"
-                        }`}
-                      >
-                        <span>{slot.hora}</span>
-                        {!slot.disponible && slot.motivo === "alumno_ocupado" ? (
-                          <span className="mt-0.5 font-sans text-[9px] font-medium no-underline">
-                            Ya tenés clase
-                          </span>
+                      <div key={t} className="space-y-1.5">
+                        {turnoFiltro === "todos" ? (
+                          <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                            <Icon className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+                            {meta.label}
+                            <span className="font-mono text-[11px] font-normal text-muted">
+                              ({meta.rangoLabel})
+                            </span>
+                          </p>
                         ) : null}
-                      </button>
+
+                        {lista.length === 0 ? (
+                          <p className="rounded-xl bg-surface-muted/70 px-3 py-4 text-center text-xs text-muted">
+                            No hay horarios de{" "}
+                            <strong className="text-foreground">
+                              {MODALIDADES.find((m) => m.id === modalidad)?.corto}
+                            </strong>{" "}
+                            en el turno {meta.label.toLowerCase()} ({meta.rangoLabel}).
+                            {(disponibilidadTurnos?.totalPorModalidad[modalidad] ?? 0) > 0
+                              ? " Probá otro turno arriba."
+                              : ""}
+                          </p>
+                        ) : (
+                          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-4">
+                            {lista.map(renderChipBloque)}
+                          </div>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
               )}
             </div>
 
-            {/* Resumen y CTA */}
-            <div className="mt-5 border-t border-border pt-4">
-              {slotActivo && fechaActiva ? (
+            {/* PASO 4: Resumen y Confirmación */}
+            <div className="border-t border-border pt-4">
+              {rangoActivo && fechaActiva ? (
                 <div className="mb-3 space-y-1 rounded-xl bg-surface-muted px-3.5 py-2.5 text-xs">
                   <p className="font-semibold text-foreground">
                     Resumen: {formatearDiaLargoUY(fechaActiva)}
                   </p>
-                  <p className="font-mono text-muted">
-                    {formatearHoraUY(slotActivo.inicioAt)} –{" "}
-                    {formatearHoraUY(slotActivo.finAt)} · {duracionMin} min ·{" "}
-                    {MODALIDADES.find((m) => m.id === modalidad)?.label}
+                  <p className="font-mono text-foreground">
+                    {rangoActivo.inicioHora} – {rangoActivo.horaTermino} ·{" "}
+                    {formatearDuracionCorta(rangoActivo.duracionMin)} (
+                    {rangoActivo.bloquesSeleccionados.length} bloques de 30 min)
                   </p>
-                  {mode === "portal" && modalidad === "online" && !contexto?.tiene_url_online_default ? (
+                  <p className="text-[11px] text-muted">
+                    {MODALIDADES.find((m) => m.id === modalidad)?.label}
+                    {rangoActivo.bloquesSeleccionados.length <= 8
+                      ? ` · Bloques: ${rangoActivo.bloquesSeleccionados.join(", ")}`
+                      : ""}
+                  </p>
+                  {modalidad === "domicilio" ? (
+                    <p className="font-mono text-[11px] text-amber-800">
+                      Margen traslado reservado:{" "}
+                      {formatearHoraUY(rangoActivo.bloqueInicioAt)} –{" "}
+                      {formatearHoraUY(rangoActivo.bloqueFinAt)} (±{bufferMin} min)
+                    </p>
+                  ) : null}
+                  {mode === "portal" &&
+                  modalidad === "online" &&
+                  !contexto?.tiene_url_online_default ? (
                     <p className="text-[11px] text-muted">
                       El docente cargará el enlace de videollamada antes de la clase.
                     </p>
@@ -877,15 +1372,18 @@ export function AlmanaqueAgenda({
                   {saldoBajo ? (
                     <p className="text-[11px] text-amber-800">
                       Tu saldo actual es{" "}
-                      <strong>{formatearHoras(alumnoSeleccionado?.saldo_horas ?? 0)}</strong>.
-                      Podés reservar igual y acreditar horas luego.
+                      <strong>
+                        {formatearHoras(alumnoSeleccionado?.saldo_horas ?? 0)}
+                      </strong>
+                      . Podés reservar igual y acreditar horas luego.
                     </p>
                   ) : null}
                 </div>
               ) : (
                 <p className="mb-3 text-xs text-muted">
-                  Elegí una franja libre para{" "}
-                  {mode === "portal" ? "confirmar tu reserva." : "continuar al portal."}
+                  Elegí el bloque de inicio y el último bloque de 30 min (por ej.{" "}
+                  <span className="font-mono text-foreground">18:00</span> y{" "}
+                  <span className="font-mono text-foreground">19:30</span> = 2 h).
                 </p>
               )}
 
@@ -896,7 +1394,9 @@ export function AlmanaqueAgenda({
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover"
                   >
                     <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
-                    {slotActivo ? "Reservar en mi portal" : "Ir a reservar en mi portal"}
+                    {rangoActivo
+                      ? `Reservar ${rangoActivo.inicioHora}–${rangoActivo.horaTermino} en mi portal`
+                      : "Ir a reservar en mi portal"}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 ) : usuarioRol === "docente" || usuarioRol === "admin" ? (
@@ -912,8 +1412,8 @@ export function AlmanaqueAgenda({
                     href={`/login?next=${encodeURIComponent(`/portal/agendar?${queryPublica}`)}`}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover"
                   >
-                    {slotActivo
-                      ? "Ingresar para reservar este horario"
+                    {rangoActivo
+                      ? `Ingresar para reservar (${rangoActivo.inicioHora}–${rangoActivo.horaTermino})`
                       : "Ingresar al portal para reservar"}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -921,7 +1421,7 @@ export function AlmanaqueAgenda({
               ) : (
                 <button
                   type="button"
-                  disabled={!slotActivo || isSubmitting || faltaDomicilio}
+                  disabled={!rangoActivo || isSubmitting || faltaDomicilio}
                   onClick={handleConfirmarPortal}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -930,7 +1430,11 @@ export function AlmanaqueAgenda({
                   ) : (
                     <CalendarCheck2 className="h-4 w-4" aria-hidden="true" />
                   )}
-                  {isSubmitting ? "Confirmando reserva..." : "Confirmar reserva"}
+                  {isSubmitting
+                    ? "Confirmando reserva..."
+                    : rangoActivo
+                      ? `Confirmar reserva (${rangoActivo.inicioHora}–${rangoActivo.horaTermino})`
+                      : "Confirmar reserva"}
                 </button>
               )}
             </div>

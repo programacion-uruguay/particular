@@ -137,7 +137,7 @@ select throws_ok(
   $$
     select public.portal_agendar_clase(
       ((pg_temp.lunes_futuro() + 3)::text || 'T17:00:00-03:00')::timestamptz,
-      60,
+      120,
       'domicilio'
     )
   $$,
@@ -226,13 +226,13 @@ select throws_ok(
   'rechaza reserva en día feriado'
 );
 
--- Tutor reserva domicilio para Mateo el miércoles futuro a las 16:00 UYT
+-- Tutor reserva domicilio para Mateo el miércoles futuro a las 16:00 UYT (mínimo 2 h: 16:00–18:00)
 select pg_temp.como_usuario('aaaaaaaa-0000-4000-8000-000000000004'); -- tutor
 
 select is(
   (public.portal_agendar_clase(
     ((pg_temp.lunes_futuro() + 2)::text || 'T16:00:00-03:00')::timestamptz,
-    60,
+    120,
     'domicilio',
     null,
     'cccccccc-0000-4000-8000-000000000001'
@@ -241,13 +241,13 @@ select is(
   'tutor reserva domicilio para Mateo sin exponer dirección literal en respuesta'
 );
 
--- Choque con buffer de 30 min posterior a las 17:00 -> 17:15 rechazado (23P01)
+-- Choque con buffer de 30 min posterior a las 18:00 -> 18:15 rechazado (23P01)
 select pg_temp.como_usuario('aaaaaaaa-0000-4000-8000-000000000005'); -- sofia
 
 select throws_ok(
   $$
     select public.portal_agendar_clase(
-      ((pg_temp.lunes_futuro() + 2)::text || 'T17:15:00-03:00')::timestamptz,
+      ((pg_temp.lunes_futuro() + 2)::text || 'T18:15:00-03:00')::timestamptz,
       60,
       'sede'
     )

@@ -95,10 +95,15 @@ begin
 
     insert into public.disponibilidad_docente (
       tenant_id, docente_id, dia_semana, hora_inicio, hora_fin, modalidades
-    ) values (
-      v_tenant_id, v_admin_id, 6, '09:00'::time, '13:00'::time,
-      array['online', 'sede', 'domicilio']::public.modalidad_clase[]
-    );
+    ) values
+      (
+        v_tenant_id, v_admin_id, 6, '07:00'::time, '23:00'::time,
+        array['online', 'domicilio']::public.modalidad_clase[]
+      ),
+      (
+        v_tenant_id, v_admin_id, 6, '08:00'::time, '12:00'::time,
+        array['sede']::public.modalidad_clase[]
+      );
   end if;
 
   raise notice 'Bootstrap completado: tenant_id=% · admin=% (%)', v_tenant_id, v_admin_email, v_admin_id;
