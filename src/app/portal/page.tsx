@@ -22,10 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatearHoras } from "@/lib/money";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import { parsearCursosGuardados } from "@/lib/catalogos/uruguay-educacion";
-import { anioMesDeFecha, hoyMontevideoISO, rangoMesISO } from "@/lib/almanaque";
-import { cargarDatosAgendaPortal, obtenerAhoraMs } from "@/lib/agenda-server";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
-import { AlmanaqueAgenda } from "@/components/agenda/AlmanaqueAgenda";
 import { CopiarEnlaceButton } from "@/components/agenda/CopiarEnlaceButton";
 
 const MODALIDAD_META = {
@@ -54,19 +51,14 @@ export default async function PortalHomePage() {
   }
 
   const supabase = await createClient();
-  const ahoraMs = obtenerAhoraMs();
-  const hoyISO = hoyMontevideoISO(ahoraMs);
-  const { anio, mes } = anioMesDeFecha(hoyISO);
-  const { desde, hasta } = rangoMesISO(anio, mes);
 
   // Privacidad de menores: el portal lee solo vista_saldos_alumnos y RPCs seguras.
-  const [saldosRes, proximasRes, agendaDatos, asignacionesRes] = await Promise.all([
+  const [saldosRes, proximasRes, asignacionesRes] = await Promise.all([
     supabase
       .from("vista_saldos_alumnos")
       .select("alumno_id, saldo_horas, ultimo_movimiento_en")
       .order("saldo_horas", { ascending: false }),
     supabase.rpc("portal_proximas_clases"),
-    cargarDatosAgendaPortal(desde, hasta),
     supabase.rpc("portal_asignaciones_recursos"),
   ]);
 
@@ -90,19 +82,19 @@ export default async function PortalHomePage() {
           </h1>
           <p className="mt-1 text-sm text-muted">
             {perfil.rol === "tutor"
-              ? "Enlaces de Zoom, fechas presenciales, almanaque y saldo de horas."
+              ? "Enlaces de Zoom, fechas presenciales, próximas clases y saldo de horas."
               : "Tus enlaces de Zoom, fechas confirmadas, reservas y saldo de horas."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="#agendar"
+          <Link
+            href="/portal/agendar"
             className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap transition hover:bg-accent-hover"
           >
             <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
             + Agendar clase
-          </a>
+          </Link>
 
           <Link
             href="/portal/apps"
@@ -299,9 +291,9 @@ export default async function PortalHomePage() {
         {proximasClases.length === 0 ? (
           <p className="mt-4 rounded-xl bg-surface-muted px-4 py-5 text-sm text-muted">
             Todavía no tenés clases agendadas. Elegí un horario libre en el{" "}
-            <a href="#agendar" className="font-medium text-accent hover:underline">
+            <Link href="/portal/agendar" className="font-medium text-accent hover:underline">
               almanaque de disponibilidad
-            </a>{" "}
+            </Link>{" "}
             para reservar tu próxima clase.
           </p>
         ) : (
@@ -386,35 +378,6 @@ export default async function PortalHomePage() {
             })}
           </ul>
         )}
-      </section>
-
-      {/* Almanaque de disponibilidad y autogestión */}
-      <section id="agendar" className="scroll-mt-20 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight">
-              Agendar una clase
-            </h2>
-            <p className="text-xs text-muted">
-              Elegí turno, modalidad y bloques de 30 min en el almanaque.
-            </p>
-          </div>
-          <Link
-            href="/portal/agendar"
-            className="text-xs font-medium text-accent hover:underline"
-          >
-            Abrir vista completa
-          </Link>
-        </div>
-
-        <AlmanaqueAgenda
-          mode="portal"
-          initialData={agendaDatos.disponibilidad}
-          initialAnio={anio}
-          initialMes={mes}
-          initialNowMs={ahoraMs}
-          portalContext={agendaDatos.contexto}
-        />
       </section>
 
       {perfil.rol === "alumno" && perfil.instituto ? (
