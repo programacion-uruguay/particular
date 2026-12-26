@@ -27,8 +27,8 @@ const onboardingSchema = z.object({
   curso: z
     .string()
     .trim()
-    .min(2, "Indicá el curso o materia que querés preparar.")
-    .max(120),
+    .min(2, "Seleccioná al menos un curso o materia.")
+    .max(500, "Seleccionaste demasiados cursos."),
 });
 
 export async function guardarRegistroAlumno(

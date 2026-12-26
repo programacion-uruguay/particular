@@ -8,6 +8,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { formatearHoras } from "@/lib/money";
 import { formatearFechaHoraUY } from "@/lib/time";
+import { parsearCursosGuardados } from "@/lib/catalogos/uruguay-educacion";
 
 export default async function PortalHomePage() {
   const perfil = await requirePortal();
@@ -25,6 +26,7 @@ export default async function PortalHomePage() {
     .order("saldo_horas", { ascending: false });
 
   const listaSaldos = saldos ?? [];
+  const cursos = parsearCursosGuardados(perfil.curso);
 
   return (
     <div className="space-y-6">
@@ -46,7 +48,7 @@ export default async function PortalHomePage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground transition hover:bg-surface-muted"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            Editar instituto / curso
+            Editar instituto / cursos
           </Link>
         ) : null}
       </div>
@@ -57,7 +59,7 @@ export default async function PortalHomePage() {
             <GraduationCap className="h-4 w-4 text-accent" aria-hidden="true" />
             <span>Tu perfil académico</span>
           </div>
-          <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+          <dl className="mt-3 grid gap-4 sm:grid-cols-3">
             <div>
               <dt className="text-xs text-muted">Instituto</dt>
               <dd className="text-sm font-semibold text-foreground">
@@ -71,9 +73,16 @@ export default async function PortalHomePage() {
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">Curso / Materia</dt>
-              <dd className="text-sm font-semibold text-foreground">
-                {perfil.curso}
+              <dt className="text-xs text-muted">Cursos / Materias</dt>
+              <dd className="mt-1 flex flex-wrap gap-1.5">
+                {cursos.map((c) => (
+                  <span
+                    key={c}
+                    className="rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
+                  >
+                    {c}
+                  </span>
+                ))}
               </dd>
             </div>
           </dl>
