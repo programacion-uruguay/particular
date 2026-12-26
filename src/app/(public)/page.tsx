@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import {
   ArrowRight,
   Building2,
@@ -9,6 +10,10 @@ import {
   ShieldCheck,
   Video,
 } from "lucide-react";
+import { getMiPerfil } from "@/lib/auth/guards";
+import { anioMesDeFecha, hoyMontevideoISO, rangoMesISO } from "@/lib/almanaque";
+import { cargarDisponibilidadPublica, obtenerAhoraMs } from "@/lib/agenda-server";
+import { AlmanaqueAgenda } from "@/components/agenda/AlmanaqueAgenda";
 
 const modalidades = [
   {
@@ -58,7 +63,20 @@ const planes = [
   },
 ];
 
-export default function PublicHomePage() {
+export default async function PublicHomePage() {
+  // Asegurar render dinámico para consultar disponibilidad en vivo y evitar fallos de prerender sin env
+  await cookies();
+
+  const ahoraMs = obtenerAhoraMs();
+  const hoyISO = hoyMontevideoISO(ahoraMs);
+  const { anio, mes } = anioMesDeFecha(hoyISO);
+  const { desde, hasta } = rangoMesISO(anio, mes);
+
+  const [disponibilidad, perfil] = await Promise.all([
+    cargarDisponibilidadPublica(desde, hasta),
+    getMiPerfil().catch(() => null),
+  ]);
+
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
@@ -70,6 +88,12 @@ export default function PublicHomePage() {
             <span className="text-base sm:text-lg">Tutorías Híbridas</span>
           </Link>
           <div className="flex items-center gap-3">
+            <a
+              href="#disponibilidad"
+              className="hidden text-sm font-medium text-muted hover:text-foreground sm:inline-block"
+            >
+              Disponibilidad
+            </a>
             <a
               href="#modalidades"
               className="hidden text-sm font-medium text-muted hover:text-foreground sm:inline-block"
@@ -83,10 +107,10 @@ export default function PublicHomePage() {
               Planes
             </a>
             <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white transition hover:bg-accent-hover"
+              href={perfil ? (perfil.rol === "docente" || perfil.rol === "admin" ? "/docente" : "/portal") : "/login"}
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white whitespace-nowrap transition hover:bg-accent-hover"
             >
-              Ingresar al portal
+              {perfil ? "Ir a mi portal" : "Ingresar al portal"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -95,7 +119,7 @@ export default function PublicHomePage() {
 
       <main className="flex-1">
         {/* Hero */}
-        <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pb-24 sm:pt-20">
+        <section className="mx-auto max-w-6xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20">
           <div className="max-w-3xl">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
               <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -106,24 +130,51 @@ export default function PublicHomePage() {
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
               Elegí cursar online, en nuestra sede de La Blanqueada o a domicilio.
-              Desde el portal privado seguís tu próxima clase, el saldo exacto de horas,
-              las devoluciones del docente y mini-apps interactivas de práctica.
+              Consultá el almanaque de disponibilidad en vivo y reservá tu horario
+              desde el portal privado con total transparencia.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link
-                href="/login"
+              <a
+                href="#disponibilidad"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:opacity-90"
               >
-                Ingresar al portal
+                Ver disponibilidad
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <a
-                href="#modalidades"
+              </a>
+              <Link
+                href="/login"
                 className="inline-flex items-center justify-center rounded-xl border border-border bg-surface px-6 py-3 text-sm font-medium text-foreground transition hover:bg-surface-muted"
               >
-                Ver las 3 modalidades
-              </a>
+                Ingresar al portal
+              </Link>
             </div>
+          </div>
+        </section>
+
+        {/* Almanaque de disponibilidad público */}
+        <section
+          id="disponibilidad"
+          className="scroll-mt-20 border-t border-border bg-surface-muted/40 py-14 sm:py-16"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="mb-6 max-w-2xl">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Almanaque de disponibilidad
+              </h2>
+              <p className="mt-2 text-sm text-muted sm:text-base">
+                Solo mostramos bloques libres y ocupados en horario oficial de Uruguay,
+                sin exponer nombres ni datos personales de ningún alumno.
+              </p>
+            </div>
+
+            <AlmanaqueAgenda
+              mode="public"
+              initialData={disponibilidad}
+              initialAnio={anio}
+              initialMes={mes}
+              initialNowMs={ahoraMs}
+              usuarioRol={perfil?.rol ?? null}
+            />
           </div>
         </section>
 

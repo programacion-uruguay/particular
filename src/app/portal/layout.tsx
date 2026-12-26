@@ -1,13 +1,8 @@
 import Link from "next/link";
-import {
-  Code2,
-  History,
-  Home,
-  Layers,
-  LogOut,
-} from "lucide-react";
+import { Code2, LogOut } from "lucide-react";
 import { requirePortal } from "@/lib/auth/guards";
 import { ZONA_HORARIA } from "@/lib/time";
+import { PortalNavDesktop, PortalNavMobile } from "@/components/portal/PortalNav";
 
 export default async function PortalLayout({
   children,
@@ -39,32 +34,7 @@ export default async function PortalLayout({
             </div>
           </div>
 
-          <nav
-            aria-label="Navegación del portal"
-            className="hidden items-center gap-1 sm:flex"
-          >
-            <Link
-              href="/portal"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-muted px-3 py-1.5 text-sm font-medium text-foreground"
-            >
-              <Home className="h-4 w-4" aria-hidden="true" />
-              Inicio
-            </Link>
-            <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted/70">
-              <History className="h-4 w-4" aria-hidden="true" />
-              Historial
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium">
-                F3
-              </span>
-            </span>
-            <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted/70">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              Mini-apps
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium">
-                F4
-              </span>
-            </span>
-          </nav>
+          <PortalNavDesktop />
 
           <form action="/logout" method="post">
             <button
@@ -87,26 +57,7 @@ export default async function PortalLayout({
         personales están protegidos por políticas de privacidad.
       </footer>
 
-      <nav
-        aria-label="Navegación móvil del portal"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-surface sm:hidden"
-      >
-        <Link
-          href="/portal"
-          className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium text-accent"
-        >
-          <Home className="h-4 w-4" aria-hidden="true" />
-          Inicio
-        </Link>
-        <span className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs text-muted/60">
-          <History className="h-4 w-4" aria-hidden="true" />
-          Historial (F3)
-        </span>
-        <span className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs text-muted/60">
-          <Layers className="h-4 w-4" aria-hidden="true" />
-          Apps (F4)
-        </span>
-      </nav>
+      <PortalNavMobile />
     </div>
   );
 }

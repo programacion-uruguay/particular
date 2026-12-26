@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { CheckSquare, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { CheckSquare, Loader2, RotateCcw, Video, XCircle } from "lucide-react";
 import {
+  actualizarEnlaceClaseAction,
   cancelarClaseDocenteAction,
   registrarPostClaseAction,
   revertirCancelacionAction,
@@ -19,16 +20,25 @@ export function ClaseAccionesDocente({
   claseId,
   estado,
   yaRevertida,
+  modalidad,
+  ubicacionUrl,
 }: {
   claseId: string;
   estado: string;
   yaRevertida: boolean;
+  modalidad?: "online" | "sede" | "domicilio";
+  ubicacionUrl?: string | null;
 }) {
   const [mostrarPost, setMostrarPost] = useState(false);
+  const [mostrarEnlace, setMostrarEnlace] = useState(false);
   const [mostrarRb09, setMostrarRb09] = useState(false);
 
   const [postState, postAction, isPostPending] = useActionState(
     registrarPostClaseAction,
+    initialState,
+  );
+  const [enlaceState, enlaceAction, isEnlacePending] = useActionState(
+    actualizarEnlaceClaseAction,
     initialState,
   );
   const [rb09State, rb09Action, isRb09Pending] = useActionState(
@@ -49,6 +59,17 @@ export function ClaseAccionesDocente({
             {mostrarPost ? "Cerrar registro" : "Post-clase"}
           </button>
 
+          {modalidad === "online" ? (
+            <button
+              type="button"
+              onClick={() => setMostrarEnlace((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-surface-muted"
+            >
+              <Video className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              {ubicacionUrl ? "Editar enlace" : "Cargar enlace"}
+            </button>
+          ) : null}
+
           <form action={cancelarClaseDocenteAction}>
             <input type="hidden" name="clase_id" value={claseId} />
             <button
@@ -60,6 +81,41 @@ export function ClaseAccionesDocente({
             </button>
           </form>
         </div>
+
+        {mostrarEnlace && modalidad === "online" ? (
+          <form
+            action={enlaceAction}
+            className="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted/40 p-3 sm:flex-row sm:items-center"
+          >
+            <input type="hidden" name="clase_id" value={claseId} />
+            <input
+              name="url"
+              type="url"
+              required
+              defaultValue={ubicacionUrl ?? ""}
+              placeholder="https://meet.google.com/... o https://zoom.us/j/..."
+              className="flex-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs outline-none focus:border-accent"
+            />
+            <button
+              type="submit"
+              disabled={isEnlacePending}
+              className="inline-flex items-center justify-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              {isEnlacePending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : null}
+              Guardar enlace
+            </button>
+            {enlaceState.error ? (
+              <p className="text-xs text-red-700">{enlaceState.error}</p>
+            ) : null}
+            {enlaceState.ok && enlaceState.message ? (
+              <p className="text-xs font-medium text-emerald-700">
+                {enlaceState.message}
+              </p>
+            ) : null}
+          </form>
+        ) : null}
 
         {mostrarPost ? (
           <form

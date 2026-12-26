@@ -1,0 +1,170 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, CalendarClock } from "lucide-react";
+import {
+  necesitaCompletarRegistroAlumno,
+  requirePortal,
+} from "@/lib/auth/guards";
+import { createClient } from "@/lib/supabase/server";
+import {
+  anioMesDeFecha,
+  esFechaISO,
+  esHoraHHMM,
+  hoyMontevideoISO,
+  rangoMesISO,
+  sumarMeses,
+  type DuracionMin,
+  type ModalidadClase,
+} from "@/lib/almanaque";
+import { cargarDatosAgendaPortal, obtenerAhoraMs } from "@/lib/agenda-server";
+import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
+import {
+  AlmanaqueAgenda,
+  type SeleccionInicialAgenda,
+} from "@/components/agenda/AlmanaqueAgenda";
+
+function parseModalidad(raw: string | undefined): ModalidadClase | undefined {
+  if (raw === "online" || raw === "sede" || raw === "domicilio") return raw;
+  return undefined;
+}
+
+function parseDuracion(raw: string | undefined): DuracionMin | undefined {
+  const n = Number(raw);
+  if (n === 60 || n === 90 || n === 120) return n;
+  return undefined;
+}
+
+export default async function PortalAgendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    fecha?: string;
+    hora?: string;
+    modalidad?: string;
+    duracion?: string;
+  }>;
+}) {
+  const perfil = await requirePortal();
+  if (necesitaCompletarRegistroAlumno(perfil)) {
+    redirect("/portal/completar-perfil");
+  }
+
+  const params = await searchParams;
+  const ahoraMs = obtenerAhoraMs();
+  const hoyISO = hoyMontevideoISO(ahoraMs);
+  const actual = anioMesDeFecha(hoyISO);
+  const maxMes = sumarMeses(actual.anio, actual.mes, 3);
+
+  let anio = actual.anio;
+  let mes = actual.mes;
+  let fechaPref: string | undefined;
+
+  if (esFechaISO(params.fecha)) {
+    const req = anioMesDeFecha(params.fecha);
+    const noAnterior =
+      req.anio > actual.anio || (req.anio === actual.anio && req.mes >= actual.mes);
+    const noPosterior =
+      req.anio < maxMes.anio || (req.anio === maxMes.anio && req.mes <= maxMes.mes);
+    if (noAnterior && noPosterior) {
+      anio = req.anio;
+      mes = req.mes;
+      fechaPref = params.fecha;
+    }
+  }
+
+  const initialSelection: SeleccionInicialAgenda = {
+    fecha: fechaPref,
+    hora: esHoraHHMM(params.hora) ? params.hora : undefined,
+    modalidad: parseModalidad(params.modalidad),
+    duracion: parseDuracion(params.duracion),
+  };
+
+  const { desde, hasta } = rangoMesISO(anio, mes);
+  const supabase = await createClient();
+
+  const [agendaDatos, proximasRes] = await Promise.all([
+    cargarDatosAgendaPortal(desde, hasta),
+    supabase.rpc("portal_proximas_clases"),
+  ]);
+
+  const proximasClases = (proximasRes.data ?? []).slice(0, 4);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <Link
+            href="/portal"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Volver al inicio del portal
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight">Agendar clase</h1>
+          <p className="mt-1 text-sm text-muted">
+            Consultá el almanaque en vivo y reservá tu próximo horario en{" "}
+            <span className="font-mono text-xs text-foreground">
+              America/Montevideo
+            </span>
+            .
+          </p>
+        </div>
+      </div>
+
+      <AlmanaqueAgenda
+        mode="portal"
+        initialData={agendaDatos.disponibilidad}
+        initialAnio={anio}
+        initialMes={mes}
+        initialNowMs={ahoraMs}
+        initialSelection={initialSelection}
+        portalContext={agendaDatos.contexto}
+      />
+
+      <section className="rounded-2xl border border-border bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CalendarClock className="h-4 w-4 text-accent" aria-hidden="true" />
+            <h2 className="text-sm font-semibold">Tus próximas clases</h2>
+          </div>
+          <Link
+            href="/portal"
+            className="text-xs font-medium text-accent hover:underline"
+          >
+            Ver todas / cancelar
+          </Link>
+        </div>
+
+        {proximasClases.length === 0 ? (
+          <p className="mt-3 text-xs text-muted">
+            Aún no tenés clases agendadas. Cuando confirmes una reserva arriba aparecerá acá.
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border">
+            {proximasClases.map((clase) => (
+              <li
+                key={clase.clase_id}
+                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+              >
+                <div>
+                  <p className="font-medium text-foreground">
+                    {perfil.rol === "tutor"
+                      ? `${clase.alumno_nombre} · ${clase.docente_nombre}`
+                      : `Clase con ${clase.docente_nombre}`}
+                  </p>
+                  <p className="font-mono text-muted">
+                    {formatearFechaHoraUY(clase.inicio_at)} –{" "}
+                    {formatearHoraUY(clase.fin_at)}
+                  </p>
+                </div>
+                <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium capitalize text-foreground">
+                  {clase.modalidad === "sede" ? "La Blanqueada" : clase.modalidad}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

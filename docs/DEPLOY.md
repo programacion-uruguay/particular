@@ -20,13 +20,17 @@ Esta guía publica el **Portal de Tutorías Híbridas** en una URL pública `htt
 ## Paso 2 · Crear las tablas, tu usuario admin y el tenant principal
 
 1. Abrí **SQL Editor → New query** en Supabase.
-2. Copiá y ejecutá completo [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql).
+2. Ejecutá en orden las migraciones:
+   - [`supabase/migrations/0001_init.sql`](../supabase/migrations/0001_init.sql)
+   - [`supabase/migrations/0002_autoregistro_alumno.sql`](../supabase/migrations/0002_autoregistro_alumno.sql)
+   - [`supabase/migrations/0003_agenda_clases.sql`](../supabase/migrations/0003_agenda_clases.sql)
+   - [`supabase/migrations/0004_almanaque_agenda_alumno.sql`](../supabase/migrations/0004_almanaque_agenda_alumno.sql)
 3. Andá a **Authentication → Users → Add user → Create new user**:
    - Cargá tu correo y una contraseña fuerte.
    - Activá **Auto Confirm User**.
 4. Volvé a **SQL Editor → New query**, pegá [`supabase/bootstrap_cloud.sql`](../supabase/bootstrap_cloud.sql), reemplazá `REEMPLAZAR_CON_TU_EMAIL` por tu correo del paso anterior y ejecutalo.
    - Debería mostrar `Bootstrap completado: tenant_id=...`.
-   - Este script es idempotente: se puede volver a correr sin duplicar datos.
+   - Este script es idempotente: se puede volver a correr sin duplicar datos (y carga horarios iniciales L-V y Sáb si todavía no existen).
 
 ---
 
@@ -39,6 +43,7 @@ Esta guía publica el **Portal de Tutorías Híbridas** en una URL pública `htt
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = tu anon / publishable key
    - `SUPABASE_SERVICE_ROLE_KEY` = tu service_role / secret key
    - *(Opcional)* `NEXT_PUBLIC_SITE_URL` = tu URL final de Vercel (si la omitís, la app la autodetecta automáticamente con `VERCEL_PROJECT_PRODUCTION_URL`).
+   - *(Opcional)* `GOOGLE_CALENDAR_AVAILABILITY_URL` = URL `/exec` de tu Web App de Google Apps Script (solo lectura de intervalos ocupados, sin títulos ni correos).
 4. Hacé clic en **Deploy**.
 5. Al terminar, Vercel te muestra tu URL pública (ej. `https://particular.vercel.app`). Cada `git push` a `main` la actualiza automáticamente.
 

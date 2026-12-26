@@ -337,14 +337,14 @@ isOneToOne: false
                   ]
                 },"tenants": {
                   Row: {
-                    "buffer_traslado_min_default": number,"creado_en": string,"direccion_sede": string,"id": string,"max_reprogramaciones": number,"minutos_cancelacion": number,"moneda_base": string,"nombre": string,"slug": string,"zona_horaria": string
+                    "buffer_traslado_min_default": number,"creado_en": string,"direccion_sede": string,"id": string,"max_reprogramaciones": number,"minutos_cancelacion": number,"moneda_base": string,"nombre": string,"slug": string,"url_online_default": string | null,"zona_horaria": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "buffer_traslado_min_default"?: number,"creado_en"?: string,"direccion_sede"?: string,"id"?: string,"max_reprogramaciones"?: number,"minutos_cancelacion"?: number,"moneda_base"?: string,"nombre": string,"slug": string,"zona_horaria"?: string
+                    "buffer_traslado_min_default"?: number,"creado_en"?: string,"direccion_sede"?: string,"id"?: string,"max_reprogramaciones"?: number,"minutos_cancelacion"?: number,"moneda_base"?: string,"nombre": string,"slug": string,"url_online_default"?: string | null,"zona_horaria"?: string
                   }
                   Update: {
-                    "buffer_traslado_min_default"?: number,"creado_en"?: string,"direccion_sede"?: string,"id"?: string,"max_reprogramaciones"?: number,"minutos_cancelacion"?: number,"moneda_base"?: string,"nombre"?: string,"slug"?: string,"zona_horaria"?: string
+                    "buffer_traslado_min_default"?: number,"creado_en"?: string,"direccion_sede"?: string,"id"?: string,"max_reprogramaciones"?: number,"minutos_cancelacion"?: number,"moneda_base"?: string,"nombre"?: string,"slug"?: string,"url_online_default"?: string | null,"zona_horaria"?: string
                   }
                   Relationships: [
                     
@@ -398,6 +398,12 @@ isOneToOne: false
             "actualizar_domicilio_alumno":
 { Args: { "p_alumno_id": string,"p_direccion": string,"p_validada"?: boolean }; Returns: Json
                            },
+"actualizar_enlace_clase":
+{ Args: { "p_clase_id": string,"p_url": string }; Returns: Json
+                           },
+"agenda_disponibilidad_publica":
+{ Args: { "p_desde"?: string,"p_hasta"?: string,"p_tenant_slug"?: string }; Returns: Json
+                           },
 "agendar_clase":
 { Args: { "p_alumno_id": string,"p_docente_id"?: string,"p_duracion_min": number,"p_inicio_at": string,"p_modalidad": Database["public"]['Enums']["modalidad_clase"],"p_plan_id"?: string,"p_ubicacion_o_url"?: string }; Returns: Json
                            },
@@ -410,8 +416,20 @@ isOneToOne: false
 "completar_registro_alumno":
 { Args: { "p_carrera": string,"p_curso": string,"p_instituto": string,"p_nombre_completo"?: string }; Returns: Json
                            },
+"guardar_disponibilidad_docente":
+{ Args: { "p_bloques": Json,"p_docente_id"?: string,"p_url_online_default"?: string }; Returns: Json
+                           },
 "mi_perfil":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_agendar_clase":
+{ Args: { "p_alumno_id"?: string,"p_docente_id"?: string,"p_duracion_min": number,"p_inicio_at": string,"p_modalidad": Database["public"]['Enums']["modalidad_clase"] }; Returns: Json
+                           },
+"portal_contexto_agendamiento":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_disponibilidad":
+{ Args: { "p_desde"?: string,"p_hasta"?: string }; Returns: Json
                            },
 "portal_proximas_clases":
 { Args: Record<PropertyKey, never>; Returns: {

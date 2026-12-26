@@ -77,7 +77,11 @@ export function esRutaPermitidaParaRol(
     return false;
   }
   const destino = rutaInicioPorRol(perfil);
-  return nextPath === destino || nextPath.startsWith(`${destino}/`);
+  return (
+    nextPath === destino ||
+    nextPath.startsWith(`${destino}/`) ||
+    nextPath.startsWith(`${destino}?`)
+  );
 }
 
 export async function requireStaff(): Promise<MiPerfil> {

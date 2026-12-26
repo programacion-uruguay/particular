@@ -1,12 +1,170 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import {
+  esFechaISO,
+  esHoraHHMM,
+  hayConflictoConIntervalos,
+  type ModalidadClase,
+} from "@/lib/almanaque";
+import { cargarOcupadosGoogleCalendar } from "@/lib/google-calendar";
 
 export interface PortalCancelState {
   ok: boolean;
   error: string | null;
   message: string | null;
+}
+
+export interface PortalAgendaState {
+  ok: boolean;
+  error: string | null;
+  message: string | null;
+  clase?: {
+    clase_id: string;
+    inicio_at: string;
+    fin_at: string;
+    modalidad: ModalidadClase;
+    ubicacion_o_url: string | null;
+    alerta_saldo_bajo: boolean;
+  };
+}
+
+const agendarPortalSchema = z.object({
+  fecha: z.string().refine(esFechaISO, "Elegí una fecha válida."),
+  hora: z.string().refine(esHoraHHMM, "Elegí un horario válido."),
+  duracion_min: z.coerce
+    .number()
+    .int()
+    .refine((v) => v === 60 || v === 90 || v === 120, {
+      message: "Elegí una duración de 60, 90 o 120 minutos.",
+    }),
+  modalidad: z.enum(["online", "sede", "domicilio"]),
+  docente_id: z.string().uuid().optional().or(z.literal("")),
+  alumno_id: z.string().uuid().optional().or(z.literal("")),
+});
+
+function mapPortalAgendaError(msg: string | undefined): string {
+  if (!msg) return "No pudimos confirmar tu reserva. Probá nuevamente.";
+  if (msg.includes("SOLAPE_HORARIO") || msg.includes("clases_sin_solape")) {
+    return "Ese horario acaba de ocuparse o choca con el margen de traslado de 30 min. Elegí otra franja.";
+  }
+  if (msg.includes("DOMICILIO_SIN_DIRECCION_VALIDADA")) {
+    return "Todavía no tenés una dirección validada para clases a domicilio. Coordiná primero con tu docente o elegí Online / La Blanqueada.";
+  }
+  if (msg.includes("FUERA_DE_DISPONIBILIDAD")) {
+    return "Ese horario ya no está disponible para la modalidad elegida. Actualizá el almanaque y probá otra franja.";
+  }
+  if (msg.includes("DIA_FERIADO")) {
+    return "No se dictan clases en días feriados. Elegí otro día del almanaque.";
+  }
+  if (msg.includes("HORARIO_PASADO")) {
+    return "Reservá con al menos 30 minutos de anticipación.";
+  }
+  if (msg.includes("HORARIO_FUERA_DE_RANGO")) {
+    return "Solo podés reservar hasta 90 días hacia adelante.";
+  }
+  if (msg.includes("SIN_PERMISO")) {
+    return "No tenés permiso para agendar esa clase desde tu cuenta.";
+  }
+  return "No pudimos confirmar tu reserva. Verificá los datos e intentá otra vez.";
+}
+
+export async function agendarClasePortalAction(
+  formData: FormData,
+): Promise<PortalAgendaState> {
+  const parsed = agendarPortalSchema.safeParse({
+    fecha: formData.get("fecha"),
+    hora: formData.get("hora"),
+    duracion_min: formData.get("duracion_min"),
+    modalidad: formData.get("modalidad"),
+    docente_id: String(formData.get("docente_id") ?? "").trim(),
+    alumno_id: String(formData.get("alumno_id") ?? "").trim(),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Revisá los datos seleccionados.",
+      message: null,
+    };
+  }
+
+  const { fecha, hora, duracion_min, modalidad, docente_id, alumno_id } =
+    parsed.data;
+
+  // Verificación opcional contra bloqueos externos de Google Calendar
+  const gcal = await cargarOcupadosGoogleCalendar(fecha, fecha);
+  if (
+    gcal.sincronizado &&
+    hayConflictoConIntervalos(fecha, hora, duracion_min, modalidad, 30, gcal.ocupados)
+  ) {
+    return {
+      ok: false,
+      error:
+        "Ese horario acaba de ocuparse en el calendario del docente. Elegí otra franja disponible.",
+      message: null,
+    };
+  }
+
+  // Uruguay (America/Montevideo) es UTC-03:00 fijo.
+  const inicioAt = `${fecha}T${hora}:00-03:00`;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("portal_agendar_clase", {
+    p_inicio_at: inicioAt,
+    p_duracion_min: duracion_min,
+    p_modalidad: modalidad,
+    p_docente_id: docente_id || undefined,
+    p_alumno_id: alumno_id || undefined,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: mapPortalAgendaError(error.message),
+      message: null,
+    };
+  }
+
+  const res = (data ?? {}) as {
+    clase_id?: string;
+    inicio_at?: string;
+    fin_at?: string;
+    modalidad?: ModalidadClase;
+    ubicacion_o_url?: string | null;
+    alerta_saldo_bajo?: boolean;
+  };
+
+  revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+  revalidatePath("/docente");
+  revalidatePath("/");
+
+  const notaUrl =
+    modalidad === "online" && !res.ubicacion_o_url
+      ? " Tu docente cargará el enlace de videollamada antes de la clase."
+      : "";
+  const notaSaldo = res.alerta_saldo_bajo
+    ? " Recordá coordinar la carga de horas si tu saldo está en 0 o negativo."
+    : "";
+
+  return {
+    ok: true,
+    error: null,
+    message: `¡Clase reservada!${notaUrl}${notaSaldo}`,
+    clase: res.clase_id
+      ? {
+          clase_id: res.clase_id,
+          inicio_at: res.inicio_at ?? inicioAt,
+          fin_at: res.fin_at ?? inicioAt,
+          modalidad: res.modalidad ?? modalidad,
+          ubicacion_o_url: res.ubicacion_o_url ?? null,
+          alerta_saldo_bajo: Boolean(res.alerta_saldo_bajo),
+        }
+      : undefined,
+  };
 }
 
 export async function cancelarClasePortalAction(
@@ -36,7 +194,9 @@ export async function cancelarClasePortalAction(
 
   const res = data as { estado?: string; horas_descontadas?: number } | null;
   revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
   revalidatePath("/docente");
+  revalidatePath("/");
 
   if (res?.estado === "cancelada_fuera_termino") {
     return {

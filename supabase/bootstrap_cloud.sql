@@ -82,5 +82,24 @@ begin
       (v_tenant_id, 'Semestre 1 · 2027', '2027-03-01', '2027-07-31');
   end if;
 
+  -- 5. Cargar disponibilidad semanal inicial si el tenant aún no tiene horarios
+  if not exists (
+    select 1 from public.disponibilidad_docente where tenant_id = v_tenant_id
+  ) then
+    insert into public.disponibilidad_docente (
+      tenant_id, docente_id, dia_semana, hora_inicio, hora_fin, modalidades
+    )
+    select v_tenant_id, v_admin_id, d, '15:00'::time, '21:00'::time,
+           array['online', 'sede', 'domicilio']::public.modalidad_clase[]
+    from generate_series(1, 5) as d;
+
+    insert into public.disponibilidad_docente (
+      tenant_id, docente_id, dia_semana, hora_inicio, hora_fin, modalidades
+    ) values (
+      v_tenant_id, v_admin_id, 6, '09:00'::time, '13:00'::time,
+      array['online', 'sede', 'domicilio']::public.modalidad_clase[]
+    );
+  end if;
+
   raise notice 'Bootstrap completado: tenant_id=% · admin=% (%)', v_tenant_id, v_admin_email, v_admin_id;
 end $$;

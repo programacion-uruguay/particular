@@ -15,6 +15,10 @@ import {
 } from "@/components/docente/AgendarClaseForm";
 import { ClaseAccionesDocente } from "@/components/docente/ClaseAccionesDocente";
 import { AlumnosGestionPanel } from "@/components/docente/AlumnosGestionPanel";
+import {
+  DisponibilidadDocentePanel,
+  type BloqueEditable,
+} from "@/components/docente/DisponibilidadDocentePanel";
 
 const MODALIDAD_META = {
   online: {
@@ -50,7 +54,7 @@ export default async function DocenteDashboardPage() {
 
   const hace2Dias = fechaHaceHorasIso(48);
 
-  const [alumnosRes, clasesRes, saldosRes] = await Promise.all([
+  const [alumnosRes, clasesRes, saldosRes, dispRes, tenantRes] = await Promise.all([
     supabase
       .from("alumnos")
       .select(
@@ -68,11 +72,30 @@ export default async function DocenteDashboardPage() {
       .order("inicio_at", { ascending: true })
       .limit(20),
     supabase.from("vista_saldos_alumnos").select("alumno_id, saldo_horas"),
+    supabase
+      .from("disponibilidad_docente")
+      .select("dia_semana, hora_inicio, hora_fin, modalidades")
+      .eq("docente_id", perfil.id)
+      .order("dia_semana", { ascending: true }),
+    perfil.tenant_id
+      ? supabase
+          .from("tenants")
+          .select("url_online_default")
+          .eq("id", perfil.tenant_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
 
   const alumnosRaw = alumnosRes.data ?? [];
   const clases = clasesRes.data ?? [];
   const saldos = saldosRes.data ?? [];
+  const bloquesIniciales: BloqueEditable[] = (dispRes.data ?? []).map((b) => ({
+    dia_semana: b.dia_semana,
+    hora_inicio: b.hora_inicio,
+    hora_fin: b.hora_fin,
+    modalidades: b.modalidades,
+  }));
+  const urlOnlineDefaultInicial = tenantRes.data?.url_online_default ?? "";
   const saldoPorAlumno = new Map(
     saldos.map((s) => [s.alumno_id, Number(s.saldo_horas ?? 0)]),
   );
@@ -184,6 +207,10 @@ export default async function DocenteDashboardPage() {
                             <p className="mt-0.5 text-xs text-muted truncate max-w-md">
                               {clase.ubicacion_o_url}
                             </p>
+                          ) : clase.modalidad === "online" && clase.estado === "agendada" ? (
+                            <p className="mt-0.5 text-xs text-amber-700">
+                              Sin enlace de videollamada cargado todavía.
+                            </p>
                           ) : null}
                         </div>
 
@@ -210,6 +237,8 @@ export default async function DocenteDashboardPage() {
                         claseId={clase.id}
                         estado={clase.estado}
                         yaRevertida={Boolean(clase.excepcion_rb09_motivo)}
+                        modalidad={clase.modalidad}
+                        ubicacionUrl={clase.ubicacion_o_url}
                       />
                     </li>
                   );
@@ -219,9 +248,14 @@ export default async function DocenteDashboardPage() {
           </section>
         </div>
 
-        {/* Columna lateral: Alumnos, saldos, packs y domicilios */}
-        <div className="lg:col-span-5">
+        {/* Columna lateral: Alumnos, saldos, packs, domicilios y disponibilidad semanal */}
+        <div className="space-y-6 lg:col-span-5">
           <AlumnosGestionPanel alumnos={alumnosOpciones} />
+          <DisponibilidadDocentePanel
+            bloquesIniciales={bloquesIniciales}
+            urlOnlineDefaultInicial={urlOnlineDefaultInicial}
+            esAdmin={perfil.rol === "admin"}
+          />
         </div>
       </div>
     </div>

@@ -224,3 +224,97 @@ export async function validarDomicilioAction(
   revalidatePath("/docente");
   return { ok: true, error: null, message: "Dirección validada para domicilio." };
 }
+
+export async function guardarDisponibilidadAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const bloquesRaw = String(formData.get("bloques_json") ?? "[]");
+  const urlOnlineDefault = formData.has("url_online_default")
+    ? String(formData.get("url_online_default") ?? "").trim()
+    : undefined;
+
+  let bloques: unknown;
+  try {
+    bloques = JSON.parse(bloquesRaw);
+  } catch {
+    return {
+      ok: false,
+      error: "No se pudieron leer las franjas horarias.",
+      message: null,
+    };
+  }
+
+  if (!Array.isArray(bloques)) {
+    return {
+      ok: false,
+      error: "La lista de franjas horarias es inválida.",
+      message: null,
+    };
+  }
+
+  if (urlOnlineDefault && !urlOnlineDefault.startsWith("https://")) {
+    return {
+      ok: false,
+      error: "El enlace online recurrente debe empezar con https://",
+      message: null,
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("guardar_disponibilidad_docente", {
+    p_bloques: bloques as import("@/types/database").Json,
+    p_url_online_default: urlOnlineDefault,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+  revalidatePath("/");
+
+  return {
+    ok: true,
+    error: null,
+    message: "Disponibilidad semanal actualizada.",
+  };
+}
+
+export async function actualizarEnlaceClaseAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const claseId = String(formData.get("clase_id") ?? "");
+  const url = String(formData.get("url") ?? "").trim();
+
+  if (!claseId || !url.startsWith("https://")) {
+    return {
+      ok: false,
+      error: "Ingresá un enlace válido que empiece con https://",
+      message: null,
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("actualizar_enlace_clase", {
+    p_clase_id: claseId,
+    p_url: url,
+  });
+
+  if (error) {
+    return { ok: false, error: mapDbError(error.message), message: null };
+  }
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+
+  return {
+    ok: true,
+    error: null,
+    message: "Enlace de videollamada guardado.",
+  };
+}
