@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabla Comparativa de TADs — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Estructuras de Datos · Guía Interactiva</span>
+        <h1>Tabla Comparativa y Simulador de TADs</h1>
+      </div>
+    </div>
+
+    <div class="tad-table-wrap">
+      <table class="tad-table">
+        <thead>
+          <tr>
+            <th rowspan="2">TAD / Estructura</th>
+            <th colspan="3" class="tad-group-avg">Caso Promedio</th>
+            <th colspan="3" class="tad-group-worst">Peor Caso</th>
+            <th rowspan="2" class="tad-divider-left">Aplicación</th>
+          </tr>
+          <tr>
+            <th class="tad-divider-left">Insertar</th>
+            <th>Buscar</th>
+            <th>Eliminar</th>
+            <th class="tad-divider-left">Insertar</th>
+            <th>Buscar</th>
+            <th>Eliminar</th>
+          </tr>
+        </thead>
+        <tbody id="tadTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="../shared/js/tabla-tad.js"></script>
+</body>
+</html>

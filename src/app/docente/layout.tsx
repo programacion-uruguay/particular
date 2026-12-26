@@ -1,13 +1,8 @@
 import Link from "next/link";
-import {
-  CalendarDays,
-  Code2,
-  Layers,
-  LogOut,
-  Users,
-} from "lucide-react";
+import { Code2, LogOut } from "lucide-react";
 import { requireStaff } from "@/lib/auth/guards";
 import { ZONA_HORARIA } from "@/lib/time";
+import { DocenteNavDesktop, DocenteNavMobile } from "@/components/docente/DocenteNav";
 
 export default async function DocenteLayout({
   children,
@@ -39,32 +34,7 @@ export default async function DocenteLayout({
             </div>
           </div>
 
-          <nav
-            aria-label="Navegación docente"
-            className="hidden items-center gap-1 sm:flex"
-          >
-            <Link
-              href="/docente"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-muted px-3 py-1.5 text-sm font-medium text-foreground"
-            >
-              <CalendarDays className="h-4 w-4" aria-hidden="true" />
-              Agenda
-            </Link>
-            <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted/70">
-              <Users className="h-4 w-4" aria-hidden="true" />
-              Alumnos
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium">
-                F2
-              </span>
-            </span>
-            <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted/70">
-              <Layers className="h-4 w-4" aria-hidden="true" />
-              Recursos
-              <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium">
-                F4
-              </span>
-            </span>
-          </nav>
+          <DocenteNavDesktop />
 
           <form action="/logout" method="post">
             <button
@@ -87,27 +57,7 @@ export default async function DocenteLayout({
         <span className="font-mono">UYU</span>
       </footer>
 
-      {/* Navegación inferior móvil */}
-      <nav
-        aria-label="Navegación móvil docente"
-        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-surface sm:hidden"
-      >
-        <Link
-          href="/docente"
-          className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium text-accent"
-        >
-          <CalendarDays className="h-4 w-4" aria-hidden="true" />
-          Agenda
-        </Link>
-        <span className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs text-muted/60">
-          <Users className="h-4 w-4" aria-hidden="true" />
-          Alumnos (F2)
-        </span>
-        <span className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs text-muted/60">
-          <Layers className="h-4 w-4" aria-hidden="true" />
-          Apps (F4)
-        </span>
-      </nav>
+      <DocenteNavMobile />
     </div>
   );
 }

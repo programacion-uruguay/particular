@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sandbox de Algoritmos (JS) — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Consola Interactiva · JavaScript</span>
+        <h1>Sandbox de Algoritmos</h1>
+      </div>
+    </div>
+
+    <div class="algo-controls">
+      <label for="presetSelect" style="font-size: 0.88rem; font-weight: 600;">Ejemplo:</label>
+      <select id="presetSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
+        <option value="binary">Ejemplo: Búsqueda Binaria</option>
+        <option value="factorial">Ejemplo: Factorial Recursivo</option>
+        <option value="bubble">Ejemplo: Ordenamiento Burbuja</option>
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" id="runCodeBtn">▶ Ejecutar código</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="clearConsoleBtn">Limpiar consola</button>
+    </div>
+
+    <div class="card" style="padding: 18px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <strong style="font-size: 0.95rem;">Editor JavaScript</strong>
+        <span class="tag">Entorno aislado</span>
+      </div>
+      <textarea id="codeEditor" class="code-editor" style="min-height: 280px;" spellcheck="false"></textarea>
+      <div class="console-output" id="consoleOutput">Salida de consola...</div>
+    </div>
+  </main>
+
+  <script src="../shared/js/sandbox-js.js"></script>
+</body>
+</html>

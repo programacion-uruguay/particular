@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visualizador de Algoritmos — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Laboratorio Interactivo</span>
+        <h1>Visualizador de Estructuras y Algoritmos</h1>
+      </div>
+    </div>
+
+    <!-- Pestañas de Algoritmos -->
+    <div class="campus-tabs" role="tablist">
+      <button class="campus-tab active" data-algo-tab="bst" role="tab">Árbol Binario de Búsqueda (ABB)</button>
+      <button class="campus-tab" data-algo-tab="list" role="tab">Lista Enlazada (TAD)</button>
+      <button class="campus-tab" data-algo-tab="sort" role="tab">Ordenamiento (Burbuja / Selección)</button>
+      <button class="campus-tab" data-algo-tab="bsearch" role="tab">Búsqueda Binaria</button>
+    </div>
+
+    <!-- TAB 1: ÁRBOL BINARIO DE BÚSQUEDA (ABB) -->
+    <section id="algo-bst" class="algo-panel">
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>🔢 Valor:</span>
+            <input type="number" id="bstValueInput" placeholder="45" min="-999" max="999" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); outline: none;" />
+          </div>
+
+          <button type="button" class="btn-3d btn-3d-blue" id="bstInsertBtn">+ Insertar</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="bstSearchBtn">🔍 Pertenece</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="bstDeleteBtn" style="margin-left: 0;">✕ Eliminar</button>
+          <button type="button" class="btn-3d btn-3d-slate" id="bstMinBtn">⬇ Mínimo</button>
+          <button type="button" class="btn-3d btn-3d-slate" id="bstMaxBtn">⬆ Máximo</button>
+        </div>
+
+        <div class="deck-transport-bar">
+          <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-secondary);">Recorridos:</span>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bstPreOrderBtn">PreOrden (R·I·D)</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bstInOrderBtn">InOrden (I·R·D)</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="bstPostOrderBtn">PostOrden (I·D·R)</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="bstExampleBtn" style="margin-left: auto;">Cargar ejemplo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="bstClearBtn" style="color: var(--danger);">Vaciar</button>
+        </div>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <strong style="font-size: 0.95rem;">Nodos del Árbol Binario de Búsqueda (TAD ABB)</strong>
+            <div id="bstTadMetrics" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+          </div>
+
+          <div class="merge-groups-bar" id="bstTraversalOutput" style="display: none; margin-bottom: 10px;"></div>
+
+          <svg id="bstSvg" class="bst-svg" viewBox="0 0 720 360" preserveAspectRatio="xMidYMin meet"></svg>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso (TAD)</h3>
+          <div class="step-log" id="bstLog">
+            <div class="step-log-line">Usá cualquier operación del TAD ABB (<strong>Insertar</strong>, <strong>Pertenece</strong>, <strong>Eliminar</strong>, <strong>Mínimo</strong>, <strong>Máximo</strong> o <strong>Recorridos</strong>).</div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px;">
+            <h3 id="bstCodeTitle" style="font-size: 1.02rem;">Código: Insertar</h3>
+            <select id="bstLangSelect" class="form-control" style="width: auto; padding: 4px 10px; font-size: 0.82rem;">
+              <option value="cpp">C++</option>
+              <option value="java">Java</option>
+              <option value="python">Python</option>
+              <option value="pseint">PSeInt</option>
+            </select>
+          </div>
+          <pre id="bstCodeBlock" style="margin: 0; background: #141413; border: 1px solid var(--border-strong); color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ORDENAMIENTO VISUAL -->
+    <section id="algo-sort" class="algo-panel" style="display: none;">
+      <div class="algo-controls">
+        <button class="btn btn-primary btn-sm" id="sortBubbleBtn">Ordenar por Burbuja</button>
+        <button class="btn btn-teal btn-sm" id="sortSelectionBtn">Ordenar por Selección</button>
+        <button class="btn btn-secondary btn-sm" id="sortShuffleBtn">Mezclar arreglo</button>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="font-size: 0.95rem;">Arreglo de valores</strong>
+            <span class="mono" id="sortStats" style="font-size: 0.82rem; color: var(--text-secondary);">Comparaciones: 0</span>
+          </div>
+          <div class="sort-bars" id="sortBars"></div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Registro de pasos</h3>
+          <div class="step-log" id="sortLog">
+            <div class="step-log-line">Elegí un algoritmo para visualizar comparaciones e intercambios.</div>
+          </div>
+          <h3 style="font-size: 1.05rem; margin: 16px 0 8px;">Complejidad</h3>
+          <p style="font-size: 0.9rem; margin: 0;">
+            Tanto <strong>Burbuja</strong> como <strong>Selección</strong> tienen complejidad temporal <code class="mono">O(n²)</code> en el peor caso y espacio adicional <code class="mono">O(1)</code> (ordenamiento in-place).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BÚSQUEDA BINARIA -->
+    <section id="algo-bsearch" class="algo-panel" style="display: none;">
+      <div class="algo-controls">
+        <input type="number" id="bsTargetInput" class="algo-input" value="42" />
+        <button class="btn btn-primary btn-sm" id="bsStartBtn">Buscar valor</button>
+        <button class="btn btn-secondary btn-sm" id="bsResetBtn">Reiniciar arreglo</button>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <strong style="font-size: 0.95rem;">Arreglo ordenado (índices 0 a 9)</strong>
+          <div class="array-cells" id="bsArrayCells"></div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; font-size: 0.82rem; color: var(--text-secondary);">
+            <span>🟦 Rango activo [low..high]</span>
+            <span>🟨 Elemento medio (mid)</span>
+            <span>🟩 Encontrado</span>
+          </div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Traza de búsqueda</h3>
+          <div class="step-log" id="bsLog">
+            <div class="step-log-line">Ingresá un número y presioná <strong>Buscar valor</strong> para ver cómo se divide el arreglo a la mitad en cada paso.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LISTA ENLAZADA (struct nodoLista) -->
+    <section id="algo-list" class="algo-panel" style="display: none;">
+      <div class="studio-control-deck">
+        <div class="deck-row-config">
+          <div class="deck-pill-select tone-blue">
+            <span>🔢 dato:</span>
+            <input type="number" id="llValueInput" placeholder="25" min="-999" max="999" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); outline: none;" />
+          </div>
+
+          <button type="button" class="btn-3d btn-3d-blue" id="llInsertStartBtn">+ Insertar Inicio</button>
+          <button type="button" class="btn-3d btn-3d-emerald" id="llInsertEndBtn">+ Insertar Final</button>
+          <button type="button" class="btn-3d btn-3d-amber" id="llSearchBtn">🔍 Pertenece</button>
+          <button type="button" class="btn-3d btn-3d-rose" id="llDeleteBtn" style="margin-left: 0;">✕ Eliminar</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="llExampleBtn" style="margin-left: auto;">Cargar ejemplo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="llClearBtn" style="color: var(--danger);">Vaciar</button>
+        </div>
+      </div>
+
+      <div class="algo-stage">
+        <div class="svg-canvas-wrap">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+            <strong style="font-size: 0.95rem;">Lista Enlazada (struct nodoLista *siguiente)</strong>
+            <span class="tag" id="llLengthTag">Largo: 0</span>
+          </div>
+          <div class="ll-canvas" id="llCanvas"></div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso (Procedimientos void)</h3>
+          <div class="step-log" id="llLog">
+            <div class="step-log-line">Usá las operaciones del TAD Lista Enlazada (con procedimientos <code class="mono">void</code> por referencia <code class="mono">Nodo &amp;l</code>).</div>
+          </div>
+
+          <h3 id="llCodeTitle" style="font-size: 1.02rem; margin: 16px 0 8px;">Estructura y Procedimiento TAD (C/C++)</h3>
+          <pre id="llCodeBlock" style="margin: 0; background: #141413; border: 1px solid var(--border-strong); color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../shared/js/highlight.js"></script>
+  <script src="../shared/js/algoritmos.js"></script>
+</body>
+</html>

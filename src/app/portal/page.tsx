@@ -8,6 +8,7 @@ import {
   ExternalLink,
   GraduationCap,
   Home,
+  Layers,
   Pencil,
   ShieldCheck,
   Video,
@@ -59,17 +60,21 @@ export default async function PortalHomePage() {
   const { desde, hasta } = rangoMesISO(anio, mes);
 
   // Privacidad de menores: el portal lee solo vista_saldos_alumnos y RPCs seguras.
-  const [saldosRes, proximasRes, agendaDatos] = await Promise.all([
+  const [saldosRes, proximasRes, agendaDatos, asignacionesRes] = await Promise.all([
     supabase
       .from("vista_saldos_alumnos")
       .select("alumno_id, saldo_horas, ultimo_movimiento_en")
       .order("saldo_horas", { ascending: false }),
     supabase.rpc("portal_proximas_clases"),
     cargarDatosAgendaPortal(desde, hasta),
+    supabase.rpc("portal_asignaciones_recursos"),
   ]);
 
   const listaSaldos = saldosRes.data ?? [];
   const proximasClases = proximasRes.data ?? [];
+  const appsPendientes = (asignacionesRes.data ?? []).filter(
+    (a) => a.estado !== "completado",
+  ).length;
   const clasesZoom = proximasClases.filter((c) => c.modalidad === "online");
   const clasesPresenciales = proximasClases.filter(
     (c) => c.modalidad === "sede" || c.modalidad === "domicilio",
@@ -98,6 +103,19 @@ export default async function PortalHomePage() {
             <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
             + Agendar clase
           </a>
+
+          <Link
+            href="/portal/apps"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground whitespace-nowrap transition hover:bg-surface-muted"
+          >
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+            Mini-apps
+            {appsPendientes > 0 ? (
+              <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                {appsPendientes}
+              </span>
+            ) : null}
+          </Link>
 
           {perfil.rol === "alumno" ? (
             <Link

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TAD Cola (FIFO) — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Visualizador TAD · FIFO</span>
+        <h1>Cola (Primero en entrar, primero en salir)</h1>
+      </div>
+      <a href="../tabla-tad/index.html" class="btn btn-secondary btn-sm">← Volver a Tabla TADs</a>
+    </div>
+
+    <div class="studio-control-deck">
+      <div class="deck-row-config">
+        <div class="deck-pill-select tone-blue">
+          <span>🔢 dato:</span>
+          <input type="number" id="colaValueInput" placeholder="104" style="width: 68px; border: none; background: rgba(255,255,255,0.8); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); outline: none;" />
+        </div>
+        <button type="button" class="btn-3d btn-3d-emerald" id="colaEnqueueBtn">+ Encolar (fondo)</button>
+        <button type="button" class="btn-3d btn-3d-rose" id="colaDequeueBtn" style="margin-left: 0;">− Desencolar (frente)</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="colaClearBtn" style="color: var(--danger); margin-left: auto;">Vaciar</button>
+      </div>
+    </div>
+
+    <div class="algo-stage">
+      <div class="svg-canvas-wrap">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <strong style="font-size: 0.95rem;">Punteros frente y fondo</strong>
+          <span class="tag" id="colaLengthTag">En cola: 0</span>
+        </div>
+        <div id="colaCanvas"></div>
+      </div>
+
+      <div class="card" style="padding: 18px;">
+        <h3 style="font-size: 1.05rem; margin-bottom: 10px;">Paso a paso</h3>
+        <div class="step-log" id="colaLog"><div class="step-log-line">Encolá por el fondo y desencolá por el frente en O(1).</div></div>
+        <h3 style="font-size: 1.02rem; margin: 16px 0 8px;">Procedimiento TAD (C/C++)</h3>
+        <pre id="colaCodeBlock" style="margin: 0; background: #141413; border: 1px solid var(--border-strong); color: #F4F4F5; padding: 14px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.48; overflow-x: auto;"></pre>
+      </div>
+    </div>
+  </main>
+
+  <script src="../shared/js/highlight.js"></script>
+  <script src="../shared/js/tad-visualizadores.js"></script>
+</body>
+</html>

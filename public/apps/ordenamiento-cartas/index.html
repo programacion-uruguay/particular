@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ordenamiento con Cartas Españolas — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Tutorial Interactivo · Debugger Visual</span>
+        <h1>Ordenamiento con Cartas Españolas</h1>
+      </div>
+    </div>
+
+    <div class="studio-control-deck">
+      <div class="deck-row-config">
+        <div class="deck-pill-select tone-blue">
+          <span>⚙️</span>
+          <select id="sortAlgoSelect" aria-label="Algoritmo">
+            <option value="bubble">Burbuja (Bubble Sort)</option>
+            <option value="selection">Selección (Selection Sort)</option>
+            <option value="insertion">Inserción (Insertion Sort)</option>
+            <option value="quicksort">QuickSort (Rápido)</option>
+            <option value="mergesort">Merge Sort (Mezcla)</option>
+          </select>
+        </div>
+
+        <div class="deck-pill-select tone-teal">
+          <span>💻</span>
+          <select id="sortLangSelect" aria-label="Lenguaje">
+            <option value="cpp">Lenguaje: C++</option>
+            <option value="java">Lenguaje: Java</option>
+            <option value="python">Lenguaje: Python</option>
+            <option value="pseint">Lenguaje: PSeInt</option>
+          </select>
+        </div>
+
+        <div class="deck-pill-select tone-amber">
+          <span>⚡</span>
+          <select id="sortSpeedSelect" aria-label="Velocidad">
+            <option value="1100">Velocidad: Lenta</option>
+            <option value="650" selected>Velocidad: Normal</option>
+            <option value="280">Velocidad: Rápida</option>
+          </select>
+        </div>
+
+        <label class="deck-switch-pill" title="Incluir números de carta repetidos en la mano">
+          <input type="checkbox" id="sortAllowDuplicates" />
+          <span>🃏 Cartas repetidas</span>
+        </label>
+      </div>
+
+      <div class="deck-transport-bar">
+        <button type="button" class="btn-3d btn-3d-slate" id="dbgResetBtn" title="Reiniciar">⏮ Reiniciar</button>
+        <button type="button" class="btn-3d btn-3d-amber" id="dbgPrevBtn">◀ Anterior</button>
+        <button type="button" class="btn-3d btn-3d-blue" id="dbgNextBtn">Siguiente ▶</button>
+        <button type="button" class="btn-3d btn-3d-emerald" id="dbgPlayBtn">▶ Reproducir</button>
+        <button type="button" class="btn-3d btn-3d-rose" id="dbgShuffleBtn">🔀 Mezclar cartas</button>
+      </div>
+    </div>
+
+    <div class="algo-stage">
+      <div class="card" style="padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px;">
+          <strong style="font-size: 0.96rem;">Mano de Baraja Española (7 cartas)</strong>
+          <span class="mono" id="dbgStepCounter" style="font-size: 0.82rem; color: var(--text-muted);">Paso 1</span>
+        </div>
+
+        <div class="merge-groups-bar" id="mergeGroupsBar" style="display: none;"></div>
+
+        <div class="spanish-deck" id="spanishDeck"></div>
+
+        <div class="step-log-line" id="dbgStepMsg" style="margin-top: 10px; font-family: var(--font-mono); font-size: 0.85rem;">
+          Presioná "Siguiente ▶" o "▶ Reproducir" para depurar paso a paso.
+        </div>
+      </div>
+
+      <div class="card" style="padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <strong style="font-size: 0.96rem;">Debugger en Vivo</strong>
+          <span class="tag">Breakpoint activo</span>
+        </div>
+
+        <div class="debugger-code" id="dbgCodePanel"></div>
+
+        <div style="margin-top: 14px;">
+          <span class="sidebar-label" style="margin: 0 0 6px;">Variables en Memoria</span>
+          <div class="var-watch-grid" id="dbgVarWatch"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../shared/js/highlight.js"></script>
+  <script src="../shared/js/ordenamiento-cartas.js"></script>
+</body>
+</html>

@@ -334,10 +334,27 @@ insert into public.ledger_horas (
   ('1ed00000-0000-4000-8000-000000000005', '22222222-2222-4222-8222-222222222222', 'dddddddd-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-000000000001', null, 'CREDITO_PACK', 4.00, 'Pack Tenant 2', 'bbbbbbbb-0000-4000-8000-000000000001')
 on conflict (id) do nothing;
 
--- 9. Catálogo inicial de mini-apps (se portan desde legacy/ en Fase 4)
+-- 9. Catálogo completo de las 11 mini-apps portadas desde legacy/ (Fase 4)
 insert into public.recursos_apps (id, tenant_id, titulo, descripcion, tipo, url_o_ruta, categoria, activo) values
-  ('a9900000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Visualizador de Algoritmos', 'ABB, ordenamiento y búsqueda binaria interactivos.', 'mini_app', '/apps/algoritmos/index.html', 'Algoritmos', true),
-  ('a9900000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'TAD Pila (LIFO)', 'Simulador visual de push, pop y top.', 'mini_app', '/apps/tad-pila/index.html', 'Estructuras', true)
+  ('a9900000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'Visualizador de Algoritmos', 'Árbol Binario de Búsqueda (ABB), Lista Enlazada, Ordenamiento y Búsqueda Binaria interactivos.', 'mini_app', '/apps/algoritmos/index.html', 'Algoritmos', true),
+  ('a9900000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'TAD Pila (LIFO)', 'Simulador visual de apilar, desapilar y puntero tope en O(1) con código C/C++.', 'mini_app', '/apps/tad-pila/index.html', 'Estructuras', true),
+  ('a9900000-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'Ordenamiento con Cartas Españolas', 'Burbuja, Selección, Inserción, QuickSort y Merge Sort paso a paso con debugger en vivo.', 'mini_app', '/apps/ordenamiento-cartas/index.html', 'Algoritmos', true),
+  ('a9900000-0000-4000-8000-000000000004', '11111111-1111-4111-8111-111111111111', 'Búsqueda Binaria con Cartas', 'Visualizá los punteros IZQ, MEDIO y DER en O(log n) con debugger flotante.', 'mini_app', '/apps/busqueda-binaria-cartas/index.html', 'Algoritmos', true),
+  ('a9900000-0000-4000-8000-000000000005', '11111111-1111-4111-8111-111111111111', 'PseudoUY (PSeInt Online)', 'Editor y ejecutor de pseudocódigo en español compatible con PSeInt y traducción a JS.', 'mini_app', '/apps/pseint/index.html', 'Programación', true),
+  ('a9900000-0000-4000-8000-000000000006', '11111111-1111-4111-8111-111111111111', 'Tabla Comparativa de TADs', 'Compará caso promedio y peor caso de Lista, Lista Ordenada, ABB, HashTable, Cola y Pila.', 'mini_app', '/apps/tabla-tad/index.html', 'Estructuras', true),
+  ('a9900000-0000-4000-8000-000000000007', '11111111-1111-4111-8111-111111111111', 'TAD Cola (FIFO)', 'Simulador de encolar por fondo y desencolar por frente con punteros en O(1).', 'mini_app', '/apps/tad-cola/index.html', 'Estructuras', true),
+  ('a9900000-0000-4000-8000-000000000008', '11111111-1111-4111-8111-111111111111', 'TAD Lista Ordenada', 'Inserción, búsqueda y eliminación manteniendo siempre el orden creciente.', 'mini_app', '/apps/tad-lista-ordenada/index.html', 'Estructuras', true),
+  ('a9900000-0000-4000-8000-000000000009', '11111111-1111-4111-8111-111111111111', 'TAD HashTable (Cubetas)', 'Hash abierto con cubetas, función h(x) = |x| % M y manejo visual de colisiones.', 'mini_app', '/apps/tad-hashtable/index.html', 'Estructuras', true),
+  ('a9900000-0000-4000-8000-000000000010', '11111111-1111-4111-8111-111111111111', 'Sandbox de Algoritmos (JS)', 'Editor y consola JavaScript con ejemplos listos de búsqueda binaria, factorial y burbuja.', 'mini_app', '/apps/sandbox-js/index.html', 'Programación', true),
+  ('a9900000-0000-4000-8000-000000000011', '11111111-1111-4111-8111-111111111111', 'Conversor Numérico', 'Convertí en tiempo real entre Decimal (base 10), Binario (base 2) y Hexadecimal (base 16).', 'mini_app', '/apps/conversor-numerico/index.html', 'Herramientas', true)
+on conflict (id) do nothing;
+
+-- 9b. Asignaciones demo de mini-apps para Mateo (asignadas por docente Martín)
+insert into public.asignaciones_recursos (
+  id, tenant_id, alumno_id, recurso_id, clase_id, estado, asignado_por
+) values
+  ('a8800000-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000001', 'a9900000-0000-4000-8000-000000000003', null, 'pendiente', 'aaaaaaaa-0000-4000-8000-000000000002'),
+  ('a8800000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000001', 'a9900000-0000-4000-8000-000000000001', null, 'en_curso', 'aaaaaaaa-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
 -- 10. Disponibilidad semanal demo del docente Martín (L-S 07:00-23:00 Zoom/Domicilio y L-V 07:00-12:00 En casa/Sede)

@@ -422,8 +422,16 @@ isOneToOne: false
 "mi_perfil":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"portal_actualizar_estado_recurso":
+{ Args: { "p_asignacion_id": string,"p_estado": Database["public"]['Enums']["estado_recurso"] }; Returns: Json
+                           },
 "portal_agendar_clase":
 { Args: { "p_alumno_id"?: string,"p_docente_id"?: string,"p_duracion_min": number,"p_inicio_at": string,"p_modalidad": Database["public"]['Enums']["modalidad_clase"] }; Returns: Json
+                           },
+"portal_asignaciones_recursos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "alumno_id": string,"alumno_nombre": string,"asignacion_id": string,"asignado_en": string,"categoria": string,"descripcion": string,"estado": Database["public"]['Enums']["estado_recurso"],"recurso_id": string,"titulo": string,"ultima_interaccion_en": string,"url_o_ruta": string
+            }[]
                            },
 "portal_contexto_agendamiento":
 { Args: Record<PropertyKey, never>; Returns: Json

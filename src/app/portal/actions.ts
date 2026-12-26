@@ -287,3 +287,49 @@ export async function cancelarClasePortalAction(
     message: "Clase cancelada en término (sin descuento de horas).",
   };
 }
+
+const estadoRecursoSchema = z.object({
+  asignacion_id: z.string().uuid("Asignación inválida."),
+  estado: z.enum(["pendiente", "en_curso", "completado"]),
+});
+
+export async function actualizarEstadoRecursoPortalAction(
+  asignacionId: string,
+  estado: "pendiente" | "en_curso" | "completado",
+): Promise<{ ok: boolean; error: string | null }> {
+  const parsed = estadoRecursoSchema.safeParse({
+    asignacion_id: asignacionId,
+    estado,
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Datos inválidos.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("portal_actualizar_estado_recurso", {
+    p_asignacion_id: parsed.data.asignacion_id,
+    p_estado: parsed.data.estado,
+  });
+
+  if (error) {
+    if (error.message.includes("SIN_PERMISO")) {
+      return {
+        ok: false,
+        error: "No tenés permiso para actualizar esta asignación.",
+      };
+    }
+    return {
+      ok: false,
+      error: "No pudimos actualizar el progreso. Intentá nuevamente.",
+    };
+  }
+
+  revalidatePath("/portal/apps");
+  revalidatePath("/portal");
+  revalidatePath("/docente/apps");
+
+  return { ok: true, error: null };
+}

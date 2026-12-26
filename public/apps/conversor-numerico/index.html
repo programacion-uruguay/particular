@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversor Numérico (Base 2/10/16) — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Sistemas Numéricos · En vivo</span>
+        <h1>Conversor Decimal / Binario / Hexadecimal</h1>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="convResetBtn">Restaurar ejemplo (42)</button>
+    </div>
+
+    <div class="card" style="padding: 22px;">
+      <p style="margin: 0 0 18px; font-size: 0.92rem; color: var(--text-secondary);">
+        Escribí en cualquiera de los tres campos para convertir al instante entre base 10, base 2 y base 16.
+      </p>
+
+      <div class="grid-3">
+        <div class="form-group" style="margin: 0;">
+          <label for="convDec">Decimal (Base 10)</label>
+          <input type="text" id="convDec" class="form-control mono" value="42" inputmode="numeric" autocomplete="off" />
+        </div>
+        <div class="form-group" style="margin: 0;">
+          <label for="convBin">Binario (Base 2)</label>
+          <input type="text" id="convBin" class="form-control mono" value="101010" autocomplete="off" />
+        </div>
+        <div class="form-group" style="margin: 0;">
+          <label for="convHex">Hexadecimal (Base 16)</label>
+          <input type="text" id="convHex" class="form-control mono" value="2A" autocomplete="off" />
+        </div>
+      </div>
+
+      <div id="convFeedback" class="embed-error" hidden></div>
+
+      <div style="margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+        <strong style="font-size: 0.92rem; display: block; margin-bottom: 10px;">Referencia rápida</strong>
+        <div class="tad-table-wrap">
+          <table class="tad-table">
+            <thead>
+              <tr>
+                <th>Base</th>
+                <th>Nombre</th>
+                <th>Dígitos válidos</th>
+                <th>Ejemplo (42 decimal)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono"><strong>10</strong></td>
+                <td>Decimal</td>
+                <td class="mono">0 – 9</td>
+                <td class="mono">42</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>2</strong></td>
+                <td>Binario</td>
+                <td class="mono">0, 1</td>
+                <td class="mono">101010</td>
+              </tr>
+              <tr>
+                <td class="mono"><strong>16</strong></td>
+                <td>Hexadecimal</td>
+                <td class="mono">0 – 9, A – F</td>
+                <td class="mono">2A</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../shared/js/conversor-numerico.js"></script>
+</body>
+</html>

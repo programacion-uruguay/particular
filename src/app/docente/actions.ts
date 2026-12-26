@@ -384,3 +384,101 @@ export async function actualizarEnlaceClaseAction(
     message: "Enlace de videollamada guardado.",
   };
 }
+
+const asignarRecursoSchema = z.object({
+  alumno_id: z.string().uuid("Elegí un alumno válido."),
+  recurso_id: z.string().uuid("Elegí una mini-app válida."),
+});
+
+export async function asignarRecursoDocenteAction(
+  _prev: DocenteActionState,
+  formData: FormData,
+): Promise<DocenteActionState> {
+  const parsed = asignarRecursoSchema.safeParse({
+    alumno_id: formData.get("alumno_id"),
+    recurso_id: formData.get("recurso_id"),
+  });
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Revisá los datos de la asignación.",
+      message: null,
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: perfilData, error: perfilErr } = await supabase.rpc("mi_perfil");
+  if (perfilErr || !perfilData || typeof perfilData !== "object") {
+    return { ok: false, error: "Sesión no válida. Volvé a iniciar sesión.", message: null };
+  }
+
+  const perfil = perfilData as { id?: string; tenant_id?: string | null; rol?: string };
+  if (
+    !perfil.id ||
+    !perfil.tenant_id ||
+    (perfil.rol !== "docente" && perfil.rol !== "admin")
+  ) {
+    return { ok: false, error: "No tenés permiso para asignar mini-apps.", message: null };
+  }
+
+  const { error } = await supabase.from("asignaciones_recursos").insert({
+    tenant_id: perfil.tenant_id,
+    alumno_id: parsed.data.alumno_id,
+    recurso_id: parsed.data.recurso_id,
+    asignado_por: perfil.id,
+  });
+
+  if (error) {
+    if (error.code === "23505" || error.message.includes("duplicate key")) {
+      return {
+        ok: false,
+        error: "Ese alumno ya tiene asignada esa mini-app.",
+        message: null,
+      };
+    }
+    if (error.code === "42501") {
+      return {
+        ok: false,
+        error: "No tenés permiso para asignar mini-apps a ese alumno.",
+        message: null,
+      };
+    }
+    return { ok: false, error: "No se pudo asignar la mini-app.", message: null };
+  }
+
+  revalidatePath("/docente/apps");
+  revalidatePath("/portal/apps");
+  revalidatePath("/portal");
+
+  return {
+    ok: true,
+    error: null,
+    message: "Mini-app asignada correctamente.",
+  };
+}
+
+export async function quitarAsignacionDocenteAction(
+  asignacionId: string,
+): Promise<{ ok: boolean; error: string | null }> {
+  const validId = z.string().uuid().safeParse(asignacionId);
+  if (!validId.success) {
+    return { ok: false, error: "Asignación inválida." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("asignaciones_recursos")
+    .delete()
+    .eq("id", validId.data);
+
+  if (error) {
+    return { ok: false, error: "No se pudo quitar la asignación." };
+  }
+
+  revalidatePath("/docente/apps");
+  revalidatePath("/portal/apps");
+  revalidatePath("/portal");
+
+  return { ok: true, error: null };
+}

@@ -14,6 +14,7 @@ import { getMiPerfil } from "@/lib/auth/guards";
 import { anioMesDeFecha, hoyMontevideoISO, rangoMesISO } from "@/lib/almanaque";
 import { cargarDisponibilidadPublica, obtenerAhoraMs } from "@/lib/agenda-server";
 import { AlmanaqueAgenda } from "@/components/agenda/AlmanaqueAgenda";
+import { MINI_APPS_CATALOGO } from "@/lib/mini-apps";
 
 const modalidades = [
   {
@@ -99,6 +100,12 @@ export default async function PublicHomePage() {
               className="hidden text-sm font-medium text-muted hover:text-foreground sm:inline-block"
             >
               Modalidades
+            </a>
+            <a
+              href="#mini-apps"
+              className="hidden text-sm font-medium text-muted hover:text-foreground sm:inline-block"
+            >
+              Mini-apps
             </a>
             <a
               href="#planes"
@@ -223,8 +230,64 @@ export default async function PublicHomePage() {
           </div>
         </section>
 
+        {/* Mini-apps interactivas */}
+        <section
+          id="mini-apps"
+          className="scroll-mt-20 border-t border-border bg-surface-muted/30 py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-xl">
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  Mini-apps interactivas
+                </h2>
+                <p className="mt-2 text-sm text-muted sm:text-base">
+                  Visualizadores propios de algoritmos, cartas españolas, TADs, PseudoUY y
+                  herramientas en entorno aislado para practicar desde cualquier dispositivo.
+                </p>
+              </div>
+              <Link
+                href="/mini-apps"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-4 py-2.5 text-sm font-semibold text-background transition hover:opacity-90"
+              >
+                Ver las {MINI_APPS_CATALOGO.length} mini-apps
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {MINI_APPS_CATALOGO.filter((app) => app.destacado).map((app) => (
+                <Link
+                  key={app.slug}
+                  href={`/mini-apps/${app.slug}`}
+                  className="group flex flex-col rounded-2xl border border-border bg-surface p-5 transition hover:border-foreground/30"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background text-accent">
+                      <Layers className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="rounded-full bg-surface-muted px-2.5 py-0.5 font-mono text-[10px] font-medium text-muted">
+                      {app.etiqueta}
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-foreground group-hover:text-accent">
+                    {app.titulo}
+                  </h3>
+                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted">
+                    {app.descripcion}
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-foreground">
+                    Abrir laboratorio
+                    <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Reglas claras y planes */}
-        <section id="planes" className="py-16 sm:py-20">
+        <section id="planes" className="border-t border-border py-16 sm:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="grid gap-10 lg:grid-cols-12">
               <div className="lg:col-span-5">

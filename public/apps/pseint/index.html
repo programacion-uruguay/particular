@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PseudoUY — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">IDE Educativo · 100% Online</span>
+        <h1>PseudoUY (Pseudocódigo estilo PSeInt)</h1>
+      </div>
+    </div>
+
+    <div class="algo-controls">
+      <label for="pseintPresetSelect" style="font-size: 0.88rem; font-weight: 600;">Ejemplo:</label>
+      <select id="pseintPresetSelect" class="form-control" style="width: auto; padding: 7px 12px; font-size: 0.88rem;">
+        <option value="suma">Suma de dos números (Leer / Escribir)</option>
+        <option value="condicional">Condicional (Si / Sino / FinSi)</option>
+        <option value="para">Ciclo Para (Tabla de multiplicar)</option>
+        <option value="mientras">Ciclo Mientras (Cuenta regresiva)</option>
+      </select>
+      <button type="button" class="btn btn-primary btn-sm" id="pseintRunBtn">▶ Ejecutar algoritmo</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="pseintClearBtn">Limpiar consola</button>
+    </div>
+
+    <div class="algo-stage">
+      <div class="card" style="padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <strong style="font-size: 0.95rem;">Editor de Pseudocódigo</strong>
+          <span class="tag">Sintaxis flexible ES</span>
+        </div>
+        <textarea id="pseintEditor" class="code-editor" style="min-height: 310px;" spellcheck="false"></textarea>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="card" style="padding: 18px;">
+          <strong style="font-size: 0.95rem; display: block; margin-bottom: 10px;">Consola de Ejecución</strong>
+          <div class="console-output" id="pseintOutput" style="min-height: 140px; margin-top: 0;">Presioná "▶ Ejecutar algoritmo" para ver el resultado...</div>
+        </div>
+
+        <div class="card" style="padding: 18px;">
+          <strong style="font-size: 0.95rem; display: block; margin-bottom: 8px;">Equivalente en JavaScript</strong>
+          <pre id="pseintJsPreview" style="margin: 0; background: var(--bg-subtle); padding: 12px; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: 0.78rem; max-height: 145px; overflow: auto; color: var(--text-secondary);">Ejecutá el algoritmo para ver cómo se traduce a código real.</pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../shared/js/pseint.js"></script>
+</body>
+</html>

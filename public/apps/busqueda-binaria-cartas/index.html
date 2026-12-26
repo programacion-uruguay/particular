@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Búsqueda Binaria con Cartas Españolas — Tutorías Híbridas</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="../shared/embed.css" />
+</head>
+<body>
+  <main class="embed-main">
+    <div class="embed-header">
+      <div>
+        <span class="section-kicker">Tutorial Interactivo · O(log n)</span>
+        <h1>Búsqueda Binaria con Cartas Españolas</h1>
+      </div>
+    </div>
+
+    <div class="studio-control-deck">
+      <div class="deck-row-config">
+        <div class="deck-pill-select tone-blue">
+          <span>🎯 Buscar número:</span>
+          <input type="number" id="bsTargetInput" value="7" min="-999" max="999" style="width: 64px; border: none; background: rgba(255,255,255,0.75); border-radius: 6px; padding: 3px 6px; font-family: var(--font-mono); font-weight: 700; color: var(--accent-primary); outline: none;" />
+          <button type="button" id="bsApplyTargetBtn" style="border: none; background: var(--accent-primary); color: #FFF; border-radius: var(--radius-sm); padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">Ir</button>
+        </div>
+
+        <div class="deck-pill-select tone-teal">
+          <span>💻</span>
+          <select id="bsLangSelect" aria-label="Lenguaje">
+            <option value="cpp">Lenguaje: C++</option>
+            <option value="java">Lenguaje: Java</option>
+            <option value="python">Lenguaje: Python</option>
+            <option value="pseint">Lenguaje: PSeInt</option>
+          </select>
+        </div>
+
+        <div class="deck-pill-select tone-amber">
+          <span>⚡</span>
+          <select id="bsSpeedSelect" aria-label="Velocidad">
+            <option value="1200">Velocidad: Lenta</option>
+            <option value="750" selected>Velocidad: Normal</option>
+            <option value="350">Velocidad: Rápida</option>
+          </select>
+        </div>
+
+        <button type="button" class="deck-pill-select" id="toggleDebuggerBtn" style="cursor: pointer; background: #141413; color: #FFFFFF; border-color: #141413;">
+          <span>🐞 Código / Debugger</span>
+        </button>
+      </div>
+
+      <div class="deck-transport-bar">
+        <button type="button" class="btn-3d btn-3d-slate" id="bsDbgResetBtn">⏮ Reiniciar</button>
+        <button type="button" class="btn-3d btn-3d-amber" id="bsDbgPrevBtn">◀ Anterior</button>
+        <button type="button" class="btn-3d btn-3d-blue" id="bsDbgNextBtn">Siguiente ▶</button>
+        <button type="button" class="btn-3d btn-3d-emerald" id="bsDbgPlayBtn">▶ Reproducir</button>
+        <button type="button" class="btn-3d btn-3d-rose" id="bsNewHandBtn">🔀 Nueva mano</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 20px;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px;">
+        <strong style="font-size: 0.96rem;">Mazo Ordenado (escribí un número o hacé clic en una carta)</strong>
+        <span class="mono" id="bsStepCounter" style="font-size: 0.82rem; color: var(--text-muted);">Paso 1</span>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 10px;">
+        <span class="bs-ptr bs-ptr-izq">IZQ (Límite izquierdo)</span>
+        <span class="bs-ptr bs-ptr-mid">MEDIO (Carta evaluada)</span>
+        <span class="bs-ptr bs-ptr-der">DER (Límite derecho)</span>
+        <span class="bs-ptr bs-ptr-found">✓ ENCONTRADO</span>
+      </div>
+
+      <div class="spanish-deck horizontal-strip" id="bsSpanishDeck"></div>
+
+      <div class="step-log-line" id="bsStepMsg" style="margin-top: 10px; font-family: var(--font-mono); font-size: 0.85rem;">
+        Presioná "Siguiente ▶" para ver cómo se mueve IZQ, MEDIO y DER.
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal Flotante Arrastrable del Debugger -->
+  <aside class="floating-debugger" id="floatingDebugger" aria-label="Debugger en Vivo">
+    <div class="floating-debugger-header" id="floatingDebuggerHeader" title="Arrastrá para mover donde quieras">
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 700;">
+        <span>🐞 Debugger en Vivo</span>
+        <span class="tag" style="background: rgba(255,255,255,0.14); color: #FDE68A; border: none; font-size: 0.7rem;">Arrastrable</span>
+      </div>
+      <div class="floating-debugger-actions">
+        <button type="button" class="floating-debugger-btn" id="minDebuggerBtn" title="Minimizar">—</button>
+        <button type="button" class="floating-debugger-btn" id="closeDebuggerBtn" title="Ocultar">✕</button>
+      </div>
+    </div>
+
+    <div class="floating-debugger-body">
+      <div class="debugger-code" id="bsCodePanel"></div>
+
+      <div style="margin-top: 12px;">
+        <span class="sidebar-label" style="margin: 0 0 6px;">Variables en Memoria</span>
+        <div class="var-watch-grid" id="bsVarWatch"></div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="../shared/js/highlight.js"></script>
+  <script src="../shared/js/busqueda-binaria-cartas.js"></script>
+</body>
+</html>

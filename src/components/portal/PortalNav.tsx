@@ -8,6 +8,7 @@ export function PortalNavDesktop() {
   const pathname = usePathname();
   const enInicio = pathname === "/portal";
   const enAgendar = pathname === "/portal/agendar";
+  const enApps = pathname.startsWith("/portal/apps");
 
   return (
     <nav
@@ -43,13 +44,17 @@ export function PortalNavDesktop() {
           F3
         </span>
       </span>
-      <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-muted/70">
+      <Link
+        href="/portal/apps"
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+          enApps
+            ? "bg-surface-muted text-foreground"
+            : "text-muted hover:bg-surface-muted/60 hover:text-foreground"
+        }`}
+      >
         <Layers className="h-4 w-4" aria-hidden="true" />
         Mini-apps
-        <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium">
-          F4
-        </span>
-      </span>
+      </Link>
     </nav>
   );
 }
@@ -58,6 +63,7 @@ export function PortalNavMobile() {
   const pathname = usePathname();
   const enInicio = pathname === "/portal";
   const enAgendar = pathname === "/portal/agendar";
+  const enApps = pathname.startsWith("/portal/apps");
 
   return (
     <nav
@@ -86,10 +92,15 @@ export function PortalNavMobile() {
         <History className="h-4 w-4" aria-hidden="true" />
         Historial
       </span>
-      <span className="flex flex-1 flex-col items-center gap-1 py-2.5 text-xs text-muted/60">
+      <Link
+        href="/portal/apps"
+        className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium ${
+          enApps ? "text-accent" : "text-muted"
+        }`}
+      >
         <Layers className="h-4 w-4" aria-hidden="true" />
         Apps
-      </span>
+      </Link>
     </nav>
   );
 }

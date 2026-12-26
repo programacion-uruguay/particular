@@ -101,5 +101,36 @@ begin
     from generate_series(1, 5) as d;
   end if;
 
+  -- 6. Cargar catálogo idempotente de las 11 mini-apps interactivas
+  insert into public.recursos_apps (
+    tenant_id, titulo, descripcion, tipo, url_o_ruta, categoria, activo
+  )
+  select
+    v_tenant_id,
+    v.titulo,
+    v.descripcion,
+    'mini_app'::public.tipo_recurso,
+    v.url_o_ruta,
+    v.categoria,
+    true
+  from (
+    values
+      ('Visualizador de Algoritmos', 'Árbol Binario de Búsqueda (ABB), Lista Enlazada, Ordenamiento y Búsqueda Binaria interactivos.', '/apps/algoritmos/index.html', 'Algoritmos'),
+      ('TAD Pila (LIFO)', 'Simulador visual de apilar, desapilar y puntero tope en O(1) con código C/C++.', '/apps/tad-pila/index.html', 'Estructuras'),
+      ('Ordenamiento con Cartas Españolas', 'Burbuja, Selección, Inserción, QuickSort y Merge Sort paso a paso con debugger en vivo.', '/apps/ordenamiento-cartas/index.html', 'Algoritmos'),
+      ('Búsqueda Binaria con Cartas', 'Visualizá los punteros IZQ, MEDIO y DER en O(log n) con debugger flotante.', '/apps/busqueda-binaria-cartas/index.html', 'Algoritmos'),
+      ('PseudoUY (PSeInt Online)', 'Editor y ejecutor de pseudocódigo en español compatible con PSeInt y traducción a JS.', '/apps/pseint/index.html', 'Programación'),
+      ('Tabla Comparativa de TADs', 'Compará caso promedio y peor caso de Lista, Lista Ordenada, ABB, HashTable, Cola y Pila.', '/apps/tabla-tad/index.html', 'Estructuras'),
+      ('TAD Cola (FIFO)', 'Simulador de encolar por fondo y desencolar por frente con punteros en O(1).', '/apps/tad-cola/index.html', 'Estructuras'),
+      ('TAD Lista Ordenada', 'Inserción, búsqueda y eliminación manteniendo siempre el orden creciente.', '/apps/tad-lista-ordenada/index.html', 'Estructuras'),
+      ('TAD HashTable (Cubetas)', 'Hash abierto con cubetas, función h(x) = |x| % M y manejo visual de colisiones.', '/apps/tad-hashtable/index.html', 'Estructuras'),
+      ('Sandbox de Algoritmos (JS)', 'Editor y consola JavaScript con ejemplos listos de búsqueda binaria, factorial y burbuja.', '/apps/sandbox-js/index.html', 'Programación'),
+      ('Conversor Numérico', 'Convertí en tiempo real entre Decimal (base 10), Binario (base 2) y Hexadecimal (base 16).', '/apps/conversor-numerico/index.html', 'Herramientas')
+  ) as v(titulo, descripcion, url_o_ruta, categoria)
+  where not exists (
+    select 1 from public.recursos_apps r
+    where r.tenant_id = v_tenant_id and r.url_o_ruta = v.url_o_ruta
+  );
+
   raise notice 'Bootstrap completado: tenant_id=% · admin=% (%)', v_tenant_id, v_admin_email, v_admin_id;
 end $$;

@@ -1,0 +1,74 @@
+/* Estilos de adaptación para mini-apps embebidas dentro del Portal Editorial Académico */
+
+html,
+body {
+  background: #F7F6F2;
+  margin: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+.embed-main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 20px 36px;
+}
+
+.embed-main .algo-stage > * {
+  min-width: 0;
+}
+
+.embed-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.embed-header h1 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.embed-header .section-kicker {
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.embed-note {
+  margin-top: 10px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.embed-error {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #FCA5A5;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .embed-main {
+    padding: 12px 12px 28px;
+  }
+
+  .embed-header h1 {
+    font-size: 1.2rem;
+  }
+
+  .floating-debugger {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    left: 12px;
+    right: 12px;
+  }
+}
