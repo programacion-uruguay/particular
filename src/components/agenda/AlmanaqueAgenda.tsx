@@ -578,6 +578,7 @@ export function AlmanaqueAgenda({
     startSubmit(async () => {
       const res = await agendarClasePortalAction(fd);
       if (!res.ok) {
+        limpiarSeleccion();
         setFeedback({
           tipo: "error",
           mensaje: res.error ?? "No se pudo confirmar la reserva.",

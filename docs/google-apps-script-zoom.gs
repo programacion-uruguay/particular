@@ -84,6 +84,9 @@ function doGet(e) {
       if (ev.getMyStatus && ev.getMyStatus() === CalendarApp.GuestStatus.NO) {
         return;
       }
+      if (ev.isAllDayEvent && ev.isAllDayEvent()) {
+        return;
+      }
       const evStart = ev.getStartTime();
       const evEnd = ev.getEndTime();
       if (!evStart || !evEnd || evEnd.getTime() <= evStart.getTime()) return;
