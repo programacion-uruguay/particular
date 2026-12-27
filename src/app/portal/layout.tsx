@@ -3,6 +3,7 @@ import { Code2, LogOut } from "lucide-react";
 import { requirePortal } from "@/lib/auth/guards";
 import { ZONA_HORARIA } from "@/lib/time";
 import { PortalNavDesktop, PortalNavMobile } from "@/components/portal/PortalNav";
+import { PortalUserMenu } from "@/components/portal/PortalUserMenu";
 
 export default async function PortalLayout({
   children,
@@ -36,15 +37,24 @@ export default async function PortalLayout({
 
           <PortalNavDesktop />
 
-          <form action="/logout" method="post">
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-surface-muted"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Salir
-            </button>
-          </form>
+          <div className="flex items-center gap-2">
+            <PortalUserMenu
+              nombre={perfil.nombre_completo || perfil.email}
+              email={perfil.email}
+              rolLabel={etiquetaRol}
+              esAlumno={perfil.rol === "alumno"}
+            />
+
+            <form action="/logout" method="post">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-surface-muted"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Salir
+              </button>
+            </form>
+          </div>
         </div>
       </header>
 

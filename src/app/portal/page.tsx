@@ -6,10 +6,8 @@ import {
   CalendarDays,
   CalendarPlus,
   ExternalLink,
-  GraduationCap,
   Home,
   Layers,
-  Pencil,
   ShieldCheck,
   Video,
   Wallet,
@@ -21,7 +19,6 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { formatearHoras } from "@/lib/money";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
-import { parsearCursosGuardados } from "@/lib/catalogos/uruguay-educacion";
 import { isZoomAppsScriptConfigured } from "@/lib/env";
 import { sincronizarReservaConAppsScript } from "@/lib/zoom-apps-script";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
@@ -112,7 +109,6 @@ export default async function PortalHomePage() {
   const clasesPresenciales = proximasClases.filter(
     (c) => c.modalidad === "sede" || c.modalidad === "domicilio",
   );
-  const cursos = parsearCursosGuardados(perfil.curso);
 
   return (
     <div className="space-y-6">
@@ -149,16 +145,6 @@ export default async function PortalHomePage() {
               </span>
             ) : null}
           </Link>
-
-          {perfil.rol === "alumno" ? (
-            <Link
-              href="/portal/completar-perfil"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground whitespace-nowrap transition hover:bg-surface-muted"
-            >
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-              Editar instituto / cursos
-            </Link>
-          ) : null}
         </div>
       </div>
 
@@ -446,42 +432,6 @@ export default async function PortalHomePage() {
           </ul>
         )}
       </section>
-
-      {perfil.rol === "alumno" && perfil.instituto ? (
-        <section className="rounded-2xl border border-border bg-surface p-5">
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
-            <GraduationCap className="h-4 w-4 text-accent" aria-hidden="true" />
-            <span>Tu perfil académico</span>
-          </div>
-          <dl className="mt-3 grid gap-4 sm:grid-cols-3">
-            <div>
-              <dt className="text-xs text-muted">Instituto</dt>
-              <dd className="text-sm font-semibold text-foreground">
-                {perfil.instituto}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Carrera / Nivel</dt>
-              <dd className="text-sm font-semibold text-foreground">
-                {perfil.carrera}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Cursos / Materias</dt>
-              <dd className="mt-1 flex flex-wrap gap-1.5">
-                {cursos.map((c) => (
-                  <span
-                    key={c}
-                    className="rounded-full border border-border bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
-                  >
-                    {c}
-                  </span>
-                ))}
-              </dd>
-            </div>
-          </dl>
-        </section>
-      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2">
         {listaSaldos.length === 0 ? (
