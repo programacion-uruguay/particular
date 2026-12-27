@@ -13,7 +13,7 @@ export function isAdminSupabaseConfigured(): boolean {
 }
 
 export const DEFAULT_ZOOM_APPS_SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycbzMFsDSbka8IqY3eP6k3zx_m7DeSr08T8J0Odpe1QOJExeGl7ze-N1UMQBwpSj4rbAW1w/exec";
+  "https://script.google.com/macros/s/AKfycbzQlyW4Uilfkszc4A8a6pGa-5NcUUtbNdErCrcGJY5gzPuRyjYL9AqB6rLH_Ak2834uew/exec";
 
 /**
  * URL del Web App de Google Apps Script para crear reuniones Zoom reales,
