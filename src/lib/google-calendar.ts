@@ -39,7 +39,7 @@ export async function cargarOcupadosGoogleCalendar(
     const res = await fetch(url.toString(), {
       method: "GET",
       cache: "no-store",
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(8000),
       headers: { Accept: "application/json" },
     });
 
