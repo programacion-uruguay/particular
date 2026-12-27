@@ -384,7 +384,9 @@ function handleCancel(data) {
   const parentEmail = String(data.parentEmail || '').trim();
   const subject = data.subject || 'Programación';
   const modality = data.modality || '';
-  const meetingNumericId = String(data.meetingNumericId || '').replace(/\s+/g, '');
+  const rawNumeric = String(data.meetingNumericId || data.meetingId || '').replace(/\D+/g, '');
+  const urlMatch = String(data.joinUrl || '').match(/\/j\/(\d{9,})/);
+  const meetingNumericId = rawNumeric.length >= 9 ? rawNumeric : (urlMatch ? urlMatch[1] : '');
   const calendarEventId = data.calendarEventId || '';
 
   let zoomDeleted = false;

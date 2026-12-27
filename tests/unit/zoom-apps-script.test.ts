@@ -8,7 +8,10 @@ import {
   getZoomAppsScriptUrl,
   getZoomHostEmail,
 } from "../../src/lib/env";
-import { construirPayloadAppsScript } from "../../src/lib/zoom-apps-script";
+import {
+  construirPayloadAppsScript,
+  extraerZoomNumericId,
+} from "../../src/lib/zoom-apps-script";
 
 describe("getZoomAppsScriptUrl()", () => {
   const ORIGINAL_ENV = { ...process.env };
@@ -159,5 +162,16 @@ describe("zoom-apps-script.ts (construirPayloadAppsScript)", () => {
     expect(payload.modality).toBe("En casa (La Blanqueada)");
     expect(payload.studentAddress).toBe("");
     expect(payload.localStartNoTz).toBe("2027-01-04T07:30:00");
+  });
+
+  it("extrae el ID numérico de Zoom desde meetingId o desde la URL de Zoom", () => {
+    expect(extraerZoomNumericId("944 730 78777", null)).toBe("94473078777");
+    expect(
+      extraerZoomNumericId(
+        null,
+        "https://us05web.zoom.us/j/94473078777?pwd=abc",
+      ),
+    ).toBe("94473078777");
+    expect(extraerZoomNumericId("Presencial", "https://zoom.us/")).toBeNull();
   });
 });

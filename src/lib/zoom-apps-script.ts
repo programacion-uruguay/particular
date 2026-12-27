@@ -113,6 +113,17 @@ function modalityLabelForScript(modalidad: ModalidadClase): string {
   return "En casa (La Blanqueada)";
 }
 
+export function extraerZoomNumericId(
+  meetingId?: string | null,
+  joinUrl?: string | null,
+): string | null {
+  const fromMeetingId = (meetingId ?? "").replace(/\D+/g, "");
+  if (fromMeetingId.length >= 9) return fromMeetingId;
+  const matchUrl = (joinUrl ?? "").match(/\/j\/(\d{9,})/);
+  if (matchUrl?.[1]) return matchUrl[1];
+  return null;
+}
+
 /**
  * Construye el payload JSON esperado por docs/google-apps-script-zoom.gs.
  * Por privacidad, solo envía studentAddress cuando la modalidad es "domicilio".
@@ -288,7 +299,9 @@ async function obtenerContextoClaseConCliente(
     duracionMin,
     ubicacionOUrl: clase.ubicacion_o_url,
     zoomMeetingId: clase.zoom_meeting_id,
-    zoomNumericId: clase.zoom_numeric_id,
+    zoomNumericId:
+      clase.zoom_numeric_id ??
+      extraerZoomNumericId(clase.zoom_meeting_id, clase.ubicacion_o_url),
     zoomPasscode: clase.zoom_passcode,
     googleCalendarEventId: clase.google_calendar_event_id,
     ...alumnoInfo,
@@ -354,7 +367,10 @@ export async function obtenerContextoNotificacionClase(
       duracionMin,
       ubicacionOUrl: clase.ubicacion_o_url,
       zoomMeetingId: clase.zoom_meeting_id ?? null,
-      zoomNumericId: null,
+      zoomNumericId: extraerZoomNumericId(
+        clase.zoom_meeting_id,
+        clase.ubicacion_o_url,
+      ),
       zoomPasscode: clase.zoom_passcode ?? null,
       googleCalendarEventId: null,
       studentName: clase.alumno_nombre,
@@ -683,10 +699,17 @@ export async function notificarCancelacionAppsScript(
 ): Promise<void> {
   if (!getZoomAppsScriptUrl()) return;
 
+  const meetingNumericId =
+    snapshot.zoomNumericId ||
+    extraerZoomNumericId(snapshot.zoomMeetingId, snapshot.ubicacionOUrl) ||
+    "";
+
   try {
     await postAppsScript({
       action: "cancel",
-      meetingNumericId: snapshot.zoomNumericId ?? "",
+      meetingNumericId,
+      meetingId: snapshot.zoomMeetingId ?? "",
+      joinUrl: snapshot.ubicacionOUrl ?? "",
       calendarEventId: snapshot.googleCalendarEventId ?? "",
       studentName: snapshot.studentName,
       studentEmail: snapshot.studentEmail,
