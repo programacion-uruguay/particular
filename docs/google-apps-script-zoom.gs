@@ -8,16 +8,40 @@
  *   ZOOM_CLIENT_SECRET -> Client Secret de Zoom Marketplace
  *   ZOOM_HOST_EMAIL    -> carlos.sanchez@estudiantes.utec.edu.uy (usuario anfitrión en Zoom)
  *   TEACHER_EMAIL      -> carlosalesanchez@gmail.com (email destino del docente; podés separar varios con coma)
+ *   CALENDAR_NAME      -> clases (nombre del calendario de Google donde se registran las clases)
  *
  * Después de actualizar este código en script.google.com:
  *   Implementar -> Gestionar implementaciones -> Editar (lápiz) -> Versión: "Nueva versión" -> Implementar
  *   (así mantenés exactamente la misma URL /exec).
  */
 
-const CALENDAR_VERSION = '2026-12-26-v3';
+const CALENDAR_VERSION = '2026-12-27-v4';
 const CALENDAR_TZ = 'America/Montevideo';
 const DEFAULT_TEACHER_EMAIL = 'carlosalesanchez@gmail.com';
 const DEFAULT_ZOOM_HOST_EMAIL = 'carlos.sanchez@estudiantes.utec.edu.uy';
+const DEFAULT_CALENDAR_NAME = 'clases';
+
+function getClasesCalendar() {
+  const props = PropertiesService.getScriptProperties();
+  const targetName = String(props.getProperty('CALENDAR_NAME') || DEFAULT_CALENDAR_NAME).trim();
+  const targetLower = targetName.toLowerCase();
+
+  if (targetLower) {
+    const exact = CalendarApp.getCalendarsByName(targetName);
+    if (exact && exact.length > 0) {
+      return exact[0];
+    }
+
+    const owned = CalendarApp.getAllOwnedCalendars();
+    for (let i = 0; i < owned.length; i++) {
+      if (String(owned[i].getName() || '').trim().toLowerCase() === targetLower) {
+        return owned[i];
+      }
+    }
+  }
+
+  return CalendarApp.getDefaultCalendar();
+}
 
 function jsonOut(obj) {
   return ContentService
@@ -77,7 +101,8 @@ function doGet(e) {
       toDate = new Date(fromDate.getTime() + maxRangeMs);
     }
 
-    const events = CalendarApp.getDefaultCalendar().getEvents(fromDate, toDate);
+    const cal = getClasesCalendar();
+    const events = cal.getEvents(fromDate, toDate);
     const busy = [];
 
     events.forEach(ev => {
@@ -105,6 +130,7 @@ function doGet(e) {
     return jsonOut({
       ok: true,
       version: CALENDAR_VERSION,
+      calendarName: cal.getName(),
       timezone: CALENDAR_TZ,
       from: Utilities.formatDate(fromDate, CALENDAR_TZ, 'yyyy-MM-dd'),
       to: Utilities.formatDate(toDate, CALENDAR_TZ, 'yyyy-MM-dd'),
@@ -159,9 +185,11 @@ function handleCreate(data) {
     data.localStartNoTz ||
     Utilities.formatDate(startDate, CALENDAR_TZ, "yyyy-MM-dd'T'HH:mm:ss");
 
+  const cal = getClasesCalendar();
+
   // Para clientes legacy sin Postgres anti-solape, seguimos verificando Calendar
   if (!fromPortal) {
-    const conflictingEvents = CalendarApp.getDefaultCalendar()
+    const conflictingEvents = cal
       .getEvents(startDate, endDate)
       .filter(ev => {
         if (ev.getMyStatus && ev.getMyStatus() === CalendarApp.GuestStatus.NO) return false;
@@ -232,7 +260,7 @@ function handleCreate(data) {
         ? studentAddress || 'A domicilio'
         : 'La Blanqueada, Montevideo';
 
-  const calEvent = CalendarApp.getDefaultCalendar().createEvent(
+  const calEvent = cal.createEvent(
     `Clase ${subject} — ${studentName} (${modalityLabel})`,
     startDate,
     endDate,
@@ -428,33 +456,42 @@ function handleCancel(data) {
       const durMin = Math.max(60, Number(data.durationMinutes) || 120);
       const searchStart = new Date(startDate.getTime() - 15 * 60 * 1000);
       const searchEnd = new Date(startDate.getTime() + (durMin + 15) * 60 * 1000);
-      const events = CalendarApp.getDefaultCalendar().getEvents(searchStart, searchEnd);
       const studentLower = String(studentName || '').trim().toLowerCase();
       const joinUrlStr = String(data.joinUrl || '').trim();
       const formattedIdStr = String(data.meetingId || '').trim();
 
-      events.forEach(ev => {
-        const title = String(ev.getTitle() || '');
-        const desc = String(ev.getDescription() || '');
-        const loc = String(ev.getLocation() || '');
-        const descCompact = desc.replace(/\s+/g, '');
+      const clasesCal = getClasesCalendar();
+      const defaultCal = CalendarApp.getDefaultCalendar();
+      const calendarsToCheck =
+        clasesCal.getId() === defaultCal.getId()
+          ? [clasesCal]
+          : [clasesCal, defaultCal];
 
-        const matchesStudent =
-          studentLower &&
-          (title.toLowerCase().indexOf(studentLower) !== -1 ||
-            desc.toLowerCase().indexOf(studentLower) !== -1);
-        const matchesZoom =
-          (meetingNumericId &&
-            (descCompact.indexOf(meetingNumericId) !== -1 ||
-              loc.indexOf(meetingNumericId) !== -1)) ||
-          (formattedIdStr && desc.indexOf(formattedIdStr) !== -1) ||
-          (joinUrlStr &&
-            (loc.indexOf(joinUrlStr) !== -1 || desc.indexOf(joinUrlStr) !== -1));
+      calendarsToCheck.forEach(calObj => {
+        const events = calObj.getEvents(searchStart, searchEnd);
+        events.forEach(ev => {
+          const title = String(ev.getTitle() || '');
+          const desc = String(ev.getDescription() || '');
+          const loc = String(ev.getLocation() || '');
+          const descCompact = desc.replace(/\s+/g, '');
 
-        if (matchesStudent || matchesZoom) {
-          ev.deleteEvent();
-          calendarDeleted = true;
-        }
+          const matchesStudent =
+            studentLower &&
+            (title.toLowerCase().indexOf(studentLower) !== -1 ||
+              desc.toLowerCase().indexOf(studentLower) !== -1);
+          const matchesZoom =
+            (meetingNumericId &&
+              (descCompact.indexOf(meetingNumericId) !== -1 ||
+                loc.indexOf(meetingNumericId) !== -1)) ||
+            (formattedIdStr && desc.indexOf(formattedIdStr) !== -1) ||
+            (joinUrlStr &&
+              (loc.indexOf(joinUrlStr) !== -1 || desc.indexOf(joinUrlStr) !== -1));
+
+          if (matchesStudent || matchesZoom) {
+            ev.deleteEvent();
+            calendarDeleted = true;
+          }
+        });
       });
     } catch (e) {}
   }
