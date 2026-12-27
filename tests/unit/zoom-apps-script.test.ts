@@ -1,11 +1,73 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import {
+  DEFAULT_ZOOM_APPS_SCRIPT_URL,
+  DEFAULT_ZOOM_HOST_EMAIL,
+  getZoomAppsScriptUrl,
+  getZoomHostEmail,
+} from "../../src/lib/env";
 import { construirPayloadAppsScript } from "../../src/lib/zoom-apps-script";
 
+describe("getZoomAppsScriptUrl()", () => {
+  const ORIGINAL_ENV = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...ORIGINAL_ENV };
+  });
+
+  it("en test/dev sin variable devuelve null para evitar envíos accidentales", () => {
+    delete process.env.ZOOM_APPS_SCRIPT_URL;
+    delete process.env.GOOGLE_CALENDAR_AVAILABILITY_URL;
+    delete process.env.VERCEL;
+    vi.stubEnv("NODE_ENV", "test");
+
+    expect(getZoomAppsScriptUrl()).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
+  it("en Vercel sin variable usa DEFAULT_ZOOM_APPS_SCRIPT_URL", () => {
+    delete process.env.ZOOM_APPS_SCRIPT_URL;
+    delete process.env.GOOGLE_CALENDAR_AVAILABILITY_URL;
+    process.env.VERCEL = "1";
+
+    expect(getZoomAppsScriptUrl()).toBe(DEFAULT_ZOOM_APPS_SCRIPT_URL);
+  });
+
+  it("con ZOOM_APPS_SCRIPT_URL='off' desactiva la integración", () => {
+    process.env.ZOOM_APPS_SCRIPT_URL = "off";
+    process.env.VERCEL = "1";
+
+    expect(getZoomAppsScriptUrl()).toBeNull();
+  });
+
+  it("usa la URL personalizada cuando ZOOM_APPS_SCRIPT_URL es https://", () => {
+    process.env.ZOOM_APPS_SCRIPT_URL = "https://custom.example/exec";
+
+    expect(getZoomAppsScriptUrl()).toBe("https://custom.example/exec");
+  });
+
+  it("permite loopback http://127.0.0.1 fuera de producción para QA local", () => {
+    process.env.ZOOM_APPS_SCRIPT_URL = "http://127.0.0.1:4010/exec";
+    vi.stubEnv("NODE_ENV", "test");
+
+    expect(getZoomAppsScriptUrl()).toBe("http://127.0.0.1:4010/exec");
+    vi.unstubAllEnvs();
+  });
+
+  it("usa carlos.sanchez@estudiantes.utec.edu.uy como host Zoom por defecto", () => {
+    delete process.env.ZOOM_HOST_EMAIL;
+    expect(getZoomHostEmail()).toBe(DEFAULT_ZOOM_HOST_EMAIL);
+    expect(DEFAULT_ZOOM_HOST_EMAIL).toBe("carlos.sanchez@estudiantes.utec.edu.uy");
+
+    process.env.ZOOM_HOST_EMAIL = "otro@ejemplo.com";
+    expect(getZoomHostEmail()).toBe("otro@ejemplo.com");
+  });
+});
+
 describe("zoom-apps-script.ts (construirPayloadAppsScript)", () => {
-  it("arma payload de Zoom sin enviar dirección física y usando carlosalesanchez@gmail.com", () => {
+  it("arma payload de Zoom sin enviar dirección física, con host UTEC y docente Gmail", () => {
     const payload = construirPayloadAppsScript({
       modalidad: "online",
       inicioAt: "2027-01-04T21:00:00Z", // 18:00 UYT
@@ -22,7 +84,47 @@ describe("zoom-apps-script.ts (construirPayloadAppsScript)", () => {
     expect(payload.localStartNoTz).toBe("2027-01-04T18:00:00");
     expect(payload.durationMinutes).toBe(60);
     expect(payload.studentAddress).toBe("");
+    expect(payload.parentEmail).toBe("");
     expect(payload.teacherEmail).toBe("carlosalesanchez@gmail.com");
+    expect(payload.zoomHostEmail).toBe("carlos.sanchez@estudiantes.utec.edu.uy");
+  });
+
+  it("usa bookerEmail como studentEmail o parentEmail para asegurar que el usuario logueado reciba el link", () => {
+    const sinStudentEmail = construirPayloadAppsScript({
+      modalidad: "online",
+      inicioAt: "2026-12-28T07:00:00-03:00",
+      duracionMin: 90,
+      studentName: "Sofía",
+      bookerEmail: "logueado@ejemplo.com",
+    });
+
+    expect(sinStudentEmail.studentEmail).toBe("logueado@ejemplo.com");
+    expect(sinStudentEmail.bookerEmail).toBe("logueado@ejemplo.com");
+
+    const conStudentEmailDistinto = construirPayloadAppsScript({
+      modalidad: "online",
+      inicioAt: "2026-12-28T07:00:00-03:00",
+      duracionMin: 90,
+      studentName: "Mateo",
+      studentEmail: "mateo@ejemplo.com",
+      bookerEmail: "tutor.logueado@ejemplo.com",
+    });
+
+    expect(conStudentEmailDistinto.studentEmail).toBe("mateo@ejemplo.com");
+    expect(conStudentEmailDistinto.parentEmail).toBe("tutor.logueado@ejemplo.com");
+    expect(conStudentEmailDistinto.bookerEmail).toBe("tutor.logueado@ejemplo.com");
+  });
+
+  it("usa teacherEmail como parentEmail si no hay email de alumno, tutor ni bookerEmail", () => {
+    const payload = construirPayloadAppsScript({
+      modalidad: "online",
+      inicioAt: "2026-12-28T07:00:00-03:00",
+      duracionMin: 90,
+      studentName: "Alumno Sin Correo",
+    });
+
+    expect(payload.studentEmail).toBe("");
+    expect(payload.parentEmail).toBe("carlosalesanchez@gmail.com");
   });
 
   it("conserva dirección exacta únicamente en modalidad domicilio", () => {

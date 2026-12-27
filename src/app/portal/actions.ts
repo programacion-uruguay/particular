@@ -164,9 +164,20 @@ export async function agendarClasePortalAction(
   let zoomMeetingId: string | null = null;
   let zoomPasscode: string | null = null;
   let emailEnviado = false;
+  let syncError: string | null = null;
 
   if (res.clase_id && isZoomAppsScriptConfigured()) {
-    const sync = await sincronizarReservaConAppsScript(res.clase_id);
+    const { data: authData } = await supabase.auth.getUser();
+    let bookerEmail = authData.user?.email?.trim() || undefined;
+    if (!bookerEmail) {
+      const { data: perfilData } = await supabase.rpc("mi_perfil");
+      const perfil = (perfilData ?? {}) as { email?: string | null };
+      bookerEmail = perfil.email?.trim() || undefined;
+    }
+
+    const sync = await sincronizarReservaConAppsScript(res.clase_id, {
+      bookerEmail,
+    });
     if (sync.ok) {
       emailEnviado = Boolean(sync.emailEnviado);
       if (modalidad === "online" && sync.joinUrl) {
@@ -177,6 +188,8 @@ export async function agendarClasePortalAction(
             : null;
         zoomPasscode = sync.passcode && sync.passcode !== "-" ? sync.passcode : null;
       }
+    } else if (sync.configurado) {
+      syncError = sync.error ?? "No se pudo conectar con Zoom / Gmail.";
     }
   }
 
@@ -191,6 +204,8 @@ export async function agendarClasePortalAction(
       message = emailEnviado
         ? "¡Clase reservada por Zoom! Generamos tu enlace y enviamos la confirmación por email."
         : "¡Clase reservada por Zoom! Ya tenés tu enlace listo abajo.";
+    } else if (syncError) {
+      message = `¡Fecha reservada! No pudimos generar el Zoom automático todavía (${syncError}). Podés reintentar con un clic desde "Enlaces de Zoom" en tu portal.`;
     } else {
       message = emailEnviado
         ? "¡Clase reservada por Zoom! Enviamos el aviso; tu docente cargará el enlace antes de la clase."
@@ -199,11 +214,15 @@ export async function agendarClasePortalAction(
   } else if (modalidad === "domicilio") {
     message = emailEnviado
       ? "¡Fecha reservada a domicilio! Enviamos la dirección y el horario por email."
-      : "¡Fecha reservada a domicilio!";
+      : syncError
+        ? `¡Fecha reservada a domicilio! No se pudo enviar el aviso por email (${syncError}).`
+        : "¡Fecha reservada a domicilio!";
   } else {
     message = emailEnviado
       ? "¡Fecha reservada en casa (La Blanqueada)! Enviamos el horario por email."
-      : "¡Fecha reservada en casa (La Blanqueada)!";
+      : syncError
+        ? `¡Fecha reservada en casa! No se pudo enviar el aviso por email (${syncError}).`
+        : "¡Fecha reservada en casa (La Blanqueada)!";
   }
 
   if (res.alerta_saldo_bajo) {
@@ -332,4 +351,88 @@ export async function actualizarEstadoRecursoPortalAction(
   revalidatePath("/docente/apps");
 
   return { ok: true, error: null };
+}
+
+export async function generarZoomClasePendientePortalAction(
+  claseId: string,
+): Promise<{
+  ok: boolean;
+  joinUrl: string | null;
+  meetingId: string | null;
+  passcode: string | null;
+  error: string | null;
+  message: string | null;
+}> {
+  const validId = z.string().uuid("Clase inválida.").safeParse(claseId);
+  if (!validId.success) {
+    return {
+      ok: false,
+      joinUrl: null,
+      meetingId: null,
+      passcode: null,
+      error: "Clase inválida.",
+      message: null,
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getUser();
+  let bookerEmail = authData.user?.email?.trim() || undefined;
+  if (!bookerEmail) {
+    const { data: perfilData } = await supabase.rpc("mi_perfil");
+    const perfil = (perfilData ?? {}) as { email?: string | null };
+    bookerEmail = perfil.email?.trim() || undefined;
+  }
+
+  const sync = await sincronizarReservaConAppsScript(validId.data, {
+    soloSiPendiente: true,
+    bookerEmail,
+  });
+
+  if (!sync.configurado) {
+    return {
+      ok: false,
+      joinUrl: null,
+      meetingId: null,
+      passcode: null,
+      error: "La integración automática de Zoom aún no está activa en este entorno.",
+      message: null,
+    };
+  }
+
+  if (!sync.ok || !sync.joinUrl?.startsWith("https://")) {
+    return {
+      ok: false,
+      joinUrl: null,
+      meetingId: null,
+      passcode: null,
+      error:
+        sync.error ??
+        "No se pudo crear la reunión de Zoom automáticamente. Intentá nuevamente.",
+      message: null,
+    };
+  }
+
+  revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+  revalidatePath("/docente");
+
+  const meetingId =
+    sync.meetingId &&
+    sync.meetingId !== "Presencial" &&
+    sync.meetingId !== "Enlace manual"
+      ? sync.meetingId
+      : null;
+  const passcode = sync.passcode && sync.passcode !== "-" ? sync.passcode : null;
+
+  return {
+    ok: true,
+    joinUrl: sync.joinUrl,
+    meetingId,
+    passcode,
+    error: null,
+    message: sync.emailEnviado
+      ? "¡Reunión creada en Zoom y confirmación enviada por email!"
+      : "Esta clase ya tenía un enlace de Zoom listo.",
+  };
 }

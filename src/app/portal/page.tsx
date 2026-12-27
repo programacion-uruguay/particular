@@ -24,6 +24,7 @@ import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import { parsearCursosGuardados } from "@/lib/catalogos/uruguay-educacion";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
 import { CopiarEnlaceButton } from "@/components/agenda/CopiarEnlaceButton";
+import { GenerarZoomPendienteButton } from "@/components/agenda/GenerarZoomPendienteButton";
 
 const MODALIDAD_META = {
   online: {
@@ -193,9 +194,15 @@ export default async function PortalHomePage() {
                         ) : null}
                       </div>
                     ) : (
-                      <p className="mt-1.5 text-[11px] text-amber-800">
-                        Enlace pendiente: tu docente lo cargará antes de la clase.
-                      </p>
+                      <div className="mt-1.5 space-y-1">
+                        <p className="text-[11px] text-amber-800">
+                          Enlace pendiente de generación en Zoom.
+                        </p>
+                        <GenerarZoomPendienteButton
+                          claseId={clase.clase_id}
+                          modo="portal"
+                        />
+                      </div>
                     )}
                   </li>
                 );
@@ -356,9 +363,15 @@ export default async function PortalHomePage() {
                       ) : null}
                     </div>
                   ) : clase.modalidad === "online" ? (
-                    <p className="mt-2 text-xs text-muted">
-                      Enlace de videollamada pendiente: tu docente lo cargará antes de la clase.
-                    </p>
+                    <div className="mt-2 space-y-1">
+                      <p className="text-xs text-muted">
+                        Enlace de videollamada pendiente de generación en Zoom.
+                      </p>
+                      <GenerarZoomPendienteButton
+                        claseId={clase.clase_id}
+                        modo="portal"
+                      />
+                    </div>
                   ) : clase.ubicacion_o_url ? (
                     <p className="mt-1.5 text-xs text-muted">
                       Lugar:{" "}

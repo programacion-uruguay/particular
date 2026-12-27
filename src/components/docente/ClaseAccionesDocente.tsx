@@ -9,6 +9,7 @@ import {
   revertirCancelacionAction,
   type DocenteActionState,
 } from "@/app/docente/actions";
+import { GenerarZoomPendienteButton } from "@/components/agenda/GenerarZoomPendienteButton";
 
 const initialState: DocenteActionState = {
   ok: false,
@@ -60,14 +61,19 @@ export function ClaseAccionesDocente({
           </button>
 
           {modalidad === "online" ? (
-            <button
-              type="button"
-              onClick={() => setMostrarEnlace((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-surface-muted"
-            >
-              <Video className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              {ubicacionUrl ? "Editar enlace" : "Cargar enlace"}
-            </button>
+            <>
+              {!ubicacionUrl ? (
+                <GenerarZoomPendienteButton claseId={claseId} modo="docente" />
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setMostrarEnlace((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-medium text-foreground transition hover:bg-surface-muted"
+              >
+                <Video className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                {ubicacionUrl ? "Editar enlace" : "Cargar enlace"}
+              </button>
+            </>
           ) : null}
 
           <form action={cancelarClaseDocenteAction}>

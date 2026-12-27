@@ -91,7 +91,22 @@ export default async function DocenteDashboardPage() {
   ]);
 
   const alumnosRaw = alumnosRes.data ?? [];
-  const clases = clasesRes.data ?? [];
+  let clases = clasesRes.data ?? [];
+  if (clasesRes.error) {
+    const fallbackClases = await supabase
+      .from("clases")
+      .select(
+        "id, inicio_at, fin_at, modalidad, ubicacion_o_url, buffer_traslado_min, estado, excepcion_rb09_motivo, alumnos(nombre_completo)",
+      )
+      .gte("inicio_at", hace2Dias)
+      .order("inicio_at", { ascending: true })
+      .limit(20);
+    clases = (fallbackClases.data ?? []).map((c) => ({
+      ...c,
+      zoom_meeting_id: null,
+      zoom_passcode: null,
+    }));
+  }
   const saldos = saldosRes.data ?? [];
   const bloquesIniciales: BloqueEditable[] = (dispRes.data ?? []).map((b) => ({
     dia_semana: b.dia_semana,

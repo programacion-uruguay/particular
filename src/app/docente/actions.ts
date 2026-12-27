@@ -482,3 +482,52 @@ export async function quitarAsignacionDocenteAction(
 
   return { ok: true, error: null };
 }
+
+export async function generarZoomClaseDocenteAction(claseId: string): Promise<{
+  ok: boolean;
+  joinUrl: string | null;
+  error: string | null;
+  message: string | null;
+}> {
+  const validId = z.string().uuid("Clase inválida.").safeParse(claseId);
+  if (!validId.success) {
+    return { ok: false, joinUrl: null, error: "Clase inválida.", message: null };
+  }
+
+  const sync = await sincronizarReservaConAppsScript(validId.data, {
+    soloSiPendiente: true,
+  });
+
+  if (!sync.configurado) {
+    return {
+      ok: false,
+      joinUrl: null,
+      error: "Falta configurar ZOOM_APPS_SCRIPT_URL en este entorno.",
+      message: null,
+    };
+  }
+
+  if (!sync.ok || !sync.joinUrl?.startsWith("https://")) {
+    return {
+      ok: false,
+      joinUrl: null,
+      error:
+        sync.error ??
+        "No se pudo crear la reunión de Zoom automáticamente. Podés cargar el enlace manualmente.",
+      message: null,
+    };
+  }
+
+  revalidatePath("/docente");
+  revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+
+  return {
+    ok: true,
+    joinUrl: sync.joinUrl,
+    error: null,
+    message: sync.emailEnviado
+      ? "Reunión creada en Zoom Workspace y confirmación enviada por email."
+      : "Esta clase ya tenía un enlace de Zoom configurado.",
+  };
+}

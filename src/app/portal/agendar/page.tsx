@@ -23,6 +23,7 @@ import {
   AlmanaqueAgenda,
   type SeleccionInicialAgenda,
 } from "@/components/agenda/AlmanaqueAgenda";
+import { GenerarZoomPendienteButton } from "@/components/agenda/GenerarZoomPendienteButton";
 
 function parseModalidad(raw: string | undefined): ModalidadClase | undefined {
   if (raw === "online" || raw === "sede" || raw === "domicilio") return raw;
@@ -176,6 +177,11 @@ export default async function PortalAgendarPage({
                       >
                         Abrir Zoom
                       </a>
+                    ) : clase.modalidad === "online" ? (
+                      <GenerarZoomPendienteButton
+                        claseId={clase.clase_id}
+                        modo="portal"
+                      />
                     ) : null}
                     <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground">
                       {clase.modalidad === "online"

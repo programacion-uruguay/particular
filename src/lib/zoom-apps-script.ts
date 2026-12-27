@@ -1,11 +1,15 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database, TablesUpdate } from "@/types/database";
 import type { ModalidadClase } from "./almanaque";
 import {
   getTeacherNotificationEmail,
   getZoomAppsScriptUrl,
+  getZoomHostEmail,
   isAdminSupabaseConfigured,
 } from "./env";
 import { createAdminClient } from "./supabase/admin";
+import { createClient } from "./supabase/server";
 import { ZONA_HORARIA } from "./time";
 
 export interface InputPayloadAppsScript {
@@ -17,7 +21,9 @@ export interface InputPayloadAppsScript {
   studentPhone?: string;
   studentAddress?: string;
   parentEmail?: string;
+  bookerEmail?: string;
   teacherEmail?: string;
+  zoomHostEmail?: string;
   subject?: string;
   notes?: string;
   skipZoomCreation?: boolean;
@@ -36,7 +42,9 @@ export interface PayloadAppsScript {
   studentPhone: string;
   studentAddress: string;
   parentEmail: string;
+  bookerEmail: string;
   teacherEmail: string;
+  zoomHostEmail: string;
   subject: string;
   notes: string;
   skipZoomCreation?: boolean;
@@ -108,10 +116,35 @@ function modalityLabelForScript(modalidad: ModalidadClase): string {
 /**
  * Construye el payload JSON esperado por docs/google-apps-script-zoom.gs.
  * Por privacidad, solo envía studentAddress cuando la modalidad es "domicilio".
+ * Si no hay email de alumno ni de tutor, usa teacherEmail como parentEmail
+ * para evitar guests: undefined en el script legacy de Google Calendar.
  */
 export function construirPayloadAppsScript(
   input: InputPayloadAppsScript,
 ): PayloadAppsScript {
+  const resolvedTeacherEmail =
+    (input.teacherEmail ?? "").trim() || getTeacherNotificationEmail();
+  const resolvedZoomHostEmail =
+    (input.zoomHostEmail ?? "").trim() || getZoomHostEmail();
+  const bookerEmail = (input.bookerEmail ?? "").trim();
+
+  let studentEmail = (input.studentEmail ?? "").trim();
+  let parentEmail = (input.parentEmail ?? "").trim();
+
+  if (!studentEmail && bookerEmail) {
+    studentEmail = bookerEmail;
+  } else if (
+    !parentEmail &&
+    bookerEmail &&
+    bookerEmail.toLowerCase() !== studentEmail.toLowerCase()
+  ) {
+    parentEmail = bookerEmail;
+  }
+
+  if (!studentEmail && !parentEmail) {
+    parentEmail = resolvedTeacherEmail;
+  }
+
   return {
     source: "particular-portal",
     modalidadKey: input.modalidad,
@@ -120,12 +153,14 @@ export function construirPayloadAppsScript(
     localStartNoTz: toLocalStartNoTz(input.inicioAt),
     durationMinutes: input.duracionMin,
     studentName: input.studentName || "Estudiante",
-    studentEmail: (input.studentEmail ?? "").trim(),
+    studentEmail,
     studentPhone: (input.studentPhone ?? "").trim(),
     studentAddress:
       input.modalidad === "domicilio" ? (input.studentAddress ?? "").trim() : "",
-    parentEmail: (input.parentEmail ?? "").trim(),
-    teacherEmail: (input.teacherEmail ?? "").trim() || getTeacherNotificationEmail(),
+    parentEmail,
+    bookerEmail,
+    teacherEmail: resolvedTeacherEmail,
+    zoomHostEmail: resolvedZoomHostEmail,
     subject: (input.subject ?? "").trim() || "Programación",
     notes: (input.notes ?? "").trim(),
     ...(input.skipZoomCreation ? { skipZoomCreation: true } : {}),
@@ -133,21 +168,22 @@ export function construirPayloadAppsScript(
   };
 }
 
-async function obtenerDatosAlumnoParaNotificacion(alumnoId: string) {
-  const admin = createAdminClient();
-
-  const { data: alumno } = await admin
+async function obtenerDatosAlumnoConCliente(
+  client: SupabaseClient<Database>,
+  alumnoId: string,
+) {
+  const { data: alumno, error } = await client
     .from("alumnos")
     .select("id, nombre_completo, curso, direccion_domicilio, perfil_id")
     .eq("id", alumnoId)
     .maybeSingle();
 
-  if (!alumno) return null;
+  if (error || !alumno) return null;
 
   let studentEmail = "";
   let studentPhone = "";
   if (alumno.perfil_id) {
-    const { data: perfilAlumno } = await admin
+    const { data: perfilAlumno } = await client
       .from("perfiles")
       .select("email, telefono")
       .eq("id", alumno.perfil_id)
@@ -157,7 +193,7 @@ async function obtenerDatosAlumnoParaNotificacion(alumnoId: string) {
   }
 
   let parentEmail = "";
-  const { data: vinculos } = await admin
+  const { data: vinculos } = await client
     .from("vinculos_tutor_alumno")
     .select("tutor_id")
     .eq("alumno_id", alumno.id)
@@ -165,7 +201,7 @@ async function obtenerDatosAlumnoParaNotificacion(alumnoId: string) {
 
   const tutorId = vinculos?.[0]?.tutor_id;
   if (tutorId) {
-    const { data: perfilTutor } = await admin
+    const { data: perfilTutor } = await client
       .from("perfiles")
       .select("email, telefono")
       .eq("id", tutorId)
@@ -186,18 +222,26 @@ async function obtenerDatosAlumnoParaNotificacion(alumnoId: string) {
   };
 }
 
-/**
- * Lee del lado servidor (Service Role) los datos completos necesarios para
- * notificar al docente por email y crear/borrar reuniones Zoom.
- * Nunca se debe devolver direccion_domicilio al navegador de alumnos/tutores.
- */
-export async function obtenerContextoNotificacionClase(
+async function obtenerContextoClaseConCliente(
+  client: SupabaseClient<Database>,
   claseId: string,
 ): Promise<ContextoNotificacionClase | null> {
-  if (!isAdminSupabaseConfigured()) return null;
+  type ClaseFila = {
+    id: string;
+    alumno_id: string;
+    inicio_at: string;
+    fin_at: string;
+    modalidad: ModalidadClase;
+    ubicacion_o_url: string | null;
+    zoom_meeting_id: string | null;
+    zoom_numeric_id: string | null;
+    zoom_passcode: string | null;
+    google_calendar_event_id: string | null;
+  };
 
-  const admin = createAdminClient();
-  const { data: clase } = await admin
+  let clase: ClaseFila | null = null;
+
+  const fullRes = await client
     .from("clases")
     .select(
       "id, alumno_id, inicio_at, fin_at, modalidad, ubicacion_o_url, zoom_meeting_id, zoom_numeric_id, zoom_passcode, google_calendar_event_id",
@@ -205,9 +249,28 @@ export async function obtenerContextoNotificacionClase(
     .eq("id", claseId)
     .maybeSingle();
 
+  if (!fullRes.error && fullRes.data) {
+    clase = fullRes.data;
+  } else if (fullRes.error) {
+    // Fallback por si la migración 0007 todavía no se ejecutó en Supabase Cloud
+    const baseRes = await client
+      .from("clases")
+      .select("id, alumno_id, inicio_at, fin_at, modalidad, ubicacion_o_url")
+      .eq("id", claseId)
+      .maybeSingle();
+    if (baseRes.error || !baseRes.data) return null;
+    clase = {
+      ...baseRes.data,
+      zoom_meeting_id: null,
+      zoom_numeric_id: null,
+      zoom_passcode: null,
+      google_calendar_event_id: null,
+    };
+  }
+
   if (!clase) return null;
 
-  const alumnoInfo = await obtenerDatosAlumnoParaNotificacion(clase.alumno_id);
+  const alumnoInfo = await obtenerDatosAlumnoConCliente(client, clase.alumno_id);
   if (!alumnoInfo) return null;
 
   const duracionMin = Math.max(
@@ -232,6 +295,80 @@ export async function obtenerContextoNotificacionClase(
   };
 }
 
+/**
+ * Lee del lado servidor los datos completos necesarios para notificar al docente
+ * por email y crear/borrar reuniones Zoom, con triple respaldo:
+ * 1) Admin (Service Role)  2) Staff autenticado (RLS)  3) RPCs seguras de portal.
+ * Nunca se devuelve direccion_domicilio al navegador de alumnos/tutores.
+ */
+export async function obtenerContextoNotificacionClase(
+  claseId: string,
+): Promise<ContextoNotificacionClase | null> {
+  // 1. Intento con Service Role (si está configurado y válido)
+  if (isAdminSupabaseConfigured()) {
+    try {
+      const admin = createAdminClient();
+      const ctxAdmin = await obtenerContextoClaseConCliente(admin, claseId);
+      if (ctxAdmin) return ctxAdmin;
+    } catch {
+      // Continuar con respaldos autenticados
+    }
+  }
+
+  // 2. Respaldo con sesión autenticada (staff con RLS sobre clases/alumnos)
+  try {
+    const supabase = await createClient();
+    const ctxStaff = await obtenerContextoClaseConCliente(supabase, claseId);
+    if (ctxStaff) return ctxStaff;
+
+    // 3. Respaldo Portal (alumno/tutor sin SELECT directo en clases/alumnos)
+    const [perfilRes, proximasRes] = await Promise.all([
+      supabase.rpc("mi_perfil"),
+      supabase.rpc("portal_proximas_clases"),
+    ]);
+
+    const clase = (proximasRes.data ?? []).find((c) => c.clase_id === claseId);
+    if (!clase) return null;
+
+    const perfil = (perfilRes.data ?? {}) as {
+      rol?: string;
+      email?: string;
+      curso?: string | null;
+    };
+
+    const duracionMin = Math.max(
+      30,
+      Math.round(
+        (new Date(clase.fin_at).getTime() - new Date(clase.inicio_at).getTime()) /
+          60_000,
+      ),
+    );
+
+    const studentEmail = perfil.rol === "alumno" ? (perfil.email ?? "") : "";
+    const parentEmail = perfil.rol === "tutor" ? (perfil.email ?? "") : "";
+
+    return {
+      claseId: clase.clase_id,
+      modalidad: clase.modalidad,
+      inicioAt: clase.inicio_at,
+      duracionMin,
+      ubicacionOUrl: clase.ubicacion_o_url,
+      zoomMeetingId: clase.zoom_meeting_id ?? null,
+      zoomNumericId: null,
+      zoomPasscode: clase.zoom_passcode ?? null,
+      googleCalendarEventId: null,
+      studentName: clase.alumno_nombre,
+      studentEmail,
+      studentPhone: "",
+      studentAddress: "",
+      parentEmail,
+      subject: perfil.curso?.trim() || "Programación",
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function postAppsScript(
   payload: Record<string, unknown>,
 ): Promise<AppsScriptCreateResponse> {
@@ -244,7 +381,7 @@ async function postAppsScript(
     method: "POST",
     redirect: "follow",
     cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(25_000),
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload),
   });
@@ -253,7 +390,16 @@ async function postAppsScript(
     return { ok: false, error: `Apps Script respondió HTTP ${res.status}.` };
   }
 
-  return (await res.json()) as AppsScriptCreateResponse;
+  const rawText = await res.text();
+  try {
+    return JSON.parse(rawText) as AppsScriptCreateResponse;
+  } catch {
+    return {
+      ok: false,
+      error:
+        "Google Apps Script devolvió HTML en lugar de JSON. Revisá la implementación en script.google.com.",
+    };
+  }
 }
 
 export async function guardarMetadatosZoomEnClase(
@@ -266,42 +412,97 @@ export async function guardarMetadatosZoomEnClase(
     calendarEventId?: string;
     actualizarUrl?: boolean;
   },
-): Promise<void> {
-  if (!isAdminSupabaseConfigured()) return;
+): Promise<boolean> {
+  const urlValida =
+    meta.actualizarUrl && meta.joinUrl?.startsWith("https://")
+      ? meta.joinUrl.trim()
+      : undefined;
 
-  const patch: import("@/types/database").TablesUpdate<"clases"> = {};
-  if (meta.calendarEventId) {
-    patch.google_calendar_event_id = meta.calendarEventId;
-  }
-  if (meta.actualizarUrl && meta.joinUrl?.startsWith("https://")) {
-    patch.ubicacion_o_url = meta.joinUrl;
-  }
-  if (meta.meetingId && meta.meetingId !== "Presencial" && meta.meetingId !== "Enlace manual") {
-    patch.zoom_meeting_id = meta.meetingId;
-  }
-  if (meta.numericId) {
-    patch.zoom_numeric_id = meta.numericId;
-  }
-  if (meta.passcode && meta.passcode !== "-") {
-    patch.zoom_passcode = meta.passcode;
+  const cleanMeetingId =
+    meta.meetingId &&
+    meta.meetingId !== "Presencial" &&
+    meta.meetingId !== "Enlace manual"
+      ? meta.meetingId.trim()
+      : undefined;
+
+  const cleanNumericId = meta.numericId?.trim() || undefined;
+  const cleanPasscode =
+    meta.passcode && meta.passcode !== "-" ? meta.passcode.trim() : undefined;
+  const cleanCalendarId = meta.calendarEventId?.trim() || undefined;
+
+  const patch: TablesUpdate<"clases"> = {};
+  if (cleanCalendarId) patch.google_calendar_event_id = cleanCalendarId;
+  if (urlValida) patch.ubicacion_o_url = urlValida;
+  if (cleanMeetingId) patch.zoom_meeting_id = cleanMeetingId;
+  if (cleanNumericId) patch.zoom_numeric_id = cleanNumericId;
+  if (cleanPasscode) patch.zoom_passcode = cleanPasscode;
+
+  if (Object.keys(patch).length === 0) return true;
+
+  // 1. Intento con Service Role (con fallback sin columnas 0007)
+  if (isAdminSupabaseConfigured()) {
+    try {
+      const admin = createAdminClient();
+      const { error } = await admin.from("clases").update(patch).eq("id", claseId);
+      if (!error) return true;
+
+      if (urlValida) {
+        const { error: errUrl } = await admin
+          .from("clases")
+          .update({ ubicacion_o_url: urlValida })
+          .eq("id", claseId);
+        if (!errUrl) return true;
+      }
+    } catch {
+      // Continuar con respaldos RPC
+    }
   }
 
-  if (Object.keys(patch).length === 0) return;
+  // 2. Respaldo RPC 0009 (portal_guardar_enlace_zoom)
+  if (urlValida) {
+    try {
+      const supabase = await createClient();
+      const { error: errRpc09 } = await supabase.rpc(
+        "portal_guardar_enlace_zoom",
+        {
+          p_clase_id: claseId,
+          p_url: urlValida,
+          p_zoom_meeting_id: cleanMeetingId,
+          p_zoom_numeric_id: cleanNumericId,
+          p_zoom_passcode: cleanPasscode,
+          p_google_calendar_event_id: cleanCalendarId,
+        },
+      );
+      if (!errRpc09) return true;
 
-  const admin = createAdminClient();
-  await admin.from("clases").update(patch).eq("id", claseId);
+      // 3. Respaldo RPC 0004 (actualizar_enlace_clase, para staff si 0009 aún no corrió)
+      const { error: errRpc04 } = await supabase.rpc("actualizar_enlace_clase", {
+        p_clase_id: claseId,
+        p_url: urlValida,
+      });
+      if (!errRpc04) return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }
 
 /**
- * Sincroniza una clase recién creada en Supabase contra Google Apps Script:
- * - Si es Zoom ("online"): crea la reunión en tu Zoom, guarda link/ID/código
+ * Sincroniza una clase existente o recién creada en Supabase contra Google Apps Script:
+ * - Si es Zoom ("online"): crea la reunión en tu Zoom Workspace, guarda link/ID/código
  *   y manda email a carlosalesanchez@gmail.com (+ alumno/tutor).
  * - Si es Domicilio: manda email con la dirección exacta al docente.
  * - Si es En casa: manda email con fecha y horario al docente.
  */
 export async function sincronizarReservaConAppsScript(
   claseId: string,
-  opciones?: { skipZoomCreation?: boolean },
+  opciones?: {
+    skipZoomCreation?: boolean;
+    soloSiPendiente?: boolean;
+    bookerEmail?: string;
+  },
 ): Promise<ResultadoSyncAppsScript> {
   if (!getZoomAppsScriptUrl()) {
     return { configurado: false, ok: false };
@@ -314,6 +515,21 @@ export async function sincronizarReservaConAppsScript(
         configurado: true,
         ok: false,
         error: "No se pudo leer el contexto de la clase para notificar.",
+      };
+    }
+
+    if (
+      opciones?.soloSiPendiente &&
+      ctx.modalidad === "online" &&
+      ctx.ubicacionOUrl?.startsWith("https://")
+    ) {
+      return {
+        configurado: true,
+        ok: true,
+        joinUrl: ctx.ubicacionOUrl,
+        meetingId: ctx.zoomMeetingId ?? undefined,
+        passcode: ctx.zoomPasscode ?? undefined,
+        emailEnviado: false,
       };
     }
 
@@ -330,6 +546,7 @@ export async function sincronizarReservaConAppsScript(
       studentPhone: ctx.studentPhone,
       studentAddress: ctx.studentAddress,
       parentEmail: ctx.parentEmail,
+      bookerEmail: opciones?.bookerEmail,
       subject: ctx.subject,
       skipZoomCreation: skipZoom,
       existingJoinUrl: skipZoom ? ctx.ubicacionOUrl ?? undefined : undefined,
@@ -380,21 +597,36 @@ export async function crearZoomPrevioParaDocente(params: {
   alumnoId: string;
   inicioAt: string;
   duracionMin: number;
-}): Promise<ResultadoSyncAppsScript & { snapshot?: Omit<ContextoNotificacionClase, "claseId"> }> {
+}): Promise<
+  ResultadoSyncAppsScript & {
+    snapshot?: Omit<ContextoNotificacionClase, "claseId">;
+  }
+> {
   if (!getZoomAppsScriptUrl()) {
     return { configurado: false, ok: false };
   }
 
-  if (!isAdminSupabaseConfigured()) {
-    return {
-      configurado: true,
-      ok: false,
-      error: "Falta SUPABASE_SERVICE_ROLE_KEY para crear la reunión de Zoom automáticamente.",
-    };
-  }
-
   try {
-    const alumnoInfo = await obtenerDatosAlumnoParaNotificacion(params.alumnoId);
+    let alumnoInfo: Awaited<ReturnType<typeof obtenerDatosAlumnoConCliente>> = null;
+
+    if (isAdminSupabaseConfigured()) {
+      try {
+        alumnoInfo = await obtenerDatosAlumnoConCliente(
+          createAdminClient(),
+          params.alumnoId,
+        );
+      } catch {
+        // Fallback al cliente autenticado del docente
+      }
+    }
+
+    if (!alumnoInfo) {
+      alumnoInfo = await obtenerDatosAlumnoConCliente(
+        await createClient(),
+        params.alumnoId,
+      );
+    }
+
     if (!alumnoInfo) {
       return { configurado: true, ok: false, error: "Alumno no encontrado." };
     }

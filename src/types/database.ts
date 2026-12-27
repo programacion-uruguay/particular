@@ -439,6 +439,9 @@ isOneToOne: false
 "portal_disponibilidad":
 { Args: { "p_desde"?: string,"p_hasta"?: string }; Returns: Json
                            },
+"portal_guardar_enlace_zoom":
+{ Args: { "p_clase_id": string,"p_google_calendar_event_id"?: string,"p_url": string,"p_zoom_meeting_id"?: string,"p_zoom_numeric_id"?: string,"p_zoom_passcode"?: string }; Returns: Json
+                           },
 "portal_proximas_clases":
 { Args: Record<PropertyKey, never>; Returns: {
               "alumno_id": string,"alumno_nombre": string,"clase_id": string,"docente_nombre": string,"duracion_horas": number,"estado": Database["public"]['Enums']["estado_clase"],"fin_at": string,"inicio_at": string,"minutos_corte": number,"modalidad": Database["public"]['Enums']["modalidad_clase"],"ubicacion_o_url": string,"zoom_meeting_id": string,"zoom_passcode": string

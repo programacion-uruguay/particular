@@ -6,16 +6,18 @@
  *   ZOOM_ACCOUNT_ID    -> Account ID de tu app Server-to-Server OAuth en Zoom Marketplace
  *   ZOOM_CLIENT_ID     -> Client ID de Zoom Marketplace
  *   ZOOM_CLIENT_SECRET -> Client Secret de Zoom Marketplace
- *   TEACHER_EMAIL      -> carlosalesanchez@gmail.com (email destino del docente)
+ *   ZOOM_HOST_EMAIL    -> carlos.sanchez@estudiantes.utec.edu.uy (usuario anfitrión en Zoom)
+ *   TEACHER_EMAIL      -> carlosalesanchez@gmail.com (email destino del docente; podés separar varios con coma)
  *
  * Después de actualizar este código en script.google.com:
  *   Implementar -> Gestionar implementaciones -> Editar (lápiz) -> Versión: "Nueva versión" -> Implementar
  *   (así mantenés exactamente la misma URL /exec).
  */
 
-const CALENDAR_VERSION = '2026-12-26-v2';
+const CALENDAR_VERSION = '2026-12-26-v3';
 const CALENDAR_TZ = 'America/Montevideo';
 const DEFAULT_TEACHER_EMAIL = 'carlosalesanchez@gmail.com';
+const DEFAULT_ZOOM_HOST_EMAIL = 'carlos.sanchez@estudiantes.utec.edu.uy';
 
 function jsonOut(obj) {
   return ContentService
@@ -131,12 +133,17 @@ function handleCreate(data) {
     String(data.teacherEmail || '').trim() ||
     props.getProperty('TEACHER_EMAIL') ||
     DEFAULT_TEACHER_EMAIL;
+  const zoomHostEmail =
+    String(data.zoomHostEmail || '').trim() ||
+    props.getProperty('ZOOM_HOST_EMAIL') ||
+    DEFAULT_ZOOM_HOST_EMAIL;
 
   const studentName = data.studentName || 'Estudiante';
   const studentEmail = String(data.studentEmail || '').trim();
   const studentPhone = String(data.studentPhone || '').trim();
   const studentAddress = String(data.studentAddress || '').trim();
   const parentEmail = String(data.parentEmail || '').trim();
+  const bookerEmail = String(data.bookerEmail || '').trim();
   const modalityKey = detectModalidadKey(data);
   const subject = data.subject || 'Programación';
   const notes = String(data.notes || '').trim();
@@ -185,7 +192,8 @@ function handleCreate(data) {
       zoomResult = createZoomMeeting({
         topic: `Clase Particular: ${subject} (${studentName})`,
         startTimeLocal: zoomStartTime,
-        durationMinutes: durationMinutes
+        durationMinutes: durationMinutes,
+        hostEmail: zoomHostEmail
       });
     }
   }
@@ -240,6 +248,14 @@ function handleCreate(data) {
   let teacherSubject = '';
   let teacherLines = [];
 
+  const teacherEmailsLower = teacherEmail
+    .split(',')
+    .map(e => e.trim().toLowerCase())
+    .filter(Boolean);
+
+  const showParentEmail =
+    parentEmail && teacherEmailsLower.indexOf(parentEmail.toLowerCase()) === -1;
+
   if (modalityKey === 'online') {
     teacherSubject = `Reservado por Zoom — ${studentName} (${dateFormatted} ${startFormatted})`;
     teacherLines = [
@@ -255,7 +271,7 @@ function handleCreate(data) {
       ``,
       `• Alumno: ${studentName}`,
       studentEmail ? `• Email alumno: ${studentEmail}` : '',
-      parentEmail ? `• Email tutor: ${parentEmail}` : '',
+      showParentEmail ? `• Email tutor: ${parentEmail}` : '',
       studentPhone ? `• Celular: ${studentPhone}` : '',
       `• Fecha y horario: ${horarioTexto}`,
       `• Materia / Curso: ${subject}`,
@@ -275,7 +291,7 @@ function handleCreate(data) {
       `• Alumno: ${studentName}`,
       studentPhone ? `• Celular: ${studentPhone}` : '',
       studentEmail ? `• Email alumno: ${studentEmail}` : '',
-      parentEmail ? `• Email tutor: ${parentEmail}` : '',
+      showParentEmail ? `• Email tutor: ${parentEmail}` : '',
       `• Materia / Curso: ${subject}`,
       notes ? `• Notas: ${notes}` : ''
     ];
@@ -290,7 +306,7 @@ function handleCreate(data) {
       `• Alumno: ${studentName}`,
       studentPhone ? `• Celular: ${studentPhone}` : '',
       studentEmail ? `• Email alumno: ${studentEmail}` : '',
-      parentEmail ? `• Email tutor: ${parentEmail}` : '',
+      showParentEmail ? `• Email tutor: ${parentEmail}` : '',
       `• Materia / Curso: ${subject}`,
       notes ? `• Notas: ${notes}` : ''
     ];
@@ -304,9 +320,13 @@ function handleCreate(data) {
     });
   }
 
-  // 3. Email de confirmación para el alumno / tutor (sin exponer dirección literal en domicilio)
+  // 3. Email de confirmación para el alumno / tutor / usuario logueado (sin exponer dirección literal en domicilio)
   const studentRecipients = Array.from(
-    new Set([studentEmail, parentEmail].filter(e => e && e.toLowerCase() !== teacherEmail.toLowerCase()))
+    new Set(
+      [studentEmail, parentEmail, bookerEmail].filter(
+        e => e && teacherEmailsLower.indexOf(e.toLowerCase()) === -1
+      )
+    )
   );
 
   if (studentRecipients.length > 0) {
@@ -460,33 +480,65 @@ function getZoomAccessToken() {
   return json.access_token;
 }
 
-function createZoomMeeting({ topic, startTimeLocal, durationMinutes }) {
-  const token = getZoomAccessToken();
-  const resp = UrlFetchApp.fetch('https://api.zoom.us/v2/users/me/meetings', {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { Authorization: `Bearer ${token}` },
-    payload: JSON.stringify({
-      topic: topic,
-      type: 2, // Reunión programada (aparece en tu app de Zoom)
-      start_time: startTimeLocal,
-      duration: durationMinutes,
-      timezone: CALENDAR_TZ,
-      settings: {
-        host_video: true,
-        participant_video: true,
-        join_before_host: false,
-        waiting_room: true
-      }
-    }),
-    muteHttpExceptions: true
-  });
+function postZoomMeetingRequest(userIdOrEmail, token, meetingPayload) {
+  const resp = UrlFetchApp.fetch(
+    `https://api.zoom.us/v2/users/${encodeURIComponent(userIdOrEmail)}/meetings`,
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: `Bearer ${token}` },
+      payload: JSON.stringify(meetingPayload),
+      muteHttpExceptions: true
+    }
+  );
 
-  const meeting = JSON.parse(resp.getContentText());
-  if (!meeting.join_url) {
-    throw new Error('Error creando reunión Zoom: ' + resp.getContentText());
+  const rawText = resp.getContentText();
+  let json = {};
+  try {
+    json = JSON.parse(rawText);
+  } catch (e) {}
+
+  return {
+    status: resp.getResponseCode(),
+    rawText,
+    meeting: json
+  };
+}
+
+function createZoomMeeting({ topic, startTimeLocal, durationMinutes, hostEmail }) {
+  const token = getZoomAccessToken();
+  const meetingPayload = {
+    topic: topic,
+    type: 2, // Reunión programada (aparece en tu app de Zoom)
+    start_time: startTimeLocal,
+    duration: durationMinutes,
+    timezone: CALENDAR_TZ,
+    settings: {
+      host_video: true,
+      participant_video: true,
+      join_before_host: false,
+      waiting_room: true
+    }
+  };
+
+  let attempt = null;
+  if (hostEmail) {
+    attempt = postZoomMeetingRequest(hostEmail, token, meetingPayload);
   }
 
+  if (!attempt || !attempt.meeting || !attempt.meeting.join_url) {
+    const meAttempt = postZoomMeetingRequest('me', token, meetingPayload);
+    if (meAttempt.meeting && meAttempt.meeting.join_url) {
+      attempt = meAttempt;
+    } else {
+      const hostErr = attempt ? `[host=${hostEmail} HTTP ${attempt.status}: ${attempt.rawText}] ` : '';
+      throw new Error(
+        `Error creando reunión Zoom: ${hostErr}[me HTTP ${meAttempt.status}: ${meAttempt.rawText}]`
+      );
+    }
+  }
+
+  const meeting = attempt.meeting;
   const idStr = String(meeting.id);
   const formattedId = idStr.length >= 9
     ? `${idStr.slice(0, 3)} ${idStr.slice(3, 6)} ${idStr.slice(6)}`

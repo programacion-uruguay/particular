@@ -12,17 +12,41 @@ export function isAdminSupabaseConfigured(): boolean {
   );
 }
 
+export const DEFAULT_ZOOM_APPS_SCRIPT_URL =
+  "https://script.google.com/macros/s/AKfycbzbwkKjvUlsKkydLJbYwREvs2Ku93RngVt8zB2Eq9ZZ24lUAkcoYSHfs8_NObKqEpBOOg/exec";
+
 /**
  * URL del Web App de Google Apps Script para crear reuniones Zoom reales,
  * registrar eventos en Google Calendar, enviar avisos por email y leer
  * disponibilidad ocupada externa.
  */
 export function getZoomAppsScriptUrl(): string | null {
-  const raw =
+  const configured =
     process.env.ZOOM_APPS_SCRIPT_URL?.trim() ||
     process.env.GOOGLE_CALENDAR_AVAILABILITY_URL?.trim() ||
     "";
-  return raw.startsWith("https://") ? raw : null;
+
+  if (configured === "off" || configured === "disabled") {
+    return null;
+  }
+
+  if (configured.startsWith("https://")) {
+    return configured;
+  }
+
+  if (
+    process.env.NODE_ENV !== "production" &&
+    (configured.startsWith("http://127.0.0.1:") ||
+      configured.startsWith("http://localhost:"))
+  ) {
+    return configured;
+  }
+
+  if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
+    return DEFAULT_ZOOM_APPS_SCRIPT_URL;
+  }
+
+  return null;
 }
 
 export function isZoomAppsScriptConfigured(): boolean {
@@ -34,6 +58,13 @@ export function getTeacherNotificationEmail(): string {
     process.env.TEACHER_NOTIFICATION_EMAIL?.trim() ||
     "carlosalesanchez@gmail.com"
   );
+}
+
+export const DEFAULT_ZOOM_HOST_EMAIL =
+  "carlos.sanchez@estudiantes.utec.edu.uy";
+
+export function getZoomHostEmail(): string {
+  return process.env.ZOOM_HOST_EMAIL?.trim() || DEFAULT_ZOOM_HOST_EMAIL;
 }
 
 /**
