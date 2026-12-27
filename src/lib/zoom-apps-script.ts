@@ -718,6 +718,7 @@ export async function notificarCancelacionAppsScript(
       modality: modalityLabelForScript(snapshot.modalidad),
       subject: snapshot.subject,
       startTime: new Date(snapshot.inicioAt).toISOString(),
+      durationMinutes: snapshot.duracionMin,
       lateCancel,
     });
   } catch {

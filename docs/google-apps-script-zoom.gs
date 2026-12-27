@@ -411,19 +411,49 @@ function handleCancel(data) {
     } catch (e) {}
   }
 
+  let calendarDeleted = false;
   if (calendarEventId) {
     try {
       const ev = CalendarApp.getEventById(calendarEventId);
-      if (ev) ev.deleteEvent();
+      if (ev) {
+        ev.deleteEvent();
+        calendarDeleted = true;
+      }
     } catch (e) {}
-  } else if (data.startTime) {
+  }
+
+  if (!calendarDeleted && data.startTime) {
     try {
       const startDate = new Date(data.startTime);
-      const endDate = new Date(startDate.getTime() + 120 * 60 * 1000);
-      const events = CalendarApp.getDefaultCalendar().getEvents(startDate, endDate);
+      const durMin = Math.max(60, Number(data.durationMinutes) || 120);
+      const searchStart = new Date(startDate.getTime() - 15 * 60 * 1000);
+      const searchEnd = new Date(startDate.getTime() + (durMin + 15) * 60 * 1000);
+      const events = CalendarApp.getDefaultCalendar().getEvents(searchStart, searchEnd);
+      const studentLower = String(studentName || '').trim().toLowerCase();
+      const joinUrlStr = String(data.joinUrl || '').trim();
+      const formattedIdStr = String(data.meetingId || '').trim();
+
       events.forEach(ev => {
-        if (ev.getTitle().indexOf(studentName) !== -1) {
+        const title = String(ev.getTitle() || '');
+        const desc = String(ev.getDescription() || '');
+        const loc = String(ev.getLocation() || '');
+        const descCompact = desc.replace(/\s+/g, '');
+
+        const matchesStudent =
+          studentLower &&
+          (title.toLowerCase().indexOf(studentLower) !== -1 ||
+            desc.toLowerCase().indexOf(studentLower) !== -1);
+        const matchesZoom =
+          (meetingNumericId &&
+            (descCompact.indexOf(meetingNumericId) !== -1 ||
+              loc.indexOf(meetingNumericId) !== -1)) ||
+          (formattedIdStr && desc.indexOf(formattedIdStr) !== -1) ||
+          (joinUrlStr &&
+            (loc.indexOf(joinUrlStr) !== -1 || desc.indexOf(joinUrlStr) !== -1));
+
+        if (matchesStudent || matchesZoom) {
           ev.deleteEvent();
+          calendarDeleted = true;
         }
       });
     } catch (e) {}
@@ -455,7 +485,13 @@ function handleCancel(data) {
     });
   }
 
-  return jsonOut({ ok: true, cancelled: true, zoomDeleted, zoomDeleteStatus });
+  return jsonOut({
+    ok: true,
+    cancelled: true,
+    zoomDeleted,
+    zoomDeleteStatus,
+    calendarDeleted
+  });
 }
 
 function getZoomAccessToken() {

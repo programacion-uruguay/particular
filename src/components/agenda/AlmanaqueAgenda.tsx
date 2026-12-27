@@ -662,11 +662,24 @@ export function AlmanaqueAgenda({
                 ? "Fuera"
                 : "Ocupado";
 
+    const esperandoInicio = !inicioHora || Boolean(finHora);
+    const puedeIniciar =
+      bloque.disponible &&
+      diaActivo !== null &&
+      validarRangoBloques(
+        diaActivo,
+        bloque.hora,
+        minutosAHora(bloque.minutosInicio + minDuracionMod - PASO_BLOQUE_MIN),
+        modalidad,
+        bufferMin,
+      ).ok;
+    const habilitadoClick = bloque.disponible && (!esperandoInicio || puedeIniciar);
+
     return (
       <button
         key={bloque.hora}
         type="button"
-        disabled={!bloque.disponible}
+        disabled={!habilitadoClick}
         onClick={() => handleClickBloque(bloque)}
         onMouseEnter={() => {
           if (inicioHora && !finHora && bloque.disponible) {
@@ -677,9 +690,11 @@ export function AlmanaqueAgenda({
           if (hoverHora) setHoverHora(null);
         }}
         title={
-          bloque.disponible
+          habilitadoClick
             ? `${bloque.hora} – ${bloque.horaFin}`
-            : `${bloque.hora} (${etiquetaBloqueo})`
+            : !bloque.disponible
+              ? `${bloque.hora} (${etiquetaBloqueo})`
+              : `${bloque.hora} (no alcanza para el mínimo de ${formatearDuracionCorta(minDuracionMod)})`
         }
         className={`flex min-h-[44px] flex-col items-center justify-center rounded-xl border px-1.5 py-1.5 font-mono text-xs font-semibold transition ${
           esInicio || esFin
@@ -688,7 +703,7 @@ export function AlmanaqueAgenda({
               ? "border-accent bg-accent/15 text-accent"
               : enPreview
                 ? "border-accent/60 bg-accent/10 text-accent"
-                : bloque.disponible
+                : habilitadoClick
                   ? "border-border bg-surface text-foreground hover:border-accent hover:bg-accent/5"
                   : bloque.motivo === "traslado"
                     ? "cursor-not-allowed border-amber-200 bg-amber-50/60 text-amber-800/80"
