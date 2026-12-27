@@ -22,9 +22,10 @@ import { createClient } from "@/lib/supabase/server";
 import { formatearHoras } from "@/lib/money";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import { parsearCursosGuardados } from "@/lib/catalogos/uruguay-educacion";
+import { isZoomAppsScriptConfigured } from "@/lib/env";
+import { sincronizarReservaConAppsScript } from "@/lib/zoom-apps-script";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
 import { CopiarEnlaceButton } from "@/components/agenda/CopiarEnlaceButton";
-import { GenerarZoomPendienteButton } from "@/components/agenda/GenerarZoomPendienteButton";
 
 const MODALIDAD_META = {
   online: {
@@ -65,6 +66,45 @@ export default async function PortalHomePage() {
 
   const listaSaldos = saldosRes.data ?? [];
   const proximasClases = proximasRes.data ?? [];
+
+  const erroresZoomPorClase = new Map<string, string>();
+  const pendientesZoom = proximasClases.filter(
+    (c) => c.modalidad === "online" && !c.ubicacion_o_url?.startsWith("https://"),
+  );
+
+  if (pendientesZoom.length > 0 && isZoomAppsScriptConfigured()) {
+    const syncs = await Promise.all(
+      pendientesZoom.map(async (c) => ({
+        claseId: c.clase_id,
+        res: await sincronizarReservaConAppsScript(c.clase_id, {
+          soloSiPendiente: true,
+          bookerEmail: perfil.email ?? undefined,
+        }),
+      })),
+    );
+
+    for (const { claseId, res } of syncs) {
+      if (res.ok && res.joinUrl?.startsWith("https://")) {
+        const target = proximasClases.find((c) => c.clase_id === claseId);
+        if (target) {
+          target.ubicacion_o_url = res.joinUrl;
+          if (
+            res.meetingId &&
+            res.meetingId !== "Presencial" &&
+            res.meetingId !== "Enlace manual"
+          ) {
+            target.zoom_meeting_id = res.meetingId;
+          }
+          if (res.passcode && res.passcode !== "-") {
+            target.zoom_passcode = res.passcode;
+          }
+        }
+      } else if (res.error) {
+        erroresZoomPorClase.set(claseId, res.error);
+      }
+    }
+  }
+
   const appsPendientes = (asignacionesRes.data ?? []).filter(
     (a) => a.estado !== "completado",
   ).length;
@@ -178,6 +218,12 @@ export default async function PortalHomePage() {
                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                           </a>
                           <CopiarEnlaceButton url={clase.ubicacion_o_url!} />
+                          <CancelarClaseButton
+                            claseId={clase.clase_id}
+                            inicioIso={clase.inicio_at}
+                            minutosCorte={clase.minutos_corte}
+                            compact
+                          />
                         </div>
                         {clase.zoom_meeting_id || clase.zoom_passcode ? (
                           <p className="font-mono text-[11px] text-muted">
@@ -194,13 +240,17 @@ export default async function PortalHomePage() {
                         ) : null}
                       </div>
                     ) : (
-                      <div className="mt-1.5 space-y-1">
+                      <div className="mt-2 space-y-2">
                         <p className="text-[11px] text-amber-800">
-                          Enlace pendiente de generación en Zoom.
+                          {erroresZoomPorClase.get(clase.clase_id)
+                            ? `No se pudo generar el enlace automático todavía (${erroresZoomPorClase.get(clase.clase_id)}).`
+                            : "Enlace de Zoom en proceso de generación automática."}
                         </p>
-                        <GenerarZoomPendienteButton
+                        <CancelarClaseButton
                           claseId={clase.clase_id}
-                          modo="portal"
+                          inicioIso={clase.inicio_at}
+                          minutosCorte={clase.minutos_corte}
+                          compact
                         />
                       </div>
                     )}
@@ -270,6 +320,14 @@ export default async function PortalHomePage() {
                         </strong>
                       </p>
                     ) : null}
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <CancelarClaseButton
+                        claseId={clase.clase_id}
+                        inicioIso={clase.inicio_at}
+                        minutosCorte={clase.minutos_corte}
+                        compact
+                      />
+                    </div>
                   </li>
                 );
               })}
@@ -363,15 +421,11 @@ export default async function PortalHomePage() {
                       ) : null}
                     </div>
                   ) : clase.modalidad === "online" ? (
-                    <div className="mt-2 space-y-1">
-                      <p className="text-xs text-muted">
-                        Enlace de videollamada pendiente de generación en Zoom.
-                      </p>
-                      <GenerarZoomPendienteButton
-                        claseId={clase.clase_id}
-                        modo="portal"
-                      />
-                    </div>
+                    <p className="mt-2 text-xs text-muted">
+                      {erroresZoomPorClase.get(clase.clase_id)
+                        ? `No se pudo generar el enlace automático (${erroresZoomPorClase.get(clase.clase_id)}).`
+                        : "Enlace de Zoom en proceso de generación automática."}
+                    </p>
                   ) : clase.ubicacion_o_url ? (
                     <p className="mt-1.5 text-xs text-muted">
                       Lugar:{" "}

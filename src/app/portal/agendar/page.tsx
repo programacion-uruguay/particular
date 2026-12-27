@@ -19,11 +19,13 @@ import {
 } from "@/lib/almanaque";
 import { cargarDatosAgendaPortal, obtenerAhoraMs } from "@/lib/agenda-server";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
+import { isZoomAppsScriptConfigured } from "@/lib/env";
+import { sincronizarReservaConAppsScript } from "@/lib/zoom-apps-script";
 import {
   AlmanaqueAgenda,
   type SeleccionInicialAgenda,
 } from "@/components/agenda/AlmanaqueAgenda";
-import { GenerarZoomPendienteButton } from "@/components/agenda/GenerarZoomPendienteButton";
+import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
 
 function parseModalidad(raw: string | undefined): ModalidadClase | undefined {
   if (raw === "online" || raw === "sede" || raw === "domicilio") return raw;
@@ -94,6 +96,26 @@ export default async function PortalAgendarPage({
   ]);
 
   const proximasClases = (proximasRes.data ?? []).slice(0, 4);
+  const pendientesZoom = proximasClases.filter(
+    (c) => c.modalidad === "online" && !c.ubicacion_o_url?.startsWith("https://"),
+  );
+  if (pendientesZoom.length > 0 && isZoomAppsScriptConfigured()) {
+    const syncs = await Promise.all(
+      pendientesZoom.map(async (c) => ({
+        claseId: c.clase_id,
+        res: await sincronizarReservaConAppsScript(c.clase_id, {
+          soloSiPendiente: true,
+          bookerEmail: perfil.email ?? undefined,
+        }),
+      })),
+    );
+    for (const { claseId, res } of syncs) {
+      if (res.ok && res.joinUrl?.startsWith("https://")) {
+        const target = proximasClases.find((c) => c.clase_id === claseId);
+        if (target) target.ubicacion_o_url = res.joinUrl;
+      }
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -178,11 +200,16 @@ export default async function PortalAgendarPage({
                         Abrir Zoom
                       </a>
                     ) : clase.modalidad === "online" ? (
-                      <GenerarZoomPendienteButton
-                        claseId={clase.clase_id}
-                        modo="portal"
-                      />
+                      <span className="text-[11px] text-amber-800">
+                        Zoom en proceso
+                      </span>
                     ) : null}
+                    <CancelarClaseButton
+                      claseId={clase.clase_id}
+                      inicioIso={clase.inicio_at}
+                      minutosCorte={clase.minutos_corte}
+                      compact
+                    />
                     <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-foreground">
                       {clase.modalidad === "online"
                         ? "Zoom"

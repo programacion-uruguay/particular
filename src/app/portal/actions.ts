@@ -260,9 +260,18 @@ export async function cancelarClasePortalAction(
     return { ok: false, error: "Clase no encontrada.", message: null };
   }
 
-  const snapshot = isZoomAppsScriptConfigured()
-    ? await obtenerContextoNotificacionClase(claseId)
-    : null;
+  const snapshot = await obtenerContextoNotificacionClase(claseId);
+  if (snapshot) {
+    const diffMs = new Date(snapshot.inicioAt).getTime() - Date.now();
+    if (diffMs < 60 * 60_000) {
+      return {
+        ok: false,
+        error:
+          "Solo podés cancelar una clase con más de 1 hora de anticipación.",
+        message: null,
+      };
+    }
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("cancelar_clase", {
