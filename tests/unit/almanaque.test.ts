@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularBloquesDia,
+  calcularCostoClaseUYU,
   calcularDisponibilidadTurnosPorModalidad,
   calcularResumenMesBloques,
   construirGrillaMensual,
   encontrarPrimerDiaConBloques,
+  esDomingoFecha,
   esDuracionValida,
   esFechaISO,
   etiquetaMesUY,
   formatearDuracionCorta,
   hayConflictoConIntervalos,
+  maxFechaReservaISO,
   rangoMesISO,
   sumarMeses,
   turnoDeMinutos,
@@ -77,6 +80,40 @@ describe("almanaque.ts (calendario y turnos)", () => {
     expect(grilla.length % 7).toBe(0);
     expect(grilla[0].diaSemanaIso).toBe(1);
     expect(grilla[4].fecha).toBe("2027-01-01");
+  });
+
+  it("calcula tarifas L-S ($500 Zoom, $600 En casa, $750 Domicilio), +50% domingos y límite de 1 mes", () => {
+    // Lunes 2027-01-04
+    expect(esDomingoFecha("2027-01-04")).toBe(false);
+    expect(calcularCostoClaseUYU("2027-01-04", "online", 90)).toMatchObject({
+      tarifaHoraFinal: 500,
+      recargoDomingoPct: 0,
+      totalUYU: 750,
+    });
+    expect(calcularCostoClaseUYU("2027-01-04", "sede", 60)).toMatchObject({
+      tarifaHoraFinal: 600,
+      totalUYU: 600,
+    });
+    expect(calcularCostoClaseUYU("2027-01-04", "domicilio", 120)).toMatchObject({
+      tarifaHoraFinal: 750,
+      totalUYU: 1500,
+    });
+
+    // Domingo 2027-01-03 (+50%)
+    expect(esDomingoFecha("2027-01-03")).toBe(true);
+    expect(calcularCostoClaseUYU("2027-01-03", "online", 60)).toMatchObject({
+      tarifaHoraFinal: 750,
+      recargoDomingoPct: 50,
+      totalUYU: 750,
+    });
+    expect(calcularCostoClaseUYU("2027-01-03", "domicilio", 120)).toMatchObject({
+      tarifaHoraFinal: 1125,
+      recargoDomingoPct: 50,
+      totalUYU: 2250,
+    });
+
+    // 1 mes más desde 2027-01-01 -> hasta 2027-02-28
+    expect(maxFechaReservaISO(AHORA_MS)).toBe("2027-02-28");
   });
 });
 

@@ -177,14 +177,14 @@ select throws_ok(
 select throws_ok(
   $$
     select public.portal_agendar_clase(
-      ((pg_temp.lunes_futuro() + 6)::text || 'T17:00:00-03:00')::timestamptz,
+      ((pg_temp.lunes_futuro() + 6)::text || 'T10:00:00-03:00')::timestamptz,
       60,
-      'online'
+      'sede'
     )
   $$,
   '22023',
   null,
-  'rechaza día sin disponibilidad (domingo)'
+  'rechaza modalidad en casa los domingos (sede)'
 );
 
 select throws_ok(

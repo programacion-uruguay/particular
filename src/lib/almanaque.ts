@@ -13,6 +13,14 @@ export const MIN_DURACION_POR_MODALIDAD: Record<ModalidadClase, number> = {
   domicilio: 120,
 };
 
+export const TARIFAS_HORA_UYU: Record<ModalidadClase, number> = {
+  online: 500,
+  sede: 600,
+  domicilio: 750,
+};
+
+export const RECARGO_DOMINGO_FACTOR = 1.5;
+
 export const TURNOS_ORDEN: TurnoDia[] = ["manana", "tarde", "noche"];
 
 export const TURNOS_META: Record<
@@ -263,6 +271,36 @@ export function diaSemanaIsoDeFecha(fecha: string): number {
   return day === 0 ? 7 : day; // 1 = lunes ... 7 = domingo
 }
 
+export function esDomingoFecha(fecha: string): boolean {
+  return diaSemanaIsoDeFecha(fecha) === 7;
+}
+
+export function calcularCostoClaseUYU(
+  fecha: string,
+  modalidad: ModalidadClase,
+  duracionMin: number,
+): {
+  tarifaBaseHora: number;
+  esDomingo: boolean;
+  recargoDomingoPct: number;
+  tarifaHoraFinal: number;
+  totalUYU: number;
+} {
+  const tarifaBaseHora = TARIFAS_HORA_UYU[modalidad];
+  const esDomingo = esDomingoFecha(fecha);
+  const tarifaHoraFinal = esDomingo
+    ? Math.round(tarifaBaseHora * RECARGO_DOMINGO_FACTOR)
+    : tarifaBaseHora;
+  const totalUYU = Math.round((tarifaHoraFinal * duracionMin) / 60);
+  return {
+    tarifaBaseHora,
+    esDomingo,
+    recargoDomingoPct: esDomingo ? 50 : 0,
+    tarifaHoraFinal,
+    totalUYU,
+  };
+}
+
 export function hoyMontevideoISO(ahoraMs: number = Date.now()): string {
   return formatterIsoFechaUY.format(new Date(ahoraMs));
 }
@@ -290,6 +328,13 @@ export function sumarMeses(
 ): { anio: number; mes: number } {
   const d = new Date(Date.UTC(anio, mes - 1 + delta, 1));
   return { anio: d.getUTCFullYear(), mes: d.getUTCMonth() + 1 };
+}
+
+export function maxFechaReservaISO(ahoraMs: number = Date.now()): string {
+  const hoy = hoyMontevideoISO(ahoraMs);
+  const { anio, mes } = anioMesDeFecha(hoy);
+  const siguiente = sumarMeses(anio, mes, 1);
+  return rangoMesISO(siguiente.anio, siguiente.mes).hasta;
 }
 
 export function etiquetaMesUY(anio: number, mes: number): string {
@@ -352,7 +397,7 @@ export function calcularBloquesDia(
     alumnoId = null,
     ahoraMs = Date.now(),
     leadTimeMin = 30,
-    maxDiasFuturo = 90,
+    maxDiasFuturo,
   } = opciones;
 
   const feriado = feriados.find((f) => f.fecha === fecha) ?? null;
@@ -369,7 +414,10 @@ export function calcularBloquesDia(
   const finDiaMs = new Date(`${fecha}T23:59:59${OFFSET_UYT}`).getTime();
   const inicioDiaMs = new Date(`${fecha}T00:00:00${OFFSET_UYT}`).getTime();
   const minInicioMs = ahoraMs + leadTimeMin * 60_000;
-  const maxInicioMs = ahoraMs + maxDiasFuturo * 86_400_000;
+  const maxInicioMs =
+    typeof maxDiasFuturo === "number"
+      ? ahoraMs + maxDiasFuturo * 86_400_000
+      : new Date(`${maxFechaReservaISO(ahoraMs)}T23:59:59${OFFSET_UYT}`).getTime();
   const fueraDeRango = finDiaMs < minInicioMs || inicioDiaMs > maxInicioMs;
 
   if (bloquesDelDia.length === 0) {

@@ -86,7 +86,7 @@ function mapPortalAgendaError(msg: string | undefined): string {
     return "Reservá con al menos 30 minutos de anticipación.";
   }
   if (msg.includes("HORARIO_FUERA_DE_RANGO")) {
-    return "Solo podés reservar hasta 90 días hacia adelante.";
+    return "Solo podés reservar para este mes o el mes siguiente.";
   }
   if (msg.includes("SIN_PERMISO")) {
     return "No tenés permiso para agendar esa clase desde tu cuenta.";

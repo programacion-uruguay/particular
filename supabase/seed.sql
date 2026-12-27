@@ -357,11 +357,11 @@ insert into public.asignaciones_recursos (
   ('a8800000-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'cccccccc-0000-4000-8000-000000000001', 'a9900000-0000-4000-8000-000000000001', null, 'en_curso', 'aaaaaaaa-0000-4000-8000-000000000002')
 on conflict (id) do nothing;
 
--- 10. Disponibilidad semanal demo del docente Martín (L-S 07:00-23:00 Zoom/Domicilio y L-V 07:00-12:00 En casa/Sede)
+-- 10. Disponibilidad semanal demo del docente Martín (L-D 07:00-23:00 Zoom/Domicilio y L-V 07:00-12:00 En casa/Sede)
 insert into public.disponibilidad_docente (tenant_id, docente_id, dia_semana, hora_inicio, hora_fin, modalidades)
 select '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', d, '07:00'::time, '23:00'::time,
        array['online', 'domicilio']::public.modalidad_clase[]
-from generate_series(1, 6) as d;
+from generate_series(1, 7) as d;
 
 insert into public.disponibilidad_docente (tenant_id, docente_id, dia_semana, hora_inicio, hora_fin, modalidades)
 select '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', d, '07:00'::time, '12:00'::time,

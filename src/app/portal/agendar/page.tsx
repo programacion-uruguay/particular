@@ -60,7 +60,7 @@ export default async function PortalAgendarPage({
   const ahoraMs = obtenerAhoraMs();
   const hoyISO = hoyMontevideoISO(ahoraMs);
   const actual = anioMesDeFecha(hoyISO);
-  const maxMes = sumarMeses(actual.anio, actual.mes, 3);
+  const maxMes = sumarMeses(actual.anio, actual.mes, 1);
 
   let anio = actual.anio;
   let mes = actual.mes;

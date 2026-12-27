@@ -30,10 +30,12 @@ import {
   TURNOS_ORDEN,
   anioMesDeFecha,
   calcularBloquesDia,
+  calcularCostoClaseUYU,
   calcularDisponibilidadTurnosPorModalidad,
   calcularResumenMesBloques,
   construirGrillaMensual,
   encontrarPrimerDiaConBloques,
+  esDomingoFecha,
   esFechaISO,
   esHoraHHMM,
   etiquetaMesUY,
@@ -57,7 +59,7 @@ import {
   agendarClasePortalAction,
   type PortalAgendaState,
 } from "@/app/portal/actions";
-import { formatearHoras } from "@/lib/money";
+import { formatearHoras, formatearUYU } from "@/lib/money";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import { CopiarEnlaceButton } from "./CopiarEnlaceButton";
 
@@ -178,7 +180,7 @@ export function AlmanaqueAgenda({
     [hoyISO],
   );
   const limiteMaxMes = useMemo(
-    () => sumarMeses(anioHoy, mesHoy, 3),
+    () => sumarMeses(anioHoy, mesHoy, 1),
     [anioHoy, mesHoy],
   );
 
@@ -920,44 +922,56 @@ export function AlmanaqueAgenda({
 
                 const info = resumenMes[celda.fecha];
                 const esHoy = celda.fecha === hoyISO;
-                const seleccionada = celda.fecha === fechaActiva;
-                const cantBloques = info?.totalBloquesLibres ?? 0;
+                const esPasado = celda.fecha < hoyISO;
+                const seleccionada = !esPasado && celda.fecha === fechaActiva;
+                const cantBloques = esPasado ? 0 : (info?.totalBloquesLibres ?? 0);
                 const tieneLibres = cantBloques > 0;
                 const esFeriado = Boolean(info?.esFeriado);
-                const sinClase = !info?.tieneBloqueHorario || info.fueraDeRango;
+                const sinClase = esPasado || !info?.tieneBloqueHorario || info.fueraDeRango;
 
                 return (
                   <button
                     key={celda.fecha}
                     type="button"
+                    disabled={esPasado}
                     onClick={() => {
+                      if (esPasado) return;
+                      const nextMod =
+                        esDomingoFecha(celda.fecha) && modalidad === "sede"
+                          ? "online"
+                          : modalidad;
+                      if (nextMod !== modalidad) setModalidad(nextMod);
                       setFechaSeleccionada(celda.fecha);
                       limpiarSeleccion();
                       setFeedback(null);
                       seleccionarPrimerTurnoConLugar(
                         celda.fecha,
                         dataActual,
-                        modalidad,
+                        nextMod,
                         ahoraMs,
                       );
                     }}
                     aria-label={`${formatearDiaLargoUY(celda.fecha)}${
-                      esFeriado
-                        ? `, feriado ${info?.feriadoNombre ?? ""}`
-                        : tieneLibres
-                          ? `, ${cantBloques} bloques de 30 min libres`
-                          : ", sin horarios libres"
+                      esPasado
+                        ? ", día pasado"
+                        : esFeriado
+                          ? `, feriado ${info?.feriadoNombre ?? ""}`
+                          : tieneLibres
+                            ? `, ${cantBloques} bloques de 30 min libres`
+                            : ", sin horarios libres"
                     }`}
                     className={`flex min-h-[48px] flex-col items-center justify-between rounded-xl border p-1.5 text-center transition sm:min-h-[58px] ${
-                      seleccionada
-                        ? "border-accent bg-accent text-white"
-                        : esHoy
-                          ? "border-foreground bg-surface text-foreground ring-1 ring-foreground"
-                          : esFeriado
-                            ? "border-amber-200 bg-amber-50/70 text-amber-900"
-                            : tieneLibres
-                              ? "border-border bg-surface text-foreground hover:border-accent/60 hover:bg-surface-muted/70"
-                              : "border-border/60 bg-surface-muted/50 text-muted hover:border-border"
+                      esPasado
+                        ? "cursor-not-allowed border-border/40 bg-surface-muted/30 text-muted/45 opacity-55"
+                        : seleccionada
+                          ? "border-accent bg-accent text-white"
+                          : esHoy
+                            ? "border-foreground bg-surface text-foreground ring-1 ring-foreground"
+                            : esFeriado
+                              ? "border-amber-200 bg-amber-50/70 text-amber-900"
+                              : tieneLibres
+                                ? "border-border bg-surface text-foreground hover:border-accent/60 hover:bg-surface-muted/70"
+                                : "border-border/60 bg-surface-muted/50 text-muted hover:border-border"
                     }`}
                   >
                     <span
@@ -969,7 +983,9 @@ export function AlmanaqueAgenda({
                     </span>
 
                     <span className="mt-1 flex items-center justify-center">
-                      {esFeriado ? (
+                      {esPasado ? (
+                        <span className="h-1.5 w-1.5" aria-hidden="true" />
+                      ) : esFeriado ? (
                         <span
                           className={`rounded px-1 font-mono text-[9px] font-semibold leading-tight ${
                             seleccionada
@@ -1158,20 +1174,28 @@ export function AlmanaqueAgenda({
                     turnoFiltro === "todos"
                       ? disponibilidadTurnos?.totalPorModalidad[id] ?? 0
                       : disponibilidadTurnos?.porTurno[turnoFiltro][id] ?? 0;
+                  const esDomingo = fechaActiva ? esDomingoFecha(fechaActiva) : false;
+                  const noDisponibleDomingo = esDomingo && id === "sede";
+                  const tarifa = fechaActiva
+                    ? calcularCostoClaseUYU(fechaActiva, id, 60).tarifaHoraFinal
+                    : calcularCostoClaseUYU("2027-01-04", id, 60).tarifaHoraFinal;
 
                   return (
                     <button
                       key={id}
                       type="button"
+                      disabled={noDisponibleDomingo}
                       onClick={() => {
                         setModalidad(id);
                         limpiarSeleccion();
                         setFeedback(null);
                       }}
                       className={`flex flex-col items-start rounded-xl border p-2.5 text-left transition ${
-                        activo
-                          ? "border-accent bg-accent/5 text-foreground ring-1 ring-accent"
-                          : "border-border bg-surface text-foreground hover:bg-surface-muted/60"
+                        noDisponibleDomingo
+                          ? "cursor-not-allowed border-border/50 bg-surface-muted/40 text-muted opacity-55"
+                          : activo
+                            ? "border-accent bg-accent/5 text-foreground ring-1 ring-accent"
+                            : "border-border bg-surface text-foreground hover:bg-surface-muted/60"
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-1">
@@ -1188,20 +1212,31 @@ export function AlmanaqueAgenda({
                               : "bg-surface-muted text-muted"
                           }`}
                         >
-                          {countEnTurno}
+                          {noDisponibleDomingo ? "No" : countEnTurno}
                         </span>
                       </div>
                       <span className="mt-1.5 text-xs font-semibold leading-tight whitespace-nowrap">
                         {corto}
                       </span>
                       <span className="mt-0.5 text-[10px] leading-tight text-muted">
-                        {sub}
+                        {noDisponibleDomingo
+                          ? "No disp. domingo"
+                          : `${formatearUYU(tarifa)}/h · ${sub}`}
                       </span>
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {fechaActiva && esDomingoFecha(fechaActiva) ? (
+              <p className="rounded-xl border border-blue-200 bg-blue-50/70 px-3 py-2 text-xs text-blue-900">
+                <strong>Domingo:</strong> habilitado únicamente por{" "}
+                <strong>Zoom ({formatearUYU(750)}/h)</strong> o{" "}
+                <strong>A domicilio ({formatearUYU(1125)}/h)</strong> (no en casa).{" "}
+                <strong>El costo tiene un recargo del +50%</strong> sobre la tarifa habitual.
+              </p>
+            ) : null}
 
             {modalidad === "domicilio" ? (
               <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
@@ -1404,7 +1439,7 @@ export function AlmanaqueAgenda({
                 </div>
               ) : diaActivo.fueraDeRango ? (
                 <div className="rounded-xl bg-surface-muted px-4 py-6 text-center text-xs text-muted">
-                  Esta fecha está fuera del rango habilitado para reservas (hasta 90 días).
+                  Esta fecha está fuera del rango habilitado para reservas (mes actual y el siguiente).
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1450,8 +1485,14 @@ export function AlmanaqueAgenda({
 
             {/* PASO 4: Resumen y Confirmación */}
             <div className="border-t border-border pt-4">
-              {rangoActivo && fechaActiva ? (
-                <div className="mb-3 space-y-1 rounded-xl bg-surface-muted px-3.5 py-2.5 text-xs">
+              {rangoActivo && fechaActiva ? (() => {
+                const costo = calcularCostoClaseUYU(
+                  fechaActiva,
+                  modalidad,
+                  rangoActivo.duracionMin,
+                );
+                return (
+                <div className="mb-3 space-y-1.5 rounded-xl bg-surface-muted px-3.5 py-2.5 text-xs">
                   <p className="font-semibold text-foreground">
                     Resumen: {formatearDiaLargoUY(fechaActiva)}
                   </p>
@@ -1466,6 +1507,18 @@ export function AlmanaqueAgenda({
                       ? ` · Bloques: ${rangoActivo.bloquesSeleccionados.join(", ")}`
                       : ""}
                   </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-border/70 pt-1.5">
+                    <span className="text-[11px] text-muted">
+                      Tarifa: {formatearUYU(costo.tarifaHoraFinal)}/h
+                      {costo.esDomingo ? " (+50% domingo)" : ""}
+                    </span>
+                    <span className="font-mono text-sm font-bold text-foreground">
+                      Total: {formatearUYU(costo.totalUYU)}{" "}
+                      <span className="font-sans text-[10px] font-normal text-muted">
+                        (sin pago en línea)
+                      </span>
+                    </span>
+                  </div>
                   {modalidad === "domicilio" ? (
                     <p className="font-mono text-[11px] text-amber-800">
                       Margen traslado reservado:{" "}
@@ -1477,7 +1530,7 @@ export function AlmanaqueAgenda({
                   modalidad === "online" &&
                   !contexto?.tiene_url_online_default ? (
                     <p className="text-[11px] text-muted">
-                      El docente cargará el enlace de videollamada antes de la clase.
+                      El enlace de Zoom se generará automáticamente al confirmar.
                     </p>
                   ) : null}
                   {saldoBajo ? (
@@ -1486,11 +1539,12 @@ export function AlmanaqueAgenda({
                       <strong>
                         {formatearHoras(alumnoSeleccionado?.saldo_horas ?? 0)}
                       </strong>
-                      . Podés reservar igual y acreditar horas luego.
+                      . Podés reservar igual y coordinar el pago luego.
                     </p>
                   ) : null}
                 </div>
-              ) : (
+                );
+              })() : (
                 <p className="mb-3 text-xs text-muted">
                   Elegí el bloque de inicio y el último bloque de 30 min (por ej.{" "}
                   <span className="font-mono text-foreground">18:00</span> y{" "}
