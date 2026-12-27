@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f6f2;
+  --bg: #f4f6fb;
   --surface: #ffffff;
-  --surface-muted: #f1efe9;
-  --fg: #111827;
-  --fg-muted: #4b5563;
-  --border: #e5e2d9;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
+  --surface-muted: #eef2f8;
+  --fg: #0f172a;
+  --fg-muted: #475569;
+  --border: #e2e8f0;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
 }
 
 @theme inline {
@@ -33,4 +33,9 @@ body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 45%),
+    radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.05) 0px, transparent 50%);
+  background-attachment: fixed;
 }

@@ -80,10 +80,10 @@ export default async function PublicHomePage() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-surface/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-foreground text-background">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25">
               <Code2 className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="text-base sm:text-lg">Tutorías Híbridas</span>
@@ -115,7 +115,7 @@ export default async function PublicHomePage() {
             </a>
             <Link
               href={perfil ? (perfil.rol === "docente" || perfil.rol === "admin" ? "/docente" : "/portal") : "/login"}
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium text-white whitespace-nowrap transition hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-medium text-white whitespace-nowrap shadow-sm shadow-blue-600/20 transition hover:brightness-110"
             >
               {perfil ? "Ir a mi portal" : "Ingresar al portal"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -125,25 +125,24 @@ export default async function PublicHomePage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero */}
-        <section className="mx-auto max-w-6xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20">
-          <div className="max-w-3xl">
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
+        {/* Hero compacto y vibrante */}
+        <section className="mx-auto max-w-6xl px-4 pb-8 pt-10 sm:px-6 sm:pb-10 sm:pt-14">
+          <div className="rounded-3xl border border-border/80 bg-surface/85 p-6 shadow-sm backdrop-blur-xs sm:p-10">
+            <p className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1 text-xs font-medium text-blue-800">
               <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
               Programación · Robótica · Apoyo Liceal y Universitario · Montevideo
             </p>
-            <h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl">
+            <h1 className="mt-4 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-5xl">
               Clases particulares claras, flexibles y con seguimiento real.
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-              Elegí cursar online, en nuestra sede de La Blanqueada o a domicilio.
-              Consultá el almanaque de disponibilidad en vivo y reservá tu horario
-              desde el portal privado con total transparencia.
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
+              Cursá por Zoom ($ 500/h), en La Blanqueada ($ 600/h) o a domicilio ($ 750/h).
+              Consultá el almanaque en vivo y reservá directo desde tu portal.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <a
                 href="#disponibilidad"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:opacity-90"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:brightness-110"
               >
                 Ver disponibilidad
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

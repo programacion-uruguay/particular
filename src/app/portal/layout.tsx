@@ -15,12 +15,12 @@ export default async function PortalLayout({
 
   return (
     <div className="min-h-screen flex flex-col pb-16 sm:pb-0">
-      <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-surface/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/portal"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/25 transition hover:scale-105"
               aria-label="Inicio del portal"
             >
               <Code2 className="h-5 w-5" aria-hidden="true" />
@@ -58,7 +58,7 @@ export default async function PortalLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
         {children}
       </main>
 
