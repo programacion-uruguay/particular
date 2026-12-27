@@ -618,7 +618,6 @@ export function AlmanaqueAgenda({
     return p.toString();
   }, [fechaActiva, rangoActivo, inicioHora, modalidad]);
 
-  const gcal = dataActual.google_calendar;
   const sinHorariosCargados = dataActual.disponibilidad.length === 0;
 
   const turnosVisibles: TurnoDia[] =
@@ -737,10 +736,9 @@ export function AlmanaqueAgenda({
 
   return (
     <div className="space-y-4">
-      {/* Barra superior opcional (alumno, docente, sync Google Calendar) */}
+      {/* Barra superior opcional (alumno, docente) */}
       {(mode === "portal" && alumnos.length > 1) ||
-      docentesDisponibles.length > 1 ||
-      gcal?.habilitado ? (
+      docentesDisponibles.length > 1 ? (
         <div className="rounded-2xl border border-border bg-surface p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-end gap-3">
@@ -810,26 +808,6 @@ export function AlmanaqueAgenda({
                 </div>
               ) : null}
             </div>
-
-            {gcal?.habilitado ? (
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-                  gcal.sincronizado
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-amber-200 bg-amber-50 text-amber-800"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    gcal.sincronizado ? "bg-emerald-500" : "bg-amber-500"
-                  }`}
-                  aria-hidden="true"
-                />
-                {gcal.sincronizado
-                  ? "Google Calendar sincronizado"
-                  : "Sincronización externa no disponible"}
-              </span>
-            ) : null}
           </div>
         </div>
       ) : null}
