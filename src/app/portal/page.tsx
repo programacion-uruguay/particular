@@ -23,6 +23,7 @@ import { isZoomAppsScriptConfigured } from "@/lib/env";
 import { sincronizarReservaConAppsScript } from "@/lib/zoom-apps-script";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
 import { CopiarEnlaceButton } from "@/components/agenda/CopiarEnlaceButton";
+import { CuponerasModal } from "@/components/portal/CuponerasModal";
 
 const MODALIDAD_META = {
   online: {
@@ -145,6 +146,8 @@ export default async function PortalHomePage() {
               </span>
             ) : null}
           </Link>
+
+          <CuponerasModal variant="button" />
         </div>
       </div>
 
@@ -484,6 +487,8 @@ export default async function PortalHomePage() {
           })
         )}
       </section>
+
+      <CuponerasModal variant="card" />
 
       <section className="flex items-start gap-3 rounded-2xl border border-border bg-surface-muted/60 p-5 text-sm text-muted">
         <ShieldCheck
