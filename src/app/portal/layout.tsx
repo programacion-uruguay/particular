@@ -2,11 +2,7 @@ import Link from "next/link";
 import { Code2, LogOut } from "lucide-react";
 import { requirePortal } from "@/lib/auth/guards";
 import { ZONA_HORARIA } from "@/lib/time";
-import {
-  PortalNavDesktop,
-  PortalNavMobile,
-  PortalSidebar,
-} from "@/components/portal/PortalNav";
+import { PortalNavDesktop, PortalNavMobile } from "@/components/portal/PortalNav";
 import { PortalUserMenu } from "@/components/portal/PortalUserMenu";
 
 export default async function PortalLayout({
@@ -20,7 +16,7 @@ export default async function PortalLayout({
   return (
     <div className="min-h-screen flex flex-col pb-16 sm:pb-0">
       <header className="sticky top-0 z-20 border-b border-border/80 bg-surface/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/portal"
@@ -62,10 +58,9 @@ export default async function PortalLayout({
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-6 px-4 py-5 sm:px-6 sm:py-6">
-        <PortalSidebar />
-        <main className="min-w-0 flex-1">{children}</main>
-      </div>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
+        {children}
+      </main>
 
       <footer className="hidden border-t border-border py-4 text-center text-xs text-muted sm:block">
         Horarios en <span className="font-mono">{ZONA_HORARIA}</span> · Tus datos

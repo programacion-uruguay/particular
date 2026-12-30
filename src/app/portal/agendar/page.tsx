@@ -8,6 +8,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import {
   anioMesDeFecha,
+  diaSemanaIsoDeFecha,
   esDuracionValida,
   esFechaISO,
   esHoraHHMM,
@@ -21,11 +22,16 @@ import { cargarDatosAgendaPortal, obtenerAhoraMs } from "@/lib/agenda-server";
 import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
 import { isZoomAppsScriptConfigured } from "@/lib/env";
 import { sincronizarReservaConAppsScript } from "@/lib/zoom-apps-script";
-import {
-  AlmanaqueAgenda,
-  type SeleccionInicialAgenda,
-} from "@/components/agenda/AlmanaqueAgenda";
+import type { SeleccionInicialAgenda } from "@/components/agenda/AlmanaqueAgenda";
+import type { MiClaseSemanaItem } from "@/components/agenda/AgendaSemanalGoogle";
+import { AgendarConMenuLateral } from "@/components/agenda/AgendarConMenuLateral";
 import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
+
+function sumarDiasISO(fecha: string, dias: number): string {
+  const [y, m, d] = fecha.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, (m ?? 1) - 1, (d ?? 1) + dias));
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+}
 
 function parseModalidad(raw: string | undefined): ModalidadClase | undefined {
   if (raw === "online" || raw === "sede" || raw === "domicilio") return raw;
@@ -49,6 +55,7 @@ export default async function PortalAgendarPage({
     hora?: string;
     modalidad?: string;
     duracion?: string;
+    vista?: string;
   }>;
 }) {
   const perfil = await requirePortal();
@@ -88,14 +95,21 @@ export default async function PortalAgendarPage({
   };
 
   const { desde, hasta } = rangoMesISO(anio, mes);
+  const dow = diaSemanaIsoDeFecha(hoyISO);
+  const lunes =
+    dow === 7 ? sumarDiasISO(hoyISO, 1) : sumarDiasISO(hoyISO, -(dow - 1));
+  const sabado = sumarDiasISO(lunes, 5);
+
   const supabase = await createClient();
 
-  const [agendaDatos, proximasRes] = await Promise.all([
+  const [agendaDatos, semanaDatos, proximasRes] = await Promise.all([
     cargarDatosAgendaPortal(desde, hasta),
+    cargarDatosAgendaPortal(lunes, sabado),
     supabase.rpc("portal_proximas_clases"),
   ]);
 
-  const proximasClases = (proximasRes.data ?? []).slice(0, 4);
+  const todasProximas = proximasRes.data ?? [];
+  const proximasClases = todasProximas.slice(0, 4);
   const pendientesZoom = proximasClases.filter(
     (c) => c.modalidad === "online" && !c.ubicacion_o_url?.startsWith("https://"),
   );
@@ -111,11 +125,23 @@ export default async function PortalAgendarPage({
     );
     for (const { claseId, res } of syncs) {
       if (res.ok && res.joinUrl?.startsWith("https://")) {
-        const target = proximasClases.find((c) => c.clase_id === claseId);
+        const target = todasProximas.find((c) => c.clase_id === claseId);
         if (target) target.ubicacion_o_url = res.joinUrl;
       }
     }
   }
+
+  const initialMisClases: MiClaseSemanaItem[] = todasProximas.map((c) => ({
+    clase_id: c.clase_id,
+    inicio_at: c.inicio_at,
+    fin_at: c.fin_at,
+    modalidad: c.modalidad,
+    ubicacion_o_url: c.ubicacion_o_url,
+    docente_nombre: c.docente_nombre,
+    alumno_nombre: c.alumno_nombre,
+  }));
+
+  const initialVista = params.vista === "semana" ? "semana" : "reservar";
 
   return (
     <div className="space-y-6">
@@ -130,7 +156,7 @@ export default async function PortalAgendarPage({
           </Link>
           <h1 className="text-2xl font-bold tracking-tight">Agendar clase</h1>
           <p className="mt-1 text-sm text-muted">
-            Consultá el almanaque en vivo y reservá tu próximo horario en{" "}
+            Elegí entre reservar por turnos o ver la agenda semanal en{" "}
             <span className="font-mono text-xs text-foreground">
               America/Montevideo
             </span>
@@ -139,14 +165,17 @@ export default async function PortalAgendarPage({
         </div>
       </div>
 
-      <AlmanaqueAgenda
-        mode="portal"
+      <AgendarConMenuLateral
+        initialVista={initialVista}
         initialData={agendaDatos.disponibilidad}
+        initialSemanaData={semanaDatos.disponibilidad}
         initialAnio={anio}
         initialMes={mes}
         initialNowMs={ahoraMs}
         initialSelection={initialSelection}
         portalContext={agendaDatos.contexto}
+        initialMisClases={initialMisClases}
+        usuarioRol={perfil.rol}
       />
 
       <section className="rounded-2xl border border-border bg-surface p-5">
