@@ -206,6 +206,7 @@ export function AgendaSemanalGoogle({
     hora: string;
     minutos: number;
   } | null>(null);
+  const [modalidadModal, setModalidadModal] = useState<ModalidadClase>("online");
   const [duracionElegida, setDuracionElegida] = useState<number>(60);
   const [feedback, setFeedback] = useState<{
     tipo: "ok" | "error";
@@ -310,21 +311,66 @@ export function AgendaSemanalGoogle({
   const puedeIrAtras = lunesSemana > lunesInicial;
   const puedeIrAdelante = sumarDiasISO(lunesSemana, 7) <= maxFechaISO;
 
-  // Duraciones válidas desde el slot seleccionado en el modal
-  const duracionesValidasSlot = useMemo(() => {
-    if (!slotActivo) return [];
-    const diaInfo = diasCalculados.get(slotActivo.fecha);
-    if (!diaInfo) return [];
-    return DURACIONES_POSIBLES.filter((dur) => {
-      if (dur < minDuracionMod) return false;
-      const finHora = minutosAHora(slotActivo.minutos + dur - PASO_BLOQUE_MIN);
-      return validarRangoBloques(diaInfo, slotActivo.hora, finHora, modalidad, bufferMin)
-        .ok;
-    });
-  }, [slotActivo, diasCalculados, minDuracionMod, modalidad, bufferMin]);
+  // Para el slot abierto en el modal, calculamos qué modalidades cumplen sus condiciones
+  const opcionesPorModalidadEnSlot = useMemo(() => {
+    const result: Record<
+      ModalidadClase,
+      {
+        diaInfo: ReturnType<typeof calcularBloquesDia> | null;
+        duraciones: number[];
+        disponible: boolean;
+      }
+    > = {
+      online: { diaInfo: null, duraciones: [], disponible: false },
+      sede: { diaInfo: null, duraciones: [], disponible: false },
+      domicilio: { diaInfo: null, duraciones: [], disponible: false },
+    };
+
+    if (!slotActivo) return result;
+
+    for (const m of ["online", "sede", "domicilio"] as ModalidadClase[]) {
+      const diaInfo = calcularBloquesDia({
+        fecha: slotActivo.fecha,
+        disponibilidad: disponibilidad.disponibilidad,
+        ocupados: disponibilidad.ocupados,
+        feriados: disponibilidad.feriados,
+        modalidad: m,
+        bufferTrasladoMin: bufferMin,
+        docenteId: docenteId || null,
+        misOcupados: contexto.mis_ocupados ?? [],
+        alumnoId: alumnoSeleccionado?.alumno_id ?? null,
+        ahoraMs,
+      });
+      const minDur = MIN_DURACION_POR_MODALIDAD[m];
+      const duraciones = DURACIONES_POSIBLES.filter((dur) => {
+        if (dur < minDur) return false;
+        const finHora = minutosAHora(slotActivo.minutos + dur - PASO_BLOQUE_MIN);
+        return validarRangoBloques(diaInfo, slotActivo.hora, finHora, m, bufferMin)
+          .ok;
+      });
+      result[m] = {
+        diaInfo,
+        duraciones,
+        disponible: duraciones.length > 0,
+      };
+    }
+
+    return result;
+  }, [
+    slotActivo,
+    disponibilidad,
+    bufferMin,
+    docenteId,
+    contexto.mis_ocupados,
+    alumnoSeleccionado?.alumno_id,
+    ahoraMs,
+  ]);
+
+  const duracionesValidasSlot =
+    opcionesPorModalidadEnSlot[modalidadModal]?.duraciones ?? [];
 
   const faltaDomicilio =
-    modalidad === "domicilio" &&
+    modalidadModal === "domicilio" &&
     Boolean(alumnoSeleccionado) &&
     !alumnoSeleccionado!.direccion_validada;
 
@@ -339,13 +385,14 @@ export function AgendaSemanalGoogle({
     if (validas.length === 0) return;
 
     setSlotActivo({ fecha, hora, minutos });
+    setModalidadModal(modalidad);
     setDuracionElegida(validas[0]);
     setFeedback(null);
   }
 
   function confirmarReservaSlot() {
     if (!slotActivo || faltaDomicilio) return;
-    const diaInfo = diasCalculados.get(slotActivo.fecha);
+    const diaInfo = opcionesPorModalidadEnSlot[modalidadModal]?.diaInfo;
     if (!diaInfo) return;
 
     const finHora = minutosAHora(
@@ -355,7 +402,7 @@ export function AgendaSemanalGoogle({
       diaInfo,
       slotActivo.hora,
       finHora,
-      modalidad,
+      modalidadModal,
       bufferMin,
     );
     if (!rango.ok) return;
@@ -364,7 +411,7 @@ export function AgendaSemanalGoogle({
     fd.set("fecha", slotActivo.fecha);
     fd.set("hora", slotActivo.hora);
     fd.set("duracion_min", String(duracionElegida));
-    fd.set("modalidad", modalidad);
+    fd.set("modalidad", modalidadModal);
 
     const docenteElegido =
       docenteId ||
@@ -433,7 +480,7 @@ export function AgendaSemanalGoogle({
   );
 
   const costoModal = slotActivo
-    ? calcularCostoClaseUYU(slotActivo.fecha, modalidad, duracionElegida)
+    ? calcularCostoClaseUYU(slotActivo.fecha, modalidadModal, duracionElegida)
     : null;
 
   return (
@@ -832,8 +879,67 @@ export function AgendaSemanalGoogle({
               ) : null}
 
               <div className="space-y-1.5">
+                <span className="block font-medium text-muted">Modalidad</span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {MODALIDADES.map(({ id, corto, tarifaBase, Icon }) => {
+                    const infoMod = opcionesPorModalidadEnSlot[id];
+                    const sinDirDom =
+                      id === "domicilio" &&
+                      Boolean(alumnoSeleccionado) &&
+                      !alumnoSeleccionado!.direccion_validada;
+                    const habilitada = infoMod.disponible && !sinDirDom;
+                    const activa = modalidadModal === id;
+
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!habilitada}
+                        onClick={() => {
+                          setModalidadModal(id);
+                          setFeedback(null);
+                          if (
+                            infoMod.duraciones.length > 0 &&
+                            !infoMod.duraciones.includes(duracionElegida)
+                          ) {
+                            setDuracionElegida(infoMod.duraciones[0]);
+                          }
+                        }}
+                        className={`flex flex-col items-start rounded-xl border p-2 text-left transition ${
+                          !habilitada
+                            ? "cursor-not-allowed border-border/50 bg-surface-muted/40 text-muted opacity-55"
+                            : activa
+                              ? "border-accent bg-accent/10 text-foreground ring-1 ring-accent"
+                              : "border-border bg-surface text-foreground hover:bg-surface-muted"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1">
+                          <Icon
+                            className={`h-3.5 w-3.5 ${
+                              activa ? "text-accent" : "text-muted"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="font-semibold">{corto}</span>
+                        </div>
+                        <span className="mt-0.5 text-[10px] text-muted">
+                          {!habilitada
+                            ? sinDirDom
+                              ? "Sin dirección"
+                              : id === "domicilio"
+                                ? "Requiere 2h ±30m"
+                                : "No disp."
+                            : `${formatearUYU(tarifaBase)}/h`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
                 <span className="block font-medium text-muted">
-                  Duración ({MODALIDADES.find((m) => m.id === modalidad)?.label})
+                  Duración ({MODALIDADES.find((m) => m.id === modalidadModal)?.label})
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {duracionesValidasSlot.map((dur) => {
@@ -919,7 +1025,7 @@ export function AgendaSemanalGoogle({
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <Link
-                  href={`/portal/agendar?fecha=${slotActivo.fecha}&hora=${slotActivo.hora}&modalidad=${modalidad}&duracion=${duracionElegida}`}
+                  href={`/portal/agendar?fecha=${slotActivo.fecha}&hora=${slotActivo.hora}&modalidad=${modalidadModal}&duracion=${duracionElegida}`}
                   className="text-[11px] font-medium text-accent hover:underline"
                 >
                   Abrir en almanaque mensual
