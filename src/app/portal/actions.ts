@@ -249,6 +249,181 @@ export async function agendarClasePortalAction(
   };
 }
 
+export async function reprogramarClasePortalAction(params: {
+  claseId: string;
+  fecha: string;
+  hora: string;
+  duracionMin: number;
+  modalidad: ModalidadClase;
+}): Promise<PortalAgendaState> {
+  const validId = z.string().uuid("Clase inválida.").safeParse(params.claseId);
+  if (!validId.success) {
+    return { ok: false, error: "Clase inválida.", message: null };
+  }
+
+  const parsed = agendarPortalSchema.safeParse({
+    fecha: params.fecha,
+    hora: params.hora,
+    duracion_min: params.duracionMin,
+    modalidad: params.modalidad,
+  });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Revisá los datos seleccionados.",
+      message: null,
+    };
+  }
+
+  const snapshot = await obtenerContextoNotificacionClase(validId.data);
+  if (!snapshot) {
+    return {
+      ok: false,
+      error: "No encontramos la clase o no tenés permiso para modificarla.",
+      message: null,
+    };
+  }
+
+  if (new Date(snapshot.inicioAt).getTime() - Date.now() < 60 * 60_000) {
+    return {
+      ok: false,
+      error: "Solo podés modificar una clase con más de 1 hora de anticipación.",
+      message: null,
+    };
+  }
+
+  const { fecha, hora, duracion_min, modalidad } = parsed.data;
+  const inicioAt = `${fecha}T${hora}:00-03:00`;
+  const nuevoIniMs = new Date(inicioAt).getTime();
+  const nuevoFinMs = nuevoIniMs + duracion_min * 60_000;
+  const viejoIniMs = new Date(snapshot.inicioAt).getTime();
+  const viejoFinMs = viejoIniMs + snapshot.duracionMin * 60_000;
+
+  const gcal = await cargarOcupadosGoogleCalendar(fecha, fecha);
+  if (gcal.sincronizado) {
+    const ocupadosSinPropia = gcal.ocupados.filter((o) => {
+      const oIni = new Date(o.inicio_at).getTime();
+      const oFin = new Date(o.fin_at).getTime();
+      return !(Math.abs(oIni - viejoIniMs) < 60_000 && Math.abs(oFin - viejoFinMs) < 60_000);
+    });
+    if (
+      hayConflictoConIntervalos(fecha, hora, duracion_min, modalidad, 30, ocupadosSinPropia)
+    ) {
+      return {
+        ok: false,
+        error: "Ese horario está ocupado en el calendario del docente.",
+        message: null,
+      };
+    }
+  }
+
+  const supabase = await createClient();
+  const solapaConsigoMisma =
+    nuevoIniMs < viejoFinMs + 30 * 60_000 && nuevoFinMs + 30 * 60_000 > viejoIniMs;
+
+  if (solapaConsigoMisma) {
+    const { error: errCancelPrimero } = await supabase.rpc("cancelar_clase", {
+      p_clase_id: validId.data,
+      p_motivo: "Reprogramación desde agenda semanal",
+    });
+    if (errCancelPrimero) {
+      return {
+        ok: false,
+        error: "No pudimos liberar el horario anterior para reprogramar.",
+        message: null,
+      };
+    }
+  }
+
+  const { data, error } = await supabase.rpc("portal_agendar_clase", {
+    p_inicio_at: inicioAt,
+    p_duracion_min: duracion_min,
+    p_modalidad: modalidad,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      error: mapPortalAgendaError(error.message),
+      message: null,
+    };
+  }
+
+  if (!solapaConsigoMisma) {
+    await supabase.rpc("cancelar_clase", {
+      p_clase_id: validId.data,
+      p_motivo: "Reprogramación desde agenda semanal",
+    });
+  }
+
+  await notificarCancelacionAppsScript(snapshot, false);
+
+  const res = (data ?? {}) as {
+    clase_id?: string;
+    inicio_at?: string;
+    fin_at?: string;
+    modalidad?: ModalidadClase;
+    ubicacion_o_url?: string | null;
+    alerta_saldo_bajo?: boolean;
+  };
+
+  let finalUrl: string | null = res.ubicacion_o_url ?? null;
+  let zoomMeetingId: string | null = null;
+  let zoomPasscode: string | null = null;
+  let emailEnviado = false;
+
+  if (res.clase_id && isZoomAppsScriptConfigured()) {
+    const { data: authData } = await supabase.auth.getUser();
+    let bookerEmail = authData.user?.email?.trim() || undefined;
+    if (!bookerEmail) {
+      const { data: perfilData } = await supabase.rpc("mi_perfil");
+      const perfil = (perfilData ?? {}) as { email?: string | null };
+      bookerEmail = perfil.email?.trim() || undefined;
+    }
+
+    const sync = await sincronizarReservaConAppsScript(res.clase_id, {
+      bookerEmail,
+    });
+    if (sync.ok) {
+      emailEnviado = Boolean(sync.emailEnviado);
+      if (modalidad === "online" && sync.joinUrl) {
+        finalUrl = sync.joinUrl;
+        zoomMeetingId =
+          sync.meetingId &&
+          sync.meetingId !== "Presencial" &&
+          sync.meetingId !== "Enlace manual"
+            ? sync.meetingId
+            : null;
+        zoomPasscode = sync.passcode && sync.passcode !== "-" ? sync.passcode : null;
+      }
+    }
+  }
+
+  revalidatePath("/portal");
+  revalidatePath("/portal/agendar");
+  revalidatePath("/docente");
+  revalidatePath("/");
+
+  return {
+    ok: true,
+    error: null,
+    message: "¡Clase reprogramada correctamente!",
+    clase: res.clase_id
+      ? {
+          clase_id: res.clase_id,
+          inicio_at: res.inicio_at ?? inicioAt,
+          fin_at: res.fin_at ?? inicioAt,
+          modalidad: res.modalidad ?? modalidad,
+          ubicacion_o_url: finalUrl,
+          zoom_meeting_id: zoomMeetingId,
+          zoom_passcode: zoomPasscode,
+          email_enviado: emailEnviado,
+          alerta_saldo_bajo: Boolean(res.alerta_saldo_bajo),
+        }
+      : undefined,
+  };
+}
+
 export async function cancelarClasePortalAction(
   _prev: PortalCancelState,
   formData: FormData,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  GripVertical,
   Home,
   Loader2,
   Plus,
@@ -37,10 +38,16 @@ import {
 import type { PortalContextoAgendamiento } from "@/lib/agenda-server";
 import {
   agendarClasePortalAction,
+  reprogramarClasePortalAction,
   type PortalAgendaState,
 } from "@/app/portal/actions";
 import { formatearUYU } from "@/lib/money";
-import { formatearFechaHoraUY, formatearHoraUY } from "@/lib/time";
+import {
+  evaluarVentanaCancelacion,
+  formatearFechaHoraUY,
+  formatearHoraUY,
+} from "@/lib/time";
+import { CancelarClaseButton } from "@/components/portal/CancelarClaseButton";
 import { CopiarEnlaceButton } from "./CopiarEnlaceButton";
 
 export interface MiClaseSemanaItem {
@@ -215,6 +222,52 @@ export function AgendaSemanalGoogle({
     reserva?: PortalAgendaState["clase"];
   } | null>(null);
   const [isSubmitting, startSubmit] = useTransition();
+
+  // Drag & drop + edición/cancelación de una clase existente
+  const [draggingClase, setDraggingClase] = useState<MiClaseSemanaItem | null>(
+    null,
+  );
+  const [dropHover, setDropHover] = useState<{
+    fecha: string;
+    hora: string;
+  } | null>(null);
+  const [statusGlobal, setStatusGlobal] = useState<{
+    tipo: "ok" | "error";
+    mensaje: string;
+  } | null>(null);
+  const [eventoActivo, setEventoActivo] = useState<MiClaseSemanaItem | null>(null);
+  const [editFecha, setEditFecha] = useState("");
+  const [editHora, setEditHora] = useState("09:00");
+  const [editModalidad, setEditModalidad] = useState<ModalidadClase>("online");
+  const [editDuracion, setEditDuracion] = useState<number>(60);
+  const [editFeedback, setEditFeedback] = useState<{
+    tipo: "ok" | "error";
+    mensaje: string;
+  } | null>(null);
+  const [isMutatingClase, startMutateClase] = useTransition();
+
+  useEffect(() => {
+    function onAgendaCambiada() {
+      if (eventoActivo) {
+        setMisClases((prev) =>
+          prev.filter((c) => c.clase_id !== eventoActivo.clase_id),
+        );
+        setEventoActivo(null);
+      }
+      setStatusGlobal({
+        tipo: "ok",
+        mensaje: "Clase cancelada y eliminada de tu agenda.",
+      });
+      setAhoraMs(Date.now());
+      void cargarSemana(lunesSemana);
+      router.refresh();
+    }
+
+    window.addEventListener("particular:agenda-cambiada", onAgendaCambiada);
+    return () => {
+      window.removeEventListener("particular:agenda-cambiada", onAgendaCambiada);
+    };
+  }, [eventoActivo, lunesSemana, router]);
 
   const diasSemana = useMemo(
     () => [0, 1, 2, 3, 4, 5].map((offset) => sumarDiasISO(lunesSemana, offset)),
@@ -465,6 +518,191 @@ export function AgendaSemanalGoogle({
     });
   }
 
+  function duracionMinDeClase(c: MiClaseSemanaItem): number {
+    return Math.max(
+      60,
+      Math.round(
+        (new Date(c.fin_at).getTime() - new Date(c.inicio_at).getTime()) / 60_000,
+      ),
+    );
+  }
+
+  function puedeMoverClaseA(
+    clase: MiClaseSemanaItem,
+    targetFecha: string,
+    targetHora: string,
+  ): boolean {
+    const durMin = duracionMinDeClase(clase);
+    if (durMin < MIN_DURACION_POR_MODALIDAD[clase.modalidad]) return false;
+    if (
+      clase.modalidad === "domicilio" &&
+      alumnoSeleccionado &&
+      !alumnoSeleccionado.direccion_validada
+    ) {
+      return false;
+    }
+
+    const oldIniMs = new Date(clase.inicio_at).getTime();
+    const oldFinMs = new Date(clase.fin_at).getTime();
+
+    const ocupadosSinEsta = disponibilidad.ocupados.filter((o) => {
+      const oIni = new Date(o.inicio_at).getTime();
+      const oFin = new Date(o.fin_at).getTime();
+      return !(Math.abs(oIni - oldIniMs) < 60_000 && Math.abs(oFin - oldFinMs) < 60_000);
+    });
+    const misSinEsta = (contexto.mis_ocupados ?? []).filter((o) => {
+      const oIni = new Date(o.inicio_at).getTime();
+      const oFin = new Date(o.fin_at).getTime();
+      return !(Math.abs(oIni - oldIniMs) < 60_000 && Math.abs(oFin - oldFinMs) < 60_000);
+    });
+
+    const diaInfo = calcularBloquesDia({
+      fecha: targetFecha,
+      disponibilidad: disponibilidad.disponibilidad,
+      ocupados: ocupadosSinEsta,
+      feriados: disponibilidad.feriados,
+      modalidad: clase.modalidad,
+      bufferTrasladoMin: bufferMin,
+      docenteId: docenteId || null,
+      misOcupados: misSinEsta,
+      alumnoId: alumnoSeleccionado?.alumno_id ?? null,
+      ahoraMs,
+    });
+
+    const targetMin =
+      Number(targetHora.slice(0, 2)) * 60 + Number(targetHora.slice(3, 5));
+    const finHora = minutosAHora(targetMin + durMin - PASO_BLOQUE_MIN);
+
+    return validarRangoBloques(
+      diaInfo,
+      targetHora,
+      finHora,
+      clase.modalidad,
+      bufferMin,
+    ).ok;
+  }
+
+  function handleDropEnCelda(targetFecha: string, targetHora: string) {
+    const clase = draggingClase;
+    setDraggingClase(null);
+    setDropHover(null);
+    if (!clase) return;
+
+    const oldFecha = fechaLocalUY(clase.inicio_at);
+    const oldHora = formatearHoraUY(clase.inicio_at);
+    if (oldFecha === targetFecha && oldHora === targetHora) return;
+
+    if (!puedeMoverClaseA(clase, targetFecha, targetHora)) {
+      setStatusGlobal({
+        tipo: "error",
+        mensaje: `No podés mover esa clase de ${formatearDuracionCorta(duracionMinDeClase(clase))} a ${formatearDiaLargoUY(targetFecha)} a las ${targetHora}.`,
+      });
+      return;
+    }
+
+    const durMin = duracionMinDeClase(clase);
+    setStatusGlobal(null);
+    startMutateClase(async () => {
+      const res = await reprogramarClasePortalAction({
+        claseId: clase.clase_id,
+        fecha: targetFecha,
+        hora: targetHora,
+        duracionMin: durMin,
+        modalidad: clase.modalidad,
+      });
+      if (!res.ok) {
+        setStatusGlobal({
+          tipo: "error",
+          mensaje: res.error ?? "No se pudo mover la clase.",
+        });
+        await cargarSemana(lunesSemana);
+        return;
+      }
+
+      if (res.clase) {
+        setMisClases((prev) =>
+          prev.map((item) =>
+            item.clase_id === clase.clase_id
+              ? {
+                  ...item,
+                  clase_id: res.clase!.clase_id,
+                  inicio_at: res.clase!.inicio_at,
+                  fin_at: res.clase!.fin_at,
+                  modalidad: res.clase!.modalidad,
+                  ubicacion_o_url: res.clase!.ubicacion_o_url,
+                }
+              : item,
+          ),
+        );
+      }
+
+      setStatusGlobal({
+        tipo: "ok",
+        mensaje: `Clase movida a ${formatearDiaLargoUY(targetFecha)} ${targetHora}.`,
+      });
+      setAhoraMs(Date.now());
+      await cargarSemana(lunesSemana);
+      router.refresh();
+    });
+  }
+
+  function abrirEventoModal(ev: MiClaseSemanaItem) {
+    setEventoActivo(ev);
+    setEditFecha(fechaLocalUY(ev.inicio_at));
+    setEditHora(formatearHoraUY(ev.inicio_at));
+    setEditModalidad(ev.modalidad);
+    setEditDuracion(duracionMinDeClase(ev));
+    setEditFeedback(null);
+  }
+
+  function guardarEdicionEvento() {
+    if (!eventoActivo) return;
+    setEditFeedback(null);
+
+    startMutateClase(async () => {
+      const res = await reprogramarClasePortalAction({
+        claseId: eventoActivo.clase_id,
+        fecha: editFecha,
+        hora: editHora,
+        duracionMin: editDuracion,
+        modalidad: editModalidad,
+      });
+
+      if (!res.ok) {
+        setEditFeedback({
+          tipo: "error",
+          mensaje: res.error ?? "No se pudo modificar la clase.",
+        });
+        return;
+      }
+
+      if (res.clase) {
+        const actualizado: MiClaseSemanaItem = {
+          ...eventoActivo,
+          clase_id: res.clase.clase_id,
+          inicio_at: res.clase.inicio_at,
+          fin_at: res.clase.fin_at,
+          modalidad: res.clase.modalidad,
+          ubicacion_o_url: res.clase.ubicacion_o_url,
+        };
+        setMisClases((prev) =>
+          prev.map((item) =>
+            item.clase_id === eventoActivo.clase_id ? actualizado : item,
+          ),
+        );
+        setEventoActivo(actualizado);
+      }
+
+      setEditFeedback({
+        tipo: "ok",
+        mensaje: res.message ?? "¡Clase modificada!",
+      });
+      setAhoraMs(Date.now());
+      await cargarSemana(lunesSemana);
+      router.refresh();
+    });
+  }
+
   const slotsIndices = useMemo(
     () => Array.from({ length: TOTAL_SLOTS }, (_, i) => i),
     [],
@@ -579,13 +817,41 @@ export function AgendaSemanalGoogle({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3 w-3 rounded bg-blue-600" />
-            Tus clases reservadas
+            Tus clases (arrastrá para mover o clic para editar/cancelar)
           </span>
         </div>
         <span className="font-mono text-[11px]">
           Lunes a sábado · 07:00 – 23:00 (UY)
         </span>
       </div>
+
+      {statusGlobal ? (
+        <div
+          role={statusGlobal.tipo === "ok" ? "status" : "alert"}
+          className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+            statusGlobal.tipo === "ok"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+              : "border-red-200 bg-red-50 text-red-800"
+          }`}
+        >
+          <span className="font-medium">{statusGlobal.mensaje}</span>
+          <button
+            type="button"
+            onClick={() => setStatusGlobal(null)}
+            aria-label="Cerrar aviso"
+            className="rounded p-0.5 hover:bg-black/5"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      {isMutatingClase ? (
+        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-medium text-blue-800">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          Actualizando horario en agenda y Zoom...
+        </div>
+      ) : null}
 
       {/* Grilla semanal estilo Google Calendar */}
       <div className="overflow-x-auto rounded-2xl border border-border/80 bg-surface shadow-xs">
@@ -678,15 +944,60 @@ export function AgendaSemanalGoogle({
                         bufferMin,
                       ).ok;
 
-                    if (disponibleParaIniciar) {
+                    const esDropTarget =
+                      draggingClase !== null &&
+                      !esPasadoDia &&
+                      puedeMoverClaseA(draggingClase, fecha, horaStr);
+                    const estaEnHoverDrop =
+                      dropHover?.fecha === fecha && dropHover?.hora === horaStr;
+
+                    if (disponibleParaIniciar || esDropTarget) {
                       return (
                         <button
                           key={horaStr}
                           type="button"
-                          onClick={() => abrirSlot(fecha, horaStr, minInicio)}
+                          onClick={() => {
+                            if (disponibleParaIniciar) {
+                              abrirSlot(fecha, horaStr, minInicio);
+                            }
+                          }}
+                          onDragOver={(e) => {
+                            if (!esDropTarget) return;
+                            e.preventDefault();
+                            if (
+                              dropHover?.fecha !== fecha ||
+                              dropHover?.hora !== horaStr
+                            ) {
+                              setDropHover({ fecha, hora: horaStr });
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (
+                              dropHover?.fecha === fecha &&
+                              dropHover?.hora === horaStr
+                            ) {
+                              setDropHover(null);
+                            }
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            if (esDropTarget) {
+                              handleDropEnCelda(fecha, horaStr);
+                            }
+                          }}
                           style={{ height: ROW_HEIGHT }}
-                          title={`Reservar ${formatearDiaLargoUY(fecha)} desde ${horaStr}`}
-                          className={`group flex w-full items-center justify-between border-b px-1.5 text-left transition hover:bg-blue-50/90 ${
+                          title={
+                            esDropTarget
+                              ? `Soltar aquí (${fecha} ${horaStr})`
+                              : `Reservar ${formatearDiaLargoUY(fecha)} desde ${horaStr}`
+                          }
+                          className={`group flex w-full items-center justify-between border-b px-1.5 text-left transition ${
+                            estaEnHoverDrop
+                              ? "bg-blue-100 ring-2 ring-inset ring-blue-500"
+                              : esDropTarget
+                                ? "bg-blue-50/40 hover:bg-blue-100/70"
+                                : "hover:bg-blue-50/90"
+                          } ${
                             esHoraEnPunto
                               ? "border-border/80"
                               : "border-dashed border-border/40"
@@ -739,23 +1050,66 @@ export function AgendaSemanalGoogle({
                     const esZoomUrl =
                       ev.modalidad === "online" &&
                       ev.ubicacion_o_url?.startsWith("https://");
+                    const ventana = evaluarVentanaCancelacion(
+                      ev.inicio_at,
+                      ahoraMs,
+                      60,
+                    );
+                    const puedeEditar = ventana.dentroDeTermino && !isMutatingClase;
+                    const siendoArrastrada = draggingClase?.clase_id === ev.clase_id;
 
                     return (
                       <div
                         key={ev.clase_id}
+                        draggable={puedeEditar}
+                        onDragStart={(e) => {
+                          if (!puedeEditar) return;
+                          e.dataTransfer.effectAllowed = "move";
+                          setDraggingClase(ev);
+                        }}
+                        onDragEnd={() => {
+                          setDraggingClase(null);
+                          setDropHover(null);
+                        }}
+                        onClick={() => abrirEventoModal(ev)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            abrirEventoModal(ev);
+                          }
+                        }}
+                        title={
+                          puedeEditar
+                            ? "Arrastrá para mover o hacé clic para modificar / cancelar"
+                            : "Hacé clic para ver detalle (faltan menos de 1 h para modificar/cancelar)"
+                        }
                         style={{ top: topPx + 1, height: heightPx }}
-                        className={`absolute inset-x-1 z-10 flex flex-col justify-between overflow-hidden rounded-lg border px-2 py-1 text-[11px] shadow-sm ${EVENT_COLORS[ev.modalidad]}`}
+                        className={`absolute inset-x-1 z-10 flex cursor-pointer flex-col justify-between overflow-hidden rounded-lg border px-2 py-1 text-[11px] shadow-sm transition ${
+                          EVENT_COLORS[ev.modalidad]
+                        } ${puedeEditar ? "hover:brightness-105" : ""} ${
+                          siendoArrastrada ? "opacity-40" : ""
+                        }`}
                       >
-                        <div className="min-w-0">
-                          <p className="truncate font-semibold leading-tight">
-                            {usuarioRol === "tutor"
-                              ? ev.alumno_nombre
-                              : ev.docente_nombre}
-                          </p>
-                          <p className="truncate font-mono text-[10px] opacity-90">
-                            {formatearHoraUY(ev.inicio_at)}–
-                            {formatearHoraUY(ev.fin_at)}
-                          </p>
+                        <div className="flex items-start justify-between gap-1 min-w-0">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold leading-tight">
+                              {usuarioRol === "tutor"
+                                ? ev.alumno_nombre
+                                : ev.docente_nombre}
+                            </p>
+                            <p className="truncate font-mono text-[10px] opacity-90">
+                              {formatearHoraUY(ev.inicio_at)}–
+                              {formatearHoraUY(ev.fin_at)}
+                            </p>
+                          </div>
+                          {puedeEditar ? (
+                            <GripVertical
+                              className="h-3 w-3 shrink-0 opacity-75"
+                              aria-hidden="true"
+                            />
+                          ) : null}
                         </div>
 
                         {heightPx >= 48 ? (
@@ -772,6 +1126,7 @@ export function AgendaSemanalGoogle({
                                 href={ev.ubicacion_o_url!}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
                                 className="inline-flex shrink-0 items-center gap-0.5 rounded bg-white/20 px-1.5 py-0.5 font-semibold hover:bg-white/30"
                               >
                                 Zoom
@@ -1054,6 +1409,178 @@ export function AgendaSemanalGoogle({
                     {isSubmitting ? "Confirmando..." : "Confirmar reserva"}
                   </button>
                 )}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Modal para modificar o cancelar una clase ya reservada */}
+      {eventoActivo ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="evento-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isMutatingClase) {
+              setEventoActivo(null);
+            }
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3
+                  id="evento-modal-title"
+                  className="text-base font-bold text-foreground"
+                >
+                  Gestionar clase
+                </h3>
+                <p className="mt-0.5 font-mono text-xs text-muted">
+                  {formatearFechaHoraUY(eventoActivo.inicio_at)} –{" "}
+                  {formatearHoraUY(eventoActivo.fin_at)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEventoActivo(null)}
+                disabled={isMutatingClase}
+                aria-label="Cerrar"
+                className="rounded-lg p-1.5 text-muted transition hover:bg-surface-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs">
+              {eventoActivo.modalidad === "online" &&
+              eventoActivo.ubicacion_o_url?.startsWith("https://") ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/60 p-3">
+                  <a
+                    href={eventoActivo.ubicacion_o_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 font-semibold text-white"
+                  >
+                    Abrir en Zoom
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                  <CopiarEnlaceButton url={eventoActivo.ubicacion_o_url} />
+                </div>
+              ) : null}
+
+              {evaluarVentanaCancelacion(eventoActivo.inicio_at, ahoraMs, 60)
+                .dentroDeTermino ? (
+                <div className="space-y-2.5 rounded-xl border border-border bg-surface-muted/40 p-3">
+                  <p className="font-semibold text-foreground">
+                    Modificar horario o modalidad
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">Fecha</span>
+                      <input
+                        type="date"
+                        value={editFecha}
+                        min={hoyISO}
+                        max={maxFechaISO}
+                        onChange={(e) => setEditFecha(e.target.value)}
+                        className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 font-mono text-xs"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">Inicio</span>
+                      <select
+                        value={editHora}
+                        onChange={(e) => setEditHora(e.target.value)}
+                        className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 font-mono text-xs"
+                      >
+                        {Array.from({ length: 31 }, (_, i) =>
+                          minutosAHora(7 * 60 + i * 30),
+                        ).map((h) => (
+                          <option key={h} value={h}>
+                            {h}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">
+                        Modalidad
+                      </span>
+                      <select
+                        value={editModalidad}
+                        onChange={(e) => {
+                          const m = e.target.value as ModalidadClase;
+                          setEditModalidad(m);
+                          if (m === "domicilio" && editDuracion < 120) {
+                            setEditDuracion(120);
+                          }
+                        }}
+                        className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs"
+                      >
+                        <option value="online">Zoom ($ 500/h)</option>
+                        <option value="sede">En casa ($ 600/h)</option>
+                        <option value="domicilio">A domicilio ($ 750/h)</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[11px] text-muted">
+                        Duración
+                      </span>
+                      <select
+                        value={editDuracion}
+                        onChange={(e) => setEditDuracion(Number(e.target.value))}
+                        className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 font-mono text-xs"
+                      >
+                        {DURACIONES_POSIBLES.filter(
+                          (d) => d >= MIN_DURACION_POR_MODALIDAD[editModalidad],
+                        ).map((d) => (
+                          <option key={d} value={d}>
+                            {formatearDuracionCorta(d)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {editFeedback ? (
+                    <p
+                      className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium ${
+                        editFeedback.tipo === "ok"
+                          ? "bg-emerald-50 text-emerald-800"
+                          : "bg-red-50 text-red-700"
+                      }`}
+                    >
+                      {editFeedback.mensaje}
+                    </p>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    disabled={isMutatingClase}
+                    onClick={guardarEdicionEvento}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:brightness-110 disabled:opacity-50"
+                  >
+                    {isMutatingClase ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : null}
+                    {isMutatingClase ? "Guardando cambios..." : "Guardar cambios"}
+                  </button>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+                  Falta menos de 1 hora para el inicio; ya no se puede modificar ni
+                  cancelar desde el portal.
+                </p>
+              )}
+
+              <div className="border-t border-border pt-2">
+                <CancelarClaseButton
+                  claseId={eventoActivo.clase_id}
+                  inicioIso={eventoActivo.inicio_at}
+                  minutosCorte={60}
+                />
               </div>
             </div>
           </div>
