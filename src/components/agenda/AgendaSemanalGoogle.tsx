@@ -244,6 +244,7 @@ export function AgendaSemanalGoogle({
     tipo: "ok" | "error";
     mensaje: string;
   } | null>(null);
+  const [pendingMoveLabel, setPendingMoveLabel] = useState<string | null>(null);
   const [isMutatingClase, startMutateClase] = useTransition();
 
   useEffect(() => {
@@ -601,48 +602,70 @@ export function AgendaSemanalGoogle({
     }
 
     const durMin = duracionMinDeClase(clase);
+    const prevClases = misClases;
+    const nuevoInicioIso = `${targetFecha}T${targetHora}:00-03:00`;
+    const nuevoFinIso = new Date(
+      new Date(nuevoInicioIso).getTime() + durMin * 60_000,
+    ).toISOString();
+
+    setPendingMoveLabel(
+      `Moviendo clase a ${formatearDiaLargoUY(targetFecha)} ${targetHora}...`,
+    );
     setStatusGlobal(null);
+    setMisClases((prev) =>
+      prev.map((item) =>
+        item.clase_id === clase.clase_id
+          ? { ...item, inicio_at: nuevoInicioIso, fin_at: nuevoFinIso }
+          : item,
+      ),
+    );
+
     startMutateClase(async () => {
-      const res = await reprogramarClasePortalAction({
-        claseId: clase.clase_id,
-        fecha: targetFecha,
-        hora: targetHora,
-        duracionMin: durMin,
-        modalidad: clase.modalidad,
-      });
-      if (!res.ok) {
-        setStatusGlobal({
-          tipo: "error",
-          mensaje: res.error ?? "No se pudo mover la clase.",
+      try {
+        const res = await reprogramarClasePortalAction({
+          claseId: clase.clase_id,
+          fecha: targetFecha,
+          hora: targetHora,
+          duracionMin: durMin,
+          modalidad: clase.modalidad,
         });
+        if (!res.ok) {
+          setMisClases(prevClases);
+          setStatusGlobal({
+            tipo: "error",
+            mensaje: res.error ?? "No se pudo mover la clase.",
+          });
+          await cargarSemana(lunesSemana);
+          return;
+        }
+
+        if (res.clase) {
+          setMisClases((prev) =>
+            prev.map((item) =>
+              item.clase_id === clase.clase_id
+                ? {
+                    ...item,
+                    clase_id: res.clase!.clase_id,
+                    inicio_at: res.clase!.inicio_at,
+                    fin_at: res.clase!.fin_at,
+                    modalidad: res.clase!.modalidad,
+                    ubicacion_o_url: res.clase!.ubicacion_o_url,
+                  }
+                : item,
+            ),
+          );
+        }
+
+        setStatusGlobal({
+          tipo: "ok",
+          mensaje: `Clase movida a ${formatearDiaLargoUY(targetFecha)} ${targetHora}.`,
+        });
+        setAhoraMs(Date.now());
         await cargarSemana(lunesSemana);
-        return;
+        router.refresh();
+      } finally {
+        setPendingMoveLabel(null);
       }
-
-      if (res.clase) {
-        setMisClases((prev) =>
-          prev.map((item) =>
-            item.clase_id === clase.clase_id
-              ? {
-                  ...item,
-                  clase_id: res.clase!.clase_id,
-                  inicio_at: res.clase!.inicio_at,
-                  fin_at: res.clase!.fin_at,
-                  modalidad: res.clase!.modalidad,
-                  ubicacion_o_url: res.clase!.ubicacion_o_url,
-                }
-              : item,
-          ),
-        );
-      }
-
-      setStatusGlobal({
-        tipo: "ok",
-        mensaje: `Clase movida a ${formatearDiaLargoUY(targetFecha)} ${targetHora}.`,
-      });
-      setAhoraMs(Date.now());
-      await cargarSemana(lunesSemana);
-      router.refresh();
     });
   }
 
@@ -846,15 +869,30 @@ export function AgendaSemanalGoogle({
         </div>
       ) : null}
 
-      {isMutatingClase ? (
-        <div className="flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-medium text-blue-800">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Actualizando horario en agenda y Zoom...
-        </div>
-      ) : null}
-
       {/* Grilla semanal estilo Google Calendar */}
-      <div className="overflow-x-auto rounded-2xl border border-border/80 bg-surface shadow-xs">
+      <div className="relative overflow-x-auto rounded-2xl border border-border/80 bg-surface shadow-xs">
+        {isMutatingClase || pendingMoveLabel ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-30 flex items-center justify-center bg-surface/70 p-4 backdrop-blur-[2px]"
+          >
+            <div className="flex max-w-sm items-center gap-3 rounded-2xl border border-blue-200 bg-surface px-5 py-4 shadow-lg">
+              <Loader2
+                className="h-5 w-5 shrink-0 animate-spin text-blue-600"
+                aria-hidden="true"
+              />
+              <div className="text-xs">
+                <p className="font-semibold text-foreground">
+                  {pendingMoveLabel ?? "Guardando cambio de horario..."}
+                </p>
+                <p className="mt-0.5 text-muted">
+                  Actualizando agenda, Zoom y notificaciones. Esperá un momento.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <div className="min-w-[740px]">
           {/* Cabecera días Lunes..Sábado */}
           <div className="grid grid-cols-[64px_repeat(6,minmax(0,1fr))] border-b border-border bg-surface-muted/40">
